@@ -15,7 +15,20 @@ npm run build           # sale en dist/galaxy-conquest/browser
 
 Para probar dos jugadores en un mismo ordenador, abre la versión de testers en dos pestañas con `?jugador=ana` y `?jugador=leo`, crea un universo en una y usa su código en la otra.
 
-## Activar el modo online
+## Jugar con amigos
+
+Web: https://gabrielfernandezmelendez.github.io/galaxy_conquest_afternoon/
+
+Los navegadores se conectan entre sí con WebRTC (PeerJS), sin base de datos ni cuentas. Se publica sola en GitHub Pages al fusionar.
+La primera vez hay que activar **Settings → Pages → Source: GitHub Actions**.
+
+- Para entrar en un universo por primera vez, alguien que ya esté dentro tiene que tener el juego abierto.
+- Después cada uno juega cuando quiera. Los cambios se comparten cuando coincidís.
+- La partida vive en el navegador de cada jugador: si borra los datos, la pierde.
+
+En local: `npx peerjs --port 9000 --path /`, `npx ng serve --configuration amigos` y añade `?senal=9000`.
+
+## Activar el modo online con Firebase
 
 1. En la consola de Firebase, crear la base de Firestore (la región no se puede cambiar después).
 2. En Authentication, activar Anónimo, Google y Correo.

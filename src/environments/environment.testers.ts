@@ -1,6 +1,7 @@
 // Versión para testers sin servidor: los universos se quedan en el dispositivo.
+type ModoRed = 'local' | 'amigos' | 'servidor';
 export const environment = {
-  online: false,
+  red: 'local' as ModoRed,
   web: 'https://galaxy-conquest-afternoon.web.app',
   firebase: {
     projectId: 'galaxy-conquest-afternoon',

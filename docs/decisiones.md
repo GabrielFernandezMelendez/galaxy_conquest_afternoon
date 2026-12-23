@@ -19,6 +19,12 @@
 - Cada jugador escribe solo su documento. Si dos reclaman un planeta, gana quien llegó antes.
 - Límite conocido: las reglas frenan lo más evidente, pero sin servidor propio no se puede evitar del todo que alguien haga trampas con sus recursos.
 
+## Jugar con amigos mientras no hay servidor
+- Mismo sistema que NEÓN: PeerJS presenta a los navegadores y luego hablan entre ellos. El primero hace de centro; si se va, otro ocupa su puesto.
+- Cada dispositivo guarda una copia de la sala con versiones, así que da igual quién coincida con quién.
+- Límite conocido: si dos personas invitan a gente nueva a la vez sin estar conectadas entre sí, dos jugadores podrían recibir el mismo planeta. Con Firebase no pasa.
+- El puerto `Red` no cambia de forma: Firebase sigue siendo otro adaptador.
+
 ## Reglas de la partida
 - Temporada de 42 días. Se conserva un recuerdo de hasta +20 % de producción.
 - Mientras no juegas se produce durante 12 horas como máximo.

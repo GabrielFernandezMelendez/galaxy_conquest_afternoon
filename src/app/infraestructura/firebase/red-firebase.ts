@@ -6,7 +6,7 @@ import { servicios, usuario } from './firebase';
 
 /** universos/{codigo} con las subcolecciones plazas, jugadores y tratos. Un documento por jugador: pocas lecturas y sin choques al escribir. */
 export class RedFirebase extends Red {
-  readonly online = true;
+  readonly modo = 'servidor';
   uid(): Promise<string> { return usuario(); }
   async crea(u: Universo): Promise<void> { const { fs, db } = await servicios(); const { codigo, creado: _, ...datos } = u; await fs.setDoc(fs.doc(db, 'universos', codigo), { ...datos, creado: fs.serverTimestamp() }); }
   async busca(codigo: string): Promise<Universo | null> { await usuario(); const { fs, db } = await servicios(), d = await fs.getDoc(fs.doc(db, 'universos', codigo)); return d.exists() ? leeUniverso(codigo, d.data({ serverTimestamps: 'estimate' })) : null; }

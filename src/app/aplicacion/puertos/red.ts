@@ -1,11 +1,11 @@
 import type { Universo } from '../../dominio/galaxia';
 import type { JugadorRed, Relacion, Trato } from '../../dominio/partida';
 
-export interface EstadoRed { jugadores: JugadorRed[]; tratos: Trato[] }
+export interface EstadoRed { jugadores: JugadorRed[]; tratos: Trato[]; conectados?: number }
 /** Universos compartidos. Cada jugador escribe solo lo suyo; el dominio combina los datos de todos. */
 export abstract class Red {
-  /** `false` si los universos no salen de este dispositivo. */
-  abstract readonly online: boolean;
+  /** `local`: no sale de este dispositivo. `amigos`: navegadores conectados entre sí. `servidor`: base de datos en la nube. */
+  abstract readonly modo: 'local' | 'amigos' | 'servidor';
   abstract uid(): Promise<string>;
   abstract crea(u: Universo): Promise<void>;
   abstract busca(codigo: string): Promise<Universo | null>;

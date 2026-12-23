@@ -19,6 +19,8 @@ export class Juego {
   private readonly almacen = inject(Almacen); readonly red = inject(Red); readonly cuentas = inject(Cuentas); readonly sonido = inject(Sonido);
   readonly perfil = signal<Perfil>({ apodo: '', idioma: navigator.language.startsWith('es') ? 'es' : 'en', musica: 60, efectos: 80, graficos: 'normales', recuerdo: 0, ultimo: null, recuerdos: [], ...this.almacen.lee<Partial<Perfil>>('perfil') });
   readonly partida = signal<Partida | null>(null); readonly regreso = signal<Regreso | null>(null); readonly cuenta = signal<string | null>(null);
+  /** Personas con el juego abierto en este universo, yo incluido. */
+  readonly conectados = signal(1);
   private readonly tic = signal(0);
   /** La partida, renotificada en cada latido. Leerla en una plantilla la mantiene al día. */
   readonly p = computed(() => { this.tic(); return this.partida() as Partida; }, { equal: () => false });
@@ -71,7 +73,7 @@ export class Juego {
     if (f) { const antes = { ...p.res }, fuera = this.ahora(u) - p.t; p.avanza(this.ahora(u), HORAS_AUSENTE * 60 * u.ritmo); const min = (Date.now() - f.real) / 60000; if (min > 3 && fuera > 0) this.regreso.set({ minutos: min, ganado: Object.fromEntries(RECURSOS.map((r) => [r, Math.max(0, p.res[r] - antes[r])])) }); }
     else p.avanza(this.ahora(u), 0);
     this.partida.set(p); this.publicado = ''; this.ajusta({ ultimo: u.codigo }); this.guarda(true);
-    this.baja = this.red.escucha(u.codigo, (e) => { p.recibe(e.jugadores, e.tratos); this.refresca(); }); this.latido = window.setInterval(() => this.late(), 500);
+    this.baja = this.red.escucha(u.codigo, (e) => { p.recibe(e.jugadores, e.tratos); this.conectados.set(e.conectados ?? 1); this.refresca(); }); this.latido = window.setInterval(() => this.late(), 500);
   }
   private late(): void { const p = this.partida(); if (!p) return; p.avanza(this.ahora(p.universo)); this.refresca(); this.publica(p); if (Date.now() - this.ultimoGuardado > 10000) this.guarda(); }
   private publica(p: Partida): void { const j = p.publico(), t = JSON.stringify(j); if (t === this.publicado) return; const antes = this.publicado; this.publicado = t; this.red.publica(p.universo.codigo, j).catch(() => { this.publicado = antes; }); }
