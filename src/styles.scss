@@ -1,0 +1,11 @@
+// Colores base tomados del mockup: esmalte claro sobre cielo profundo.
+:root {
+  --cielo: #0b1a22;
+  --panel: #f3f8f4;
+  --panel-2: #dfece7;
+  --tinta: #1c3a41;
+  --coral: #ff7d5c;
+  --manteca: #ffd77a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--cielo); color: var(--panel); font: 600 16px/1.5 Nunito, system-ui, sans-serif; }
