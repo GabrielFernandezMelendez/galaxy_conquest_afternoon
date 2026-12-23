@@ -1,9 +1,19 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, effect, inject } from '@angular/core';
+import { limpiaCodigo } from './dominio/galaxia';
+import { Juego } from './aplicacion/juego';
+import { Navegacion } from './ui/navegacion';
+import { Lienzo } from './ui/organismos/lienzo';
+import { Rotulos } from './ui/organismos/rotulos';
+import { Ajustes } from './ui/paginas/ajustes';
+import { Crear } from './ui/paginas/crear';
+import { Cuenta } from './ui/paginas/cuenta';
+import { Inicio } from './ui/paginas/inicio';
+import { JuegoPagina } from './ui/paginas/juego';
+import { Unirse } from './ui/paginas/unirse';
 
-@Component({
-  selector: 'app-root',
-  imports: [RouterOutlet],
-  template: '<router-outlet />',
-})
-export class App {}
+@Component({ selector: 'app-root', imports: [Ajustes, Crear, Cuenta, Inicio, JuegoPagina, Lienzo, Rotulos, Unirse], template: `<gc-lienzo /><gc-rotulos />@switch (nav.pagina()) { @case ('crear') { <gc-crear /> } @case ('unirse') { <gc-unirse /> } @case ('ajustes') { <gc-ajustes /> } @case ('cuenta') { <gc-cuenta /> } @case ('juego') { @if (juego.partida()) { <gc-juego /> } } @default { <gc-inicio /> } }<div class="avisos" aria-live="polite">@for (m of nav.mensajes(); track m.id) { <p class="vidrio">{{ m.txt }}</p> }</div>`,
+  styles: `.avisos { position: fixed; left: 50%; top: calc(86px + var(--arriba)); translate: -50% 0; width: min(420px, 92vw); display: grid; justify-items: center; gap: 7px; pointer-events: none; z-index: 12; } .avisos p { --cristal: rgb(60 42 20 / 0.72); border-color: rgb(255 215 122 / 0.65); color: #ffe7b0; padding: 10px 20px; border-radius: 20px; font: 500 16px/1.25 var(--marca); text-align: center; animation: cae 0.3s; } @keyframes cae { from { translate: 0 -14px; opacity: 0; } } @media (max-width: 760px) { .avisos { top: calc(58px + var(--arriba)); } .avisos p:not(:last-child) { display: none; } }` })
+export class App {
+  protected readonly nav = inject(Navegacion); protected readonly juego = inject(Juego);
+  constructor() { const c = /\/u\/([^/]+)/.exec(location.pathname)?.[1]; if (c) { this.nav.codigo.set(limpiaCodigo(c)); history.replaceState(null, '', '/'); if (this.juego.perfil().apodo) this.nav.pagina.set('unirse'); } effect(() => { document.documentElement.lang = this.juego.perfil().idioma; }); }
+}

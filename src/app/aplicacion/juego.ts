@@ -1,0 +1,82 @@
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { HORAS_AUSENTE, RECUERDO_MAX, Recurso, RECURSOS, Tamano } from '../dominio/catalogo';
+import { creaAzar, nuevoCodigo, Universo } from '../dominio/galaxia';
+import { Guardado, Jugador, Noticia, Partida } from '../dominio/partida';
+import { Almacen } from './puertos/almacen';
+import { Cuentas } from './puertos/cuentas';
+import { Red } from './puertos/red';
+import { Sonido } from './puertos/sonido';
+
+export type Idioma = 'es' | 'en';
+export type Graficos = 'ligeros' | 'normales' | 'altos';
+export interface Perfil { apodo: string; idioma: Idioma; musica: number; efectos: number; graficos: Graficos; recuerdo: number; ultimo: string | null; recuerdos: { nombre: string; dominio: number }[] }
+interface Ficha { universo: Universo; plaza: number; uid: string; guardado: Guardado; real: number }
+export interface Regreso { minutos: number; ganado: Partial<Record<Recurso, number>> }
+
+/** Casos de uso: une la partida con el reloj, el guardado y la red. La interfaz solo habla con esta clase. */
+@Injectable({ providedIn: 'root' })
+export class Juego {
+  private readonly almacen = inject(Almacen); readonly red = inject(Red); readonly cuentas = inject(Cuentas); readonly sonido = inject(Sonido);
+  readonly perfil = signal<Perfil>({ apodo: '', idioma: navigator.language.startsWith('es') ? 'es' : 'en', musica: 60, efectos: 80, graficos: 'normales', recuerdo: 0, ultimo: null, recuerdos: [], ...this.almacen.lee<Partial<Perfil>>('perfil') });
+  readonly partida = signal<Partida | null>(null); readonly regreso = signal<Regreso | null>(null); readonly cuenta = signal<string | null>(null);
+  private readonly tic = signal(0);
+  /** La partida, renotificada en cada latido. Leerla en una plantilla la mantiene al día. */
+  readonly p = computed(() => { this.tic(); return this.partida() as Partida; }, { equal: () => false });
+  private uid = ''; private baja: (() => void) | null = null; private latido = 0; private ultimoGuardado = 0; private ultimaNube = 0; private publicado = '';
+
+  constructor() {
+    this.sonido.volumen(this.perfil().musica / 100, this.perfil().efectos / 100);
+    if (this.cuentas.disponible) this.cuentas.actual().then((c) => this.cuenta.set(c), () => undefined);
+    addEventListener('pointerdown', () => this.sonido.arranca(), { passive: true });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.guarda(true); else this.late(); }); addEventListener('pagehide', () => this.guarda(true));
+  }
+  ajusta(c: Partial<Perfil>): void { this.perfil.update((p) => ({ ...p, ...c })); this.almacen.escribe('perfil', this.perfil()); this.sonido.volumen(this.perfil().musica / 100, this.perfil().efectos / 100); }
+  refresca(): void { this.tic.update((n) => n + 1); }
+  ficha(codigo: string | null): { universo: Universo; dia: number } | null { const f = codigo && this.almacen.lee<Ficha>('partida.' + codigo); return f ? { universo: f.universo, dia: Math.floor((this.ahora(f.universo)) / 1440) + 1 } : null; }
+
+  async crea(o: { nombre: string; tamano: Tamano; bots: boolean; abierto: boolean; ritmo: number }): Promise<void> {
+    this.uid = await this.red.uid(); const semilla = Math.floor(Math.random() * 2 ** 31), codigo = nuevoCodigo(creaAzar(semilla ^ Date.now()));
+    const u: Universo = { ...o, codigo, semilla, creado: Date.now(), creador: this.uid }; await this.red.crea(u); await this.entra(u);
+  }
+  /** Entra en un universo nuevo o vuelve a uno en el que ya jugaba. */
+  async entra(u: Universo): Promise<boolean> {
+    this.uid = await this.red.uid(); const plaza = await this.red.entra(u, this.uid); if (plaza < 0) return false; const f = this.almacen.lee<Ficha>('partida.' + u.codigo);
+    this.abre(u, plaza, f?.uid === this.uid && f.plaza === plaza ? f : null); return true;
+  }
+  async continua(): Promise<boolean> {
+    const c = this.perfil().ultimo, f = c && this.almacen.lee<Ficha>('partida.' + c); if (!f) return false;
+    try { this.uid = await this.red.uid(); } catch { this.uid = f.uid; } if (this.uid !== f.uid) return this.entra(f.universo); this.abre(f.universo, f.plaza, f); return true;
+  }
+  sale(): void { this.guarda(true); clearInterval(this.latido); this.baja?.(); this.baja = null; this.partida.set(null); this.regreso.set(null); }
+
+  /** Propone el siguiente acuerdo a un vecino, sea robot o persona. */
+  propone(j: Jugador): void { const p = this.p(), s = p.propone(j); if (s && !j.bot && j.uid) this.red.propone(p.universo.codigo, this.uid, j.uid, s).catch(() => undefined); this.sonido.suena(s ? 'aviso' : 'no'); this.refresca(); }
+  contesta(j: Jugador, si: boolean): void { if (j.uid) this.red.contesta(this.p().universo.codigo, this.uid, j.uid, si).catch(() => undefined); this.sonido.suena(si ? 'logro' : 'toque'); }
+  /** Guarda el recuerdo de la temporada terminada: hasta un 20 % más de producción en la siguiente. */
+  cierraTemporada(): void { const p = this.p(), d = p.alianza().reduce((a, j) => a + p.dominio(j.id), 0), n = this.perfil(); this.ajusta({ recuerdo: Math.min(RECUERDO_MAX, n.recuerdo + 2 + Math.round(d / 5)), recuerdos: [...n.recuerdos, { nombre: p.universo.nombre, dominio: d }], ultimo: null }); this.sale(); }
+  vaciaAvisos(): Noticia[] { return this.partida()?.avisos.splice(0) ?? []; }
+
+  // ---- Cuenta
+  async conecta(como: () => Promise<string>): Promise<void> {
+    const quien = await como(); this.cuenta.set(quien); this.uid = await this.red.uid(); let mejor: Ficha | null = null;
+    for (const c of await this.cuentas.baja()) { const nube = JSON.parse(c.datos) as Ficha, aqui = this.almacen.lee<Ficha>('partida.' + c.codigo); if (!aqui || nube.real > aqui.real) this.almacen.escribe('partida.' + c.codigo, nube); if (!mejor || nube.real > mejor.real) mejor = nube; }
+    if (mejor && !this.perfil().ultimo) this.ajusta({ ultimo: mejor.universo.codigo }); this.ultimaNube = 0; this.guarda(true);
+  }
+  async desconecta(): Promise<void> { this.guarda(true); await this.cuentas.sale(); this.cuenta.set(null); }
+
+  private ahora(u: Universo): number { return Math.max(0, ((Date.now() - u.creado) / 60000) * u.ritmo); }
+  private abre(u: Universo, plaza: number, f: Ficha | null): void {
+    clearInterval(this.latido); this.baja?.(); const p = new Partida(u, { uid: this.uid, nick: this.perfil().apodo || 'Nova', plaza }, f?.guardado ?? null, this.perfil().recuerdo);
+    if (u.ritmo === 1) { const d = new Date(u.creado); p.amanece = d.getHours() + d.getMinutes() / 60; }
+    if (f) { const antes = { ...p.res }, fuera = this.ahora(u) - p.t; p.avanza(this.ahora(u), HORAS_AUSENTE * 60 * u.ritmo); const min = (Date.now() - f.real) / 60000; if (min > 3 && fuera > 0) this.regreso.set({ minutos: min, ganado: Object.fromEntries(RECURSOS.map((r) => [r, Math.max(0, p.res[r] - antes[r])])) }); }
+    else p.avanza(this.ahora(u), 0);
+    this.partida.set(p); this.publicado = ''; this.ajusta({ ultimo: u.codigo }); this.guarda(true);
+    this.baja = this.red.escucha(u.codigo, (e) => { p.recibe(e.jugadores, e.tratos); this.refresca(); }); this.latido = window.setInterval(() => this.late(), 500);
+  }
+  private late(): void { const p = this.partida(); if (!p) return; p.avanza(this.ahora(p.universo)); this.refresca(); this.publica(p); if (Date.now() - this.ultimoGuardado > 10000) this.guarda(); }
+  private publica(p: Partida): void { const j = p.publico(), t = JSON.stringify(j); if (t === this.publicado) return; const antes = this.publicado; this.publicado = t; this.red.publica(p.universo.codigo, j).catch(() => { this.publicado = antes; }); }
+  guarda(nube = false): void {
+    const p = this.partida(); if (!p) return; this.ultimoGuardado = Date.now(); const f: Ficha = { universo: p.universo, plaza: p.yo.plaza, uid: this.uid, guardado: p.guarda(), real: Date.now() }; this.almacen.escribe('partida.' + p.universo.codigo, f);
+    if (this.cuenta() && (nube || Date.now() - this.ultimaNube > 120000)) { this.ultimaNube = Date.now(); this.cuentas.sube({ codigo: p.universo.codigo, datos: JSON.stringify(f), real: f.real }).catch(() => undefined); }
+  }
+}

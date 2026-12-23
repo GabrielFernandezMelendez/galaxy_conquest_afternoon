@@ -1,0 +1,9 @@
+// Aspecto de cada tipo de planeta. Es la tabla que se toca para cambiar colores y relieve.
+export const BIOMAS = {
+  bosque: { mar: ['#1d7f9c', '#74dccf'], orilla: '#f3d9a6', suelo: ['#7cc98a', '#4faf86'], musgo: '#f0866a', roca: '#9b8aa3', cumbre: '#f6f2ee', camino: '#e9c594', copas: ['#2fa39a', '#e0588a', '#56bd84', '#f29a6b'], mata: '#f2795f', cielo: ['#4fb4e0', '#cdf0ea'], nivel: .006, monte: 1 },
+  oceano: { mar: ['#14609a', '#63d6da'], orilla: '#fbe7bd', suelo: ['#8fd9a0', '#45b79c'], musgo: '#ffc06b', roca: '#7f93a8', cumbre: '#f2f6f2', camino: '#f3d8a4', copas: ['#1f9c8f', '#ffb052', '#3fbf9d', '#ff8a70'], mata: '#ffb35c', cielo: ['#3fa9e0', '#d9f7ee'], nivel: -.022, monte: .7 },
+  arena: { mar: ['#1f8f94', '#8fe6cf'], orilla: '#ffe6b0', suelo: ['#f2bd77', '#e69a5f'], musgo: '#d9705a', roca: '#b0685a', cumbre: '#f7d9a8', camino: '#ffdf9f', copas: ['#4aa58a', '#d9577a', '#8fbf6a', '#c65a48'], mata: '#8fbf6a', cielo: ['#f0b98a', '#fff0cf'], nivel: .034, monte: 1.1, crateres: 9 },
+  hielo: { mar: ['#3f8fc4', '#b5ecf2'], orilla: '#e3f6f6', suelo: ['#f2f8f8', '#cfe6ee'], musgo: '#a9c3ec', roca: '#7d8fb5', cumbre: '#ffffff', camino: '#c3d8e6', copas: ['#5fb3c9', '#9b8fdc', '#7fd0cf', '#e39ac4'], mata: '#9fd8e6', cielo: ['#8fc9ea', '#f4fbff'], nivel: -.002, monte: 1.25 },
+  brasa: { mar: ['#ff6a2a', '#ffc24a'], orilla: '#4a2e3a', suelo: ['#7a4a50', '#5c3a4a'], musgo: '#c9563f', roca: '#4b3546', cumbre: '#8d6a72', camino: '#a8706a', copas: ['#f2a03f', '#e0523f', '#b5476a', '#f2c45a'], mata: '#f28a3f', cielo: ['#c9604f', '#ffc98a'], nivel: .008, monte: 1.4, lava: 1, crateres: 4 },
+  bruma: { mar: ['#7a63c4', '#d7b0ec'], orilla: '#ffe0e6', suelo: ['#e8a3c4', '#c487c9'], musgo: '#7fd0c9', roca: '#8571a8', cumbre: '#fdeef4', camino: '#f7cfd4', copas: ['#5cc8c0', '#f7d07a', '#8f7ae0', '#f07fa0'], mata: '#7fded0', cielo: ['#c493dc', '#ffdce0'], nivel: .004, monte: .9, anillo: 1 },
+};

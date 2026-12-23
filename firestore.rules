@@ -2,9 +2,76 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Todo cerrado. Cada funcionalidad abrirá solo lo que necesite.
-    match /{document=**} {
-      allow read, write: if false;
+    function dentro() { return request.auth != null; }
+    function soy(uid) { return dentro() && request.auth.uid == uid; }
+    // Google o correo: los invitados no guardan copia en la nube
+    function conCuenta() { return dentro() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+
+    match /universos/{codigo} {
+      function universo() { return get(/databases/$(database)/documents/universos/$(codigo)).data; }
+      function plazas() { return universo().tamano == 'grande' ? 60 : 12; }
+
+      // Con el código se entra; solo se listan los abiertos
+      allow get: if dentro();
+      allow list: if dentro() && resource.data.abierto == true && request.query.limit <= 20;
+      allow create: if soy(request.resource.data.creador)
+        && codigo.matches('^[A-Z]{3,6}-[A-Z0-9]{5}$')
+        && request.resource.data.keys().hasOnly(['nombre', 'tamano', 'bots', 'abierto', 'ritmo', 'semilla', 'creador', 'creado'])
+        && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 24
+        && request.resource.data.tamano in ['pequeno', 'grande']
+        && request.resource.data.bots is bool && request.resource.data.abierto is bool
+        && request.resource.data.ritmo in [1, 30]
+        && request.resource.data.semilla is int
+        && request.resource.data.creado == request.time;
+      allow update, delete: if false;
+
+      // Una plaza se crea una vez y no cambia de dueño
+      match /plazas/{n} {
+        allow read: if dentro();
+        allow create: if soy(request.resource.data.uid) && request.resource.data.keys().hasOnly(['uid']) && n.matches('^[0-9]{1,2}$') && int(n) < plazas();
+        allow update, delete: if false;
+      }
+
+      // Cada jugador escribe solo su ficha, y desde la plaza que ocupa
+      match /jugadores/{uid} {
+        allow read: if dentro();
+        allow create, update: if soy(uid)
+          && request.resource.data.keys().hasOnly(['nick', 'plaza', 'reclamos', 'vuelos', 'visto'])
+          && request.resource.data.nick is string && request.resource.data.nick.size() <= 16
+          && request.resource.data.plaza is int
+          && get(/databases/$(database)/documents/universos/$(codigo)/plazas/$(string(request.resource.data.plaza))).data.uid == uid
+          && request.resource.data.reclamos is list && request.resource.data.reclamos.size() <= 120
+          && request.resource.data.vuelos is list && request.resource.data.vuelos.size() <= 3
+          && request.resource.data.visto == request.time;
+        allow delete: if false;
+      }
+
+      // Acuerdos: uno propone, el otro firma
+      match /tratos/{par} {
+        allow read: if dentro() && request.auth.uid in resource.data.partes;
+        allow get: if dentro() && resource == null;
+        allow create: if soy(request.resource.data.de)
+          && request.resource.data.keys().hasOnly(['a', 'b', 'partes', 'nivel', 'propuesta', 'de'])
+          && request.resource.data.partes == [request.resource.data.a, request.resource.data.b]
+          && request.auth.uid in request.resource.data.partes
+          && par == request.resource.data.a + '_' + request.resource.data.b
+          && request.resource.data.nivel == 1 && request.resource.data.propuesta == 2;
+        allow update: if dentro() && request.auth.uid in resource.data.partes && (
+          // Nueva propuesta, un escalón por encima de lo firmado
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['propuesta', 'de']) && soy(request.resource.data.de)
+            && request.resource.data.propuesta == resource.data.nivel + 1 && request.resource.data.propuesta <= 4)
+          // Aceptar: solo quien no propuso
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nivel']) && request.auth.uid != resource.data.de && request.resource.data.nivel == resource.data.propuesta)
+          // Rechazar
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['propuesta']) && request.auth.uid != resource.data.de && request.resource.data.propuesta == resource.data.nivel));
+        allow delete: if false;
+      }
+    }
+
+    // Copia de la partida para seguir en otro dispositivo
+    match /guardados/{uid}/universos/{codigo} {
+      allow read: if soy(uid);
+      allow write: if soy(uid) && conCuenta() && request.resource.data.keys().hasOnly(['datos', 'real']) && request.resource.data.datos is string && request.resource.data.datos.size() < 200000 && request.resource.data.real is number;
     }
   }
 }

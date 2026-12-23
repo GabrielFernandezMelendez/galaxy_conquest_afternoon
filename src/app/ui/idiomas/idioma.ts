@@ -1,0 +1,23 @@
+import { inject, Injectable, Pipe, PipeTransform } from '@angular/core';
+import { Juego } from '../../aplicacion/juego';
+import type { Noticia } from '../../dominio/partida';
+import { en } from './en';
+import { Clave, es } from './es';
+
+type Datos = Record<string, string | number>;
+@Injectable({ providedIn: 'root' })
+export class Idioma {
+  private readonly juego = inject(Juego);
+  get actual(): 'es' | 'en' { return this.juego.perfil().idioma; }
+  t(clave: string, d: Datos = {}): string { const m = (this.actual === 'es' ? es : en)[clave as Clave] ?? clave; return m.replace(/\{(\w+)\}/g, (_, k: string) => String(d[k] ?? '')); }
+  noticia(n: Noticia): string { const p: Datos = { ...n.p }; if (p['edificio']) p['edificio'] = this.t('ed.' + p['edificio']); if (p['nave']) p['nave'] = this.t('na.' + p['nave']); if (p['saber']) p['saber'] = this.t('s.' + p['saber']); if (p['tipo']) p['tipo'] = this.t('rel.' + p['tipo']).toLowerCase(); return this.t(n.clave, p); }
+  num(v: number, dec = 0): string { const l = this.actual === 'es' ? 'es-ES' : 'en-GB'; for (const [k, s] of [[1e6, 'M'], [1e4, 'k']] as const) if (v >= k) return (v / (s === 'M' ? 1e6 : 1e3)).toLocaleString(l, { maximumFractionDigits: 1 }) + s; return (dec ? v : Math.floor(v)).toLocaleString(l, { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
+  /** Producción: con decimales solo cuando es pequeña. */
+  cada(v: number): string { return this.num(v, v < 10 ? 1 : 0); }
+  pct(v: number): string { return this.num(v, 1) + (this.actual === 'es' ? ' %' : '%'); }
+  /** Minutos de juego a tiempo real, que es lo que espera el jugador. */
+  dura(min: number, ritmo = this.juego.partida()?.universo.ritmo ?? 1): string { const s = Math.max(0, Math.ceil((min * 60) / ritmo)); if (s < 90) return `${s} s`; const m = Math.ceil(s / 60); if (m < 60) return `${m} min`; if (m < 2880) return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; return `${Math.round(m / 1440)} ${this.actual === 'es' ? 'días' : 'days'}`; }
+}
+/** Uso: `'crear.t' | t` o `'ini.dia' | t: { dia: 3 }`. Impuro para seguir los cambios de idioma. */
+@Pipe({ name: 't', pure: false })
+export class TPipe implements PipeTransform { private readonly i = inject(Idioma); transform(c: string, d?: Datos): string { return this.i.t(c, d); } }

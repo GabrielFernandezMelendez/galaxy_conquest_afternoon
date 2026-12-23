@@ -1,5 +1,7 @@
 // Configuración pública de la app web. No es un secreto: el acceso a los datos lo controlan firestore.rules.
 export const environment = {
+  online: true,
+  web: 'https://galaxy-conquest-afternoon.web.app',
   firebase: {
     projectId: 'galaxy-conquest-afternoon',
     appId: '1:871814921937:web:b5cb44230deb7903e18ff0',

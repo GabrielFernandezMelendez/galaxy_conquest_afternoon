@@ -3,20 +3,28 @@
 ## Acordado
 - Juego web incremental y cozy ambientado en el espacio, con naves espaciales y foco en el transporte.
 - Sin combate. Se avanza con progreso, conquista por influencia y diplomacia.
-- Galaxias de 60 jugadores y 600 planetas.
+- Dos tamaños: pequeño (12 jugadores, 120 planetas) y grande (60 y 600).
 - Máximo de 3 incursiones a la vez. El alcance depende de la nave.
 - Mundo persistente: se guarda la hora de salida y de llegada, no la posición en tiempo real.
 - Reset de servidor cada mes o mes y medio, conservando algunas mejoras.
 - Mientras sea un prototipo, solo plan gratuito de Firebase (Spark). Sin Cloud Functions.
 
-## Orden de trabajo
-1. Aprobar el mockup.
-2. Repasar cada funcionalidad crítica.
-3. Implementar poco a poco.
-4. Tutorial, al final.
+## Interfaz elegida
+- Inicio con tu planeta de fondo, logo de la G en órbita, tarjeta de embarque para invitar y lista de «Primeros pasos».
+- Cristal azul oscuro translúcido. El sello es la órbita del logo: anillos de progreso, menú y deslizadores llevan el planeta coral.
+- Las páginas se cambian con una señal, sin router: solo hace falta leer `/u/CODIGO` al entrar.
 
-## Pendiente de decidir
-- Región de Firestore (no se puede cambiar después).
-- Cómo validar acciones sin servidor propio. Propuesta: reglas de Firestore con la hora del servidor.
-- Duración exacta de la temporada y qué se conserva.
-- Equilibrio de costes, producción y tiempos: los números del mockup son provisionales.
+## Cómo funciona el online sin servidor
+- La galaxia y los vecinos robot salen de una semilla: todos los dispositivos calculan el mismo mapa.
+- Cada jugador escribe solo su documento. Si dos reclaman un planeta, gana quien llegó antes.
+- Límite conocido: las reglas frenan lo más evidente, pero sin servidor propio no se puede evitar del todo que alguien haga trampas con sus recursos.
+
+## Reglas de la partida
+- Temporada de 42 días. Se conserva un recuerdo de hasta +20 % de producción.
+- Mientras no juegas se produce durante 12 horas como máximo.
+- Ritmo «rápido» (30 veces más deprisa) pensado para probar: la temporada dura día y medio.
+
+## Pendiente
+- Región de Firestore.
+- Probar las reglas y los adaptadores de Firebase.
+- Ajustar costes y tiempos con lo que cuenten los testers.

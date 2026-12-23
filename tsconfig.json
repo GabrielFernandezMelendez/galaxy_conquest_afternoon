@@ -9,6 +9,8 @@
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,
+    "allowJs": true,
+    "checkJs": false,
     "isolatedModules": true,
     "experimentalDecorators": true,
     "importHelpers": true,
