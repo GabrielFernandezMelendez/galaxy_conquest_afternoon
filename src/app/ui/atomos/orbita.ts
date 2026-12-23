@@ -1,0 +1,5 @@
+import { Component, computed, input } from '@angular/core';
+/** Progreso en forma de órbita, con el planeta coral en la punta. Sello visual del juego. */
+@Component({ selector: 'gc-orbita', template: `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" class="f" /><path [attr.d]="arco()" class="a" /><circle [attr.cx]="p()[0]" [attr.cy]="p()[1]" r="5.500" class="p" /></svg><ng-content />`,
+  styles: `:host { position: relative; display: inline-grid; place-items: center; width: 56px; height: 56px; flex: none; } svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .f { fill: none; stroke: var(--cristal-3); stroke-width: 3; } .a { fill: none; stroke: var(--cian); stroke-width: 4; stroke-linecap: round; } .p { fill: var(--coral); }` })
+export class Orbita { readonly v = input(0); private readonly a = computed(() => Math.min(0.9999, Math.max(0, this.v())) * 2 * Math.PI); protected readonly p = computed(() => [32 + 27 * Math.sin(this.a()), 32 - 27 * Math.cos(this.a())]); protected readonly arco = computed(() => `M32 5A27 27 0 ${this.a() > Math.PI ? 1 : 0} 1 ${this.p()[0]} ${this.p()[1]}`); }

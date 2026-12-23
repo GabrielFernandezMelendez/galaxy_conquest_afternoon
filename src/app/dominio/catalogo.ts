@@ -1,0 +1,51 @@
+// Catálogo del juego: todo lo que se ajusta para equilibrar está aquí. Los textos viven en ui/idiomas.
+export type Recurso = 'cosecha' | 'cristal' | 'saber' | 'influencia';
+export type TipoPlaneta = 'bosque' | 'oceano' | 'arena' | 'hielo' | 'brasa' | 'bruma';
+export type Oficio = 'cultivo' | 'mineria' | 'ciencia' | 'puerto';
+export type Edificio = 'hogar' | 'huerto' | 'mina' | 'lab' | 'puerto' | 'embajada';
+export type IdNave = 'capsula' | 'lanzadera' | 'carguero' | 'crucero' | 'arca';
+export type Coste = readonly [cosecha: number, cristal: number];
+
+export interface Nave { readonly id: IdNave; readonly alcance: number; readonly min: number; readonly coste: Coste; readonly bodega: number; readonly saber?: string }
+/** `alcance` en saltos y `min` en minutos de juego por salto. */
+export const NAVES: readonly Nave[] = [
+  { id: 'capsula', alcance: 3, min: 20, coste: [60, 40], bodega: 40 },
+  { id: 'lanzadera', alcance: 6, min: 15, coste: [180, 140], bodega: 120, saber: 'v2' },
+  { id: 'carguero', alcance: 10, min: 12, coste: [1400, 1200], bodega: 500, saber: 'v3' },
+  { id: 'crucero', alcance: 16, min: 10, coste: [14000, 12000], bodega: 900, saber: 'v4' },
+  { id: 'arca', alcance: 28, min: 8, coste: [120000, 110000], bodega: 2400, saber: 'v5' },
+];
+export const EDIFICIOS: Readonly<Record<Edificio, Coste>> = { hogar: [90, 60], huerto: [50, 70], mina: [80, 40], lab: [120, 130], puerto: [200, 220], embajada: [160, 160] };
+export const NIVEL_MAX = 5;
+/** Producción por minuto y nivel de cada edificio. */
+export const PRODUCE = { huerto: 2, mina: 1.6, lab: 0.6, embajada: 0.2, trato: 1 } as const;
+/** Cuánto se encarece cada nivel de edificio y cada colonia nueva. */
+export const SUBIDA = { edificio: 3.1, colonia: 1.42 } as const;
+export const TIPOS: Readonly<Record<TipoPlaneta, Oficio>> = { bosque: 'cultivo', oceano: 'puerto', arena: 'mineria', hielo: 'ciencia', brasa: 'mineria', bruma: 'ciencia' };
+export const OFICIOS: Readonly<Record<Oficio, { recurso: Recurso; valor: number }>> = {
+  cultivo: { recurso: 'cosecha', valor: 3 }, mineria: { recurso: 'cristal', valor: 2.5 }, ciencia: { recurso: 'saber', valor: 1 }, puerto: { recurso: 'influencia', valor: 0.4 },
+};
+export const RECURSOS: readonly Recurso[] = ['cosecha', 'cristal', 'saber', 'influencia'];
+
+export interface Saber { readonly id: string; readonly rama: number; readonly col: number; readonly coste: number; readonly min: number; readonly req: readonly string[] }
+const s = (id: string, rama: number, col: number, coste: number, min: number, ...req: string[]): Saber => ({ id, rama, col, coste, min, req });
+export const SABERES: readonly Saber[] = [
+  s('h1', 0, 0, 40, 20), s('h2', 0, 1, 270, 120, 'h1'), s('h3', 0, 2, 2100, 600, 'h2'), s('h4', 0, 3, 24000, 2700, 'h3'), s('h5', 0, 4, 220000, 10080, 'h4'),
+  s('v1', 1, 0, 20, 5), s('v2', 1, 1, 180, 90, 'v1'), s('v3', 1, 2, 2400, 750, 'v2'), s('v4', 1, 3, 29000, 3240, 'v3', 'c3'), s('v5', 1, 4, 290000, 12600, 'v4'),
+  s('c1', 2, 0, 60, 30), s('c2', 2, 1, 300, 120, 'c1'), s('c3', 2, 2, 2200, 600, 'c2'), s('c4', 2, 3, 26000, 2700, 'c3'), s('c5', 2, 4, 250000, 11200, 'c4'),
+  s('n1', 3, 0, 40, 15), s('n2', 3, 1, 150, 80, 'n1'), s('n3', 3, 2, 2000, 600, 'n2'), s('n4', 3, 3, 22000, 2700, 'n3'), s('n5', 3, 4, 210000, 9800, 'n4', 'h4'),
+];
+
+export const DIAS_TEMPORADA = 42;
+export const MAX_INCURSIONES = 3;
+export const MAX_ALIANZA = 6;
+export const COSTE_INFLUENCIA = 20;
+export const EMPUJE_INFLUENCIA = 34;
+export const MINUTOS_NOCTURNO = 480;
+/** Producción máxima que se acumula con el juego cerrado, en horas reales. */
+export const HORAS_AUSENTE = 12;
+export const RECUERDO_MAX = 20;
+export type Tamano = 'pequeno' | 'grande';
+export const TAMANOS: Readonly<Record<Tamano, { plazas: number; planetas: number }>> = { pequeno: { plazas: 12, planetas: 120 }, grande: { plazas: 60, planetas: 600 } };
+export const COLORES = ['#ff7d5c', '#5cc8c0', '#ffd77a', '#e58fc0', '#8fd07a', '#79aef0', '#f2a65a', '#b99cf0', '#e2616f', '#4fb58d', '#c9d95f', '#7fd4ee', '#d98a6a'];
+export const BOTS = 'Lúa,Teo,Marta,Nico,Iria,Bruno,Kenji,Sabela,Olmo,Noa,Dario,Vega,Pau,Jimena,Xoel,Inés,Rocco,Aiko,Hugo,Carme,Leo,Uxía,Milo,Greta,Aitor,Sira,Enzo,Nerea,Otto,Lía,Izan,Maia,Saúl,Elba,Unai,Zoe,Gael,Alma,Ivo,Candela,Roi,Dafne,Eloy,Mina,Joel,Runa,Telmo,Ona,Axel,Brisa,Cael,Dalia,Efrén,Frida,Gonzalo,Hana,Ibai,Julia,Kai,Yago'.split(',');

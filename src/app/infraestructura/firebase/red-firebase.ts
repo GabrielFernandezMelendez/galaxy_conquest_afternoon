@@ -1,0 +1,34 @@
+import { claveTrato, EstadoRed, Red } from '../../aplicacion/puertos/red';
+import { TAMANOS } from '../../dominio/catalogo';
+import type { Universo } from '../../dominio/galaxia';
+import type { JugadorRed, Relacion, Trato } from '../../dominio/partida';
+import { servicios, usuario } from './firebase';
+
+/** universos/{codigo} con las subcolecciones plazas, jugadores y tratos. Un documento por jugador: pocas lecturas y sin choques al escribir. */
+export class RedFirebase extends Red {
+  readonly online = true;
+  uid(): Promise<string> { return usuario(); }
+  async crea(u: Universo): Promise<void> { const { fs, db } = await servicios(); const { codigo, creado: _, ...datos } = u; await fs.setDoc(fs.doc(db, 'universos', codigo), { ...datos, creado: fs.serverTimestamp() }); }
+  async busca(codigo: string): Promise<Universo | null> { await usuario(); const { fs, db } = await servicios(), d = await fs.getDoc(fs.doc(db, 'universos', codigo)); return d.exists() ? leeUniverso(codigo, d.data({ serverTimestamps: 'estimate' })) : null; }
+  async abiertos(): Promise<Universo[]> { await usuario(); const { fs, db } = await servicios(), q = await fs.getDocs(fs.query(fs.collection(db, 'universos'), fs.where('abierto', '==', true), fs.limit(20))); return q.docs.map((d) => leeUniverso(d.id, d.data())); }
+  async cuantos(codigo: string): Promise<number> { const { fs, db } = await servicios(); return (await fs.getCountFromServer(fs.collection(db, 'universos', codigo, 'plazas'))).data().count; }
+  async entra(u: Universo, uid: string): Promise<number> {
+    const { fs, db } = await servicios(), col = fs.collection(db, 'universos', u.codigo, 'plazas');
+    for (let intento = 0; intento < 5; intento++) {
+      const q = await fs.getDocs(col), mia = q.docs.find((d) => d.data()['uid'] === uid); if (mia) return Number(mia.id); const usadas = new Set(q.docs.map((d) => Number(d.id))); let i = 0; while (usadas.has(i)) i++; if (i >= TAMANOS[u.tamano].plazas) return -1;
+      // Las reglas solo permiten crear una plaza vacía: si otro se adelanta, falla y se prueba la siguiente
+      try { await fs.setDoc(fs.doc(col, String(i)), { uid }); return i; } catch { /* ocupada */ }
+    } return -1;
+  }
+  escucha(codigo: string, cambia: (e: EstadoRed) => void): () => void {
+    let fin = false; const bajas: (() => void)[] = [], e: EstadoRed = { jugadores: [], tratos: [] }, nada = () => { /* sin conexión: Firestore reintenta solo */ };
+    void Promise.all([servicios(), usuario()]).then(([{ fs, db }, yo]) => { if (fin) return; const base = fs.doc(db, 'universos', codigo);
+      bajas.push(fs.onSnapshot(fs.collection(base, 'jugadores'), (q) => { e.jugadores = q.docs.map((d) => ({ ...(d.data() as Omit<JugadorRed, 'uid'>), uid: d.id })); cambia({ ...e }); }, nada));
+      bajas.push(fs.onSnapshot(fs.query(fs.collection(base, 'tratos'), fs.where('partes', 'array-contains', yo)), (q) => { e.tratos = q.docs.map((d) => d.data() as Trato); cambia({ ...e }); }, nada)); }, nada);
+    return () => { fin = true; bajas.forEach((f) => f()); };
+  }
+  async publica(codigo: string, j: JugadorRed): Promise<void> { const { fs, db } = await servicios(), { uid, ...datos } = j; await fs.setDoc(fs.doc(db, 'universos', codigo, 'jugadores', uid), { ...datos, visto: fs.serverTimestamp() }); }
+  async propone(codigo: string, de: string, a: string, tipo: Relacion): Promise<void> { const { fs, db } = await servicios(), r = fs.doc(db, 'universos', codigo, 'tratos', claveTrato(de, a)), [x, y] = [de, a].sort(); await fs.runTransaction(db, async (t) => { const d = await t.get(r); if (d.exists()) t.update(r, { propuesta: tipo, de }); else t.set(r, { a: x, b: y, partes: [x, y], nivel: 1, propuesta: tipo, de }); }); }
+  async contesta(codigo: string, yo: string, otro: string, si: boolean): Promise<void> { const { fs, db } = await servicios(), r = fs.doc(db, 'universos', codigo, 'tratos', claveTrato(yo, otro)); await fs.runTransaction(db, async (t) => { const x = (await t.get(r)).data() as Trato | undefined; if (!x || x.de === yo) return; t.update(r, si ? { nivel: x.propuesta } : { propuesta: x.nivel }); }); }
+}
+function leeUniverso(codigo: string, d: Record<string, unknown>): Universo { const c = d['creado'] as { toMillis(): number } | null; return { ...(d as unknown as Universo), codigo, creado: c?.toMillis() ?? Date.now() }; }
