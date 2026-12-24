@@ -4,7 +4,7 @@
 import { creaEfectos, dado, mates } from './efectos.js';
 
 export const ESCALA_ASEDIO = .023;
-const RP = 1 / ESCALA_ASEDIO, RD = RP * .25, TOPE = { centella: 8, guardian: 4, martillo: 4, aurora: 2 }, TAM = { capitana: 9, guardian: 2.6, martillo: 2.8, aurora: 2.6, centella: 1.9 }, ENTRA = 6.5, SALE = 7;
+const RP = 1 / ESCALA_ASEDIO, RD = RP * .25, TOPE = { centella: 8, guardian: 4, martillo: 4, aurora: 2, insignia: 1 }, TAM = { capitana: 9, insignia: 4.8, guardian: 2.6, martillo: 2.8, aurora: 2.6, centella: 1.9 }, ENTRA = 6.5, SALE = 7;
 /** Número repetible entre 0 y 1 para cada tirador, ráfaga y uso */
 const h = (a, b, c = 0) => { const x = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return x - Math.floor(x); };
 
@@ -41,7 +41,7 @@ export function creaAsedio(T, { nave, sol, guion, mio = 1, colores, semilla = 7,
     const c = l.map((x, j) => { const orden = ordenes[x.b]++, lado = (j % 2 ? 1 : -1) * (j ? .9 : 0), libre = (t) => { const p = ruta(t - j * .5); if (j) p.addScaledVector(V().crossVectors(p, ruta(t - j * .5 + .1)).normalize(), lado * Math.sin(t * 1.9 + j)); return p; }; return pon('centella', x.b, vida(libre, x.b, orden), { muere: x.muere, orden }); }); c.forEach((n, j) => { n.presa = c[j - 1]; }); cadenas.push(c); }
   // Naves grandes: quien defiende se pone entre el pueblo y quien ataca; quien ataca lo rodea
   const giro = (n, front) => { const X = V(), Y = V(), Z = V(), M = new T.Matrix4(); return (t, p) => { Y.copy(p).normalize(); const ir = n.p(t + .4).sub(p); Z.copy(front(t)).sub(p).normalize().multiplyScalar(n.id === 'capitana' ? .4 : .75).addScaledVector(ir, .16); Z.addScaledVector(Y, -Z.dot(Y) * .82).normalize(); X.crossVectors(Y, Z).normalize(); Y.crossVectors(Z, X); n.m.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); n.m.rotateZ(Math.sin(t * .6 + n.i) * .1); }; };
-  for (const b of [1, 0]) { let j = 0; for (const id of ['guardian', 'martillo', 'aurora']) for (const muere of muestra(b ? def : atq, b, id)) { const k = j++, orden = ordenes[b]++, az = k * 2.4 + (b ? 0 : 1.1), pd = b ? .3 + .1 * (k % 3) : .5 + .13 * (k % 4), alto = (b ? 1.27 : 1.4) + .05 * (k % 3) + (id === 'aurora' ? .06 : 0), v = (b ? .05 : .042) * (k % 2 ? -1 : 1), lejos = k % 5 === 4 ? 1.35 : 0, f = azar() * 6.28;
+  for (const b of [1, 0]) { let j = 0; for (const id of ['guardian', 'martillo', 'aurora', 'insignia']) for (const muere of muestra(b ? def : atq, b, id)) { const k = j++, orden = ordenes[b]++, az = k * 2.4 + (b ? 0 : 1.1), pd = b ? .3 + .1 * (k % 3) : .5 + .13 * (k % 4), alto = (b ? 1.27 : 1.4) + .05 * (k % 3) + (id === 'aurora' ? .06 : 0), v = (b ? .05 : .042) * (k % 2 ? -1 : 1), lejos = k % 5 === 4 ? 1.35 : 0, f = azar() * 6.28;
     const n = pon(id, b, vida((t) => rumbo(pd + lejos + .09 * Math.sin(t * .19 + f), az + v * t).multiplyScalar(RP * (alto + .02 * Math.sin(t * .7 + f))), b, orden), { muere, orden, grande: true, mira: 1 }); n.giro = giro(n, b ? (t) => pK(t).multiplyScalar(.75) : () => centro.clone().multiplyScalar(RP * 1.15)); } }
   const K = pon('capitana', 0, pK, { grande: true, mira: 1, orden: 0 }); K.giro = giro(K, () => centro.clone().multiplyScalar(RP));
 
@@ -60,9 +60,9 @@ export function creaAsedio(T, { nave, sol, guion, mio = 1, colores, semilla = 7,
   /** Elige a quién disparar: de unos cuantos candidatos, el más cercano que se vea */
   function blanco(n, j, t) { const a = n.p(t); if (n.presa && n.presa.bando !== n.bando && vivo(n.presa, t + .4)) return n.presa; if (!n.bando && n.grande && h(n.i, j, 5) < (n.id === 'martillo' ? .6 : .35)) { const l = TO.filter((x) => t < x.muere && libre(a, x.p0)); const o = l.length && h(n.i, j, 6) < .6 ? l[Math.floor(h(n.i, j, 7) * l.length)] : suelo(h(n.i, j, 8), j); return libre(a, o.p(t)) ? o : null; }
     let m = null, md = RP * (n.id === 'capitana' ? 1.9 : 1.15); for (let q = 0; q < 8; q++) { const o = N[Math.floor(h(n.i, j, 10 + q) * N.length)]; if (!o || o === K && h(n.i, j, 30) < .7 || o.bando === n.bando || !vivo(o, t + .5)) continue; const b = o.p(t), d = a.distanceTo(b); if (d < md && libre(a, b)) { md = d; m = o; } } return m; }
-  const CAD = { centella: 1.05, guardian: 1.15, martillo: 1.3, aurora: 2, capitana: 1.6, laser: 1.1, misiles: 5.2 }, tiradores = [...N, ...TO], cache = new Map(), estelas = new Map();
+  const CAD = { centella: 1.05, guardian: 1.15, martillo: 1.3, aurora: 2, insignia: .95, capitana: 1.6, laser: 1.1, misiles: 5.2 }, tiradores = [...N, ...TO], cache = new Map(), estelas = new Map();
   function rafaga(n, j) { const c = n.i * 4096 + j; let r = cache.get(c); if (r) return r; const P = CAD[n.id], t0 = (j + h(n.i, 1)) * P + h(n.i, j) * .3; r = { t0, tiros: [], golpes: [] }; cache.set(c, r); if (n.id === 'misiles' || !vivo(n, t0) || t0 > T1 + .5) return r;
-    const o = n.suelo ? cielo(n, j, t0) : blanco(n, j, t0); if (!o) return r; const caza = n.id === 'centella', k = caza ? 3 : n.id === 'laser' ? 2 : 2, [v, w, l] = { centella: [74, .32, 2.8], guardian: [54, .52, 4], martillo: [52, .62, 4], aurora: [58, .34, 3], capitana: [72, 1.05, 7.5], laser: [96, .85, 8] }[n.id];
+    const o = n.suelo ? cielo(n, j, t0) : blanco(n, j, t0); if (!o) return r; const caza = n.id === 'centella', k = caza ? 3 : n.id === 'laser' ? 2 : 2, [v, w, l] = { centella: [74, .32, 2.8], guardian: [54, .52, 4], martillo: [52, .62, 4], aurora: [58, .34, 3], insignia: [66, .8, 5.6], capitana: [72, 1.05, 7.5], laser: [96, .85, 8] }[n.id];
     for (let i = 0; i < k; i++) for (const s of n.id === 'aurora' ? [0] : [-1, 1]) { const t = t0 + i * .13; if (t > n.muere || t > o.muere - .05) continue; const x = dispara(n.p(t), (q) => o.p(q), t, n.luz, v, w, l, s * (n.suelo ? .9 : n.tam * .5), h(n.i, j, 40 + i * 2 + (s > 0 ? 1 : 0)) < (o.id === 'centella' ? .45 : .14), o); r.tiros.push(x.tiro); if (x.golpe) r.golpes.push(x.golpe); } return r; }
   /** Las torres solo alcanzan lo que tienen por encima del horizonte */
   function cielo(n, j, t) { let m = null, md = RP * 1.35; for (let q = 0; q < 9; q++) { const o = N[Math.floor(h(n.i, j, 50 + q) * N.length)]; if (!o || o.bando || !vivo(o, t + .8)) continue; const b = o.p(t), d = n.p0.distanceTo(b); if (d < md && b.clone().sub(n.p0).normalize().dot(n.n) > .22) { md = d; m = o; } } return m; }
@@ -116,7 +116,7 @@ export function creaAsedio(T, { nave, sol, guion, mio = 1, colores, semilla = 7,
 
   /** Lo que le queda a quien ataca y a quien defiende, de 1 a 0 */
   const aguante = (t) => { const r = clamp((t - T0) / (T1 - T0)) * fin.rondas, i = Math.min(fin.rondas, Math.floor(r)), a = fin.aguante[i] ?? [1, 1], b = fin.aguante[Math.min(fin.rondas, i + 1)] ?? a; return [0, 1].map((k) => a[k] + (b[k] - a[k]) * (r - i)); };
-  const quedan = (t) => [0, 1].map((b) => { const q = {}; for (const id of ['centella', 'guardian', 'martillo', 'aurora']) q[id] = ([atq, def][b][id] ?? 0) - caidas.filter((c) => c.bando === b && c.id === id && c.t <= t).length; return q; });
+  const quedan = (t) => [0, 1].map((b) => { const q = {}; for (const id of ['centella', 'guardian', 'martillo', 'aurora', 'insignia']) q[id] = ([atq, def][b][id] ?? 0) - caidas.filter((c) => c.bando === b && c.id === id && c.t <= t).length; return q; });
   const cierra = () => g.traverse((o) => { if (!o.isMesh) return; if (o.material.isShaderMaterial || o.isInstancedMesh) { o.geometry.dispose(); o.material.dispose(); } });
   g.scale.setScalar(ESCALA_ASEDIO);
   return { grupo: g, dibuja, camara, dura: D, retirada: T1, aguante, quedan, cierra };

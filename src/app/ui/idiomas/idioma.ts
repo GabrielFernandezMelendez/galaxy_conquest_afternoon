@@ -10,7 +10,7 @@ export class Idioma {
   private readonly juego = inject(Juego);
   get actual(): 'es' | 'en' { return this.juego.perfil().idioma; }
   t(clave: string, d: Datos = {}): string { const m = (this.actual === 'es' ? es : en)[clave as Clave] ?? clave; return m.replace(/\{(\w+)\}/g, (_, k: string) => String(d[k] ?? '')); }
-  noticia(n: Noticia): string { const p: Datos = { ...n.p }; if (p['edificio']) p['edificio'] = this.t('ed.' + p['edificio']); if (p['nave']) p['nave'] = this.t('na.' + p['nave']); if (p['caza']) p['caza'] = this.t('ca.' + p['caza']); if (p['saber']) p['saber'] = this.t('s.' + p['saber']); if (p['tipo']) p['tipo'] = this.t('rel.' + p['tipo']).toLowerCase(); return this.t(n.clave, p); }
+  noticia(n: Noticia): string { const p: Datos = { ...n.p }; if (p['edificio']) p['edificio'] = this.t('ed.' + p['edificio']); if (p['nave']) p['nave'] = this.t('na.' + p['nave']); if (p['caza']) p['caza'] = this.t('ca.' + p['caza']); if (p['saber']) p['saber'] = this.t('s.' + p['saber']); if (p['doctrina']) p['doctrina'] = this.t('do.' + p['doctrina']); if (p['tipo']) p['tipo'] = this.t('rel.' + p['tipo']).toLowerCase(); return this.t(n.clave, p); }
   num(v: number, dec = 0): string { const l = this.actual === 'es' ? 'es-ES' : 'en-GB'; for (const [k, s] of [[1e6, 'M'], [1e4, 'k']] as const) if (v >= k) return (v / (s === 'M' ? 1e6 : 1e3)).toLocaleString(l, { maximumFractionDigits: 1 }) + s; return (dec ? v : Math.floor(v)).toLocaleString(l, { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
   /** Producción: con decimales solo cuando es pequeña. */
   cada(v: number): string { return this.num(v, v < 10 ? 1 : 0); }

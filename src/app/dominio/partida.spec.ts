@@ -1,8 +1,9 @@
-import { NAVES, SABERES, TIPOS } from './catalogo';
+import { NAVES, saber, SABERES, TIPOS } from './catalogo';
 import { creaAzar, generaGalaxia, limpiaCodigo, nuevoCodigo, Universo } from './galaxia';
 import { Batalla, creaEscuadra, cuantas, junta, pelea, plazas, pronostico, segundos } from './combate';
 import { apunta, ciudadRobot, leeCiudad } from './ciudad';
 import { Acto, lee, poda } from './diplomacia';
+import { CHISPAS, doctrinaDe, DOCTRINAS, IdDoctrina, IDS_DOCTRINA, pareja } from './doctrinas';
 import { claveApodo, Dialogo, Partida } from './partida';
 
 const U = (o: Partial<Universo> = {}): Universo => ({ codigo: 'LUNA-ABCDE', nombre: 'Prueba', tamano: 'pequeno', bots: true, abierto: false, ritmo: 1, semilla: 7, creado: 0, creador: 'a', ...o });
@@ -47,7 +48,7 @@ describe('partida', () => {
   });
   it('limita lo que se produce con el juego cerrado', () => { const p = nueva(), r = p.ritmo().cosecha, c = p.res.cosecha; p.avanza(5000, 100); expect(p.res.cosecha).toBeCloseTo(c + r * 100, 4); });
   it('guarda y recupera la partida', () => {
-    const p = nueva(); funda(p); p.avanza(40); p.res.saber = 500; p.estudia(SABERES[0]);
+    const p = nueva(); funda(p); p.avanza(40); p.res.saber = 500; p.estudia(saber('h1'));
     const q = new Partida(U(), { uid: 'a', nick: 'a', plaza: 0 }, JSON.parse(JSON.stringify(p.guarda()))); expect(q.guarda()).toEqual(p.guarda()); q.avanza(100); expect(q.tec.has('h1')).toBe(true);
   });
   it('conquista por influencia una colonia ajena, nunca un planeta natal', () => {
@@ -109,7 +110,7 @@ describe('combate', () => {
     const p = armada(); expect(nueva().fabrica('centella')).toBe('pega.hangar'); for (let i = 0; i < 5; i++) expect(p.fabrica('centella')).toBe(''); expect(p.fabrica('centella')).toBe('pega.astillero'); p.avanza(25); expect(p.encasa('centella')).toBe(2); p.avanza(60); expect(p.encasa('centella')).toBe(5); expect(p.fabrica('martillo')).toBe(''); expect(p.fabrica('aurora')).toBe('pega.sitio');
   });
   it('gana una colonia robot, manda las bajas al taller y deja el planeta protegido', () => {
-    const p = armada(); p.avanza(20 * 1440); const x = p.planetas.filter((q) => q.de > 0 && !q.natal).sort((a, b) => p.lejos(a) - p.lejos(b))[0]; p.cazas = { centella: 30, martillo: 4 }; p.res.cosecha = p.res.cristal = 1e6;
+    const p = armada(); p.avanza(20 * 1440); const x = p.planetas.filter((q) => q.de > 0 && !q.natal).sort((a, b) => p.lejos(a) - p.lejos(b))[0]; p.sitios[3].nv = 5; p.cazas = { centella: 30, martillo: 4 }; p.res.cosecha = p.res.cristal = 1e6;
     expect(p.envia(x, 'asalto', NAVES[4], 'cultivo', false, { escuadra: { centella: 40 } })).toBe('pega.cazas'); expect(p.envia(x, 'asalto', NAVES[4], 'cultivo', false, { escuadra: { centella: 30, martillo: 4 } })).toBe(''); expect(p.encasa('centella')).toBe(0);
     p.avanza(p.misVuelos()[0].llega + 0.01); expect(p.combates).toHaveLength(1); expect(p.misVuelos()[0].lucha).toBe(p.combates[0].id); expect(x.de).not.toBe(0); p.avanza(p.finDe(p.combates[0]) + 0.01); expect(p.combates).toHaveLength(0); expect(x.de).toBe(0); expect(p.porVer).toHaveLength(1); expect(p.protegido(x)).toBeGreaterThan(0); const r = pelea(p.porVer[0]); expect(p.cazas.centella).toBe(30); p.avanza(p.t + 2000); expect(p.encasa('centella')).toBe(30); expect(r.gana).toBe(0);
     // Devolverla a cambio de un pacto
@@ -192,4 +193,54 @@ describe('planetas de los demás', () => {
     const z = ciudadRobot(6, { def: {}, torres: { l: 7, e: 6, m: 9 } }, 42, creaAzar(1)); expect(z.reduce((k, s) => k + s.nv, 0)).toBeGreaterThanOrEqual(22);
   });
   it('un planeta sin dueño está vacío', () => { const a = nueva(); a.mira(libre(a)); expect(a.parcelas).toEqual([]); });
+});
+
+describe('eras y doctrinas', () => {
+  /** Una partida con producción de sobra para la era que se pida. */
+  const enEra = (era: 1 | 2 | 3 | 4, d?: IdDoctrina) => { const p = nueva(); p.res.cosecha = p.res.cristal = p.res.saber = 1e7; p.res.influencia = 1e5; p.era = era > 1 ? 2 : 1; if (d) p.eligeDoctrina(d); p.era = era; return p; }, aprende = (p: Partida, id: string) => { const m = p.estudia(saber(id)); if (!m) p.avanza(p.t + saber(id).min + 1); return m; };
+  it('hay cuatro doctrinas en dos parejas de contrarias, con cinco mejoras y una chispa cada una', () => {
+    for (const d of IDS_DOCTRINA) { const x = DOCTRINAS[d]; expect(DOCTRINAS[x.contra].contra).toBe(d); expect(x.saberes.map((k) => saber(k).era)).toEqual([2, 2, 3, 3, 4]); expect(x.saberes.every((k) => k in CHISPAS && doctrinaDe(k) === d)).toBe(true); }
+    expect(pareja('f1')).toBe('f2'); expect(pareja('f5')).toBe(''); expect(SABERES).toHaveLength(30);
+  });
+  it('a la era II se llega produciendo, no pagando', () => {
+    const p = nueva(); p.res.saber = 1e6; p.avanza(10); expect(p.era).toBe(1); expect(p.estudia(saber('v2'))).toBe('pega.era2'); expect(p.eligeDoctrina('forja')).toBe('pega.era2'); expect(p.exige()?.map((x) => x.meta)).toEqual(['cosecha', 'cristal']);
+    for (let i = 2; i < 12; i++) p.sitios[i] = { e: i % 2 ? 'mina' : 'huerto', nv: 5 }; p.avanza(20); expect(p.era).toBe(2); expect(p.exige()).toBeNull(); expect(p.eligeDoctrina('jardin')).toBe(''); expect(p.exige()?.map((x) => x.meta)).toEqual(['saber', 'cosecha']);
+  });
+  it('cada doctrina cierra su contraria y deja cambiar una vez antes de la era III', () => {
+    const p = enEra(2, 'forja'); expect(p.eligeSegunda('concordia')).toBe('pega.contraria'); expect(aprende(p, 'f1')).toBe(''); expect(p.cierre(saber('f2'))).toBe('pega.pareja'); expect(p.cierre(saber('k1'))).toBe('pega.contraria'); expect(p.cierre(saber('h2'))).toBe('pega.segunda');
+    const antes = p.res.saber; expect(p.eligeDoctrina('concordia')).toBe(''); expect(p.tec.has('f1')).toBe(false); expect(p.res.saber).toBeCloseTo(antes + saber('f1').coste, 4); expect(p.eligeDoctrina('forja')).toBe('pega.sincambios');
+    const q = enEra(3, 'exodo'); expect(q.eligeDoctrina('forja')).toBe('pega.tarde');
+  });
+  it('la segunda doctrina solo da sus mejoras de la era II', () => {
+    const p = enEra(3, 'jardin'); expect(p.eligeSegunda('exodo')).toBe('pega.contraria'); expect(p.eligeSegunda('forja')).toBe(''); expect(p.eligeSegunda('concordia')).toBe('pega.dos'); expect(aprende(p, 'f1')).toBe(''); expect(p.cierre(saber('f3'))).toBe('pega.soloII');
+    expect(p.cierre(saber('j3'))).toBe('pega.antes'); expect(aprende(p, 'h2')).toBe(''); expect(aprende(p, 'j3')).toBe(''); expect(p.maxObras()).toBe(3); expect(p.cierre(saber('h4'))).toBe('pega.pareja'); expect(p.cierre(saber('h5'))).toBe('pega.era4');
+  });
+  it('la chispa abarata su mejora para siempre', () => {
+    const p = enEra(2, 'jardin'), c = p.costeSaber(saber('h2')); p.sitios[2] = { e: 'huerto', nv: 3 }; p.cambio++; p.avanza(p.t + 5); expect(p.chispas.has('h2')).toBe(true); expect(p.costeSaber(saber('h2'))).toBe(Math.round(c * 0.6)); p.sitios[2] = { e: null, nv: 0 };
+    const q = new Partida(U(), { uid: 'a', nick: 'a', plaza: 0 }, JSON.parse(JSON.stringify(p.guarda()))); expect(q.costeSaber(saber('h2'))).toBe(Math.round(c * 0.6)); expect(q.doctrina).toBe('jardin'); expect(q.era).toBe(2); expect(q.guarda()).toEqual(p.guarda());
+  });
+  it('la Forja no cierra alianzas y la Concordia no sale a pelear', () => {
+    const f = enEra(3, 'forja'); expect(f.cierre(saber('n4'))).toBe('pega.forja'); expect(f.vetoGeneral()).toBe('pega.forja'); expect(f.costeCaza('centella')).toEqual([48, 72]); expect(f.cabida(NAVES[2])).toBe(24);
+    const k = enEra(2, 'concordia'); k.avanza(20 * 1440); const x = k.planetas.find((q) => q.de > 0); if (!x) throw new Error(); k.naves.arca = 1; k.cazas = { centella: 5 }; expect(k.pega(x, 'asalto', NAVES[4], false, { centella: 5 })).toBe('pega.concordia'); expect(k.empuje()).toBe(50);
+  });
+  it('el Éxodo lleva cuatro naves a la vez y funda más barato', () => { const p = enEra(2, 'exodo'), q = enEra(2, 'jardin'); expect(p.maxIncursiones()).toBe(4); for (const z of [p, q]) for (let i = 0; i < 8; i++) z.reclamos.push({ planeta: z.planetas.filter((x) => x.de < 0 && !x.reservado)[i].id, esp: 'cultivo', desde: 0, conq: false }); p.recibe([], []); q.recibe([], []); expect(p.mios()).toHaveLength(9); expect(p.costeColonia()[0]).toBeLessThan(q.costeColonia()[0] * 0.7); });
+  it('la nave capitana es de la Forja y solo cabe una', () => {
+    const p = enEra(4, 'forja'); p.sitios[3] = { e: 'hangar', nv: 5 }; expect(p.fabrica('insignia')).toBe('pega.antes'); for (const id of ['f1', 'f3', 'f5']) expect(aprende(p, id)).toBe(''); p.res.cosecha = p.res.cristal = 1e7; expect(p.fabrica('insignia')).toBe(''); expect(p.fabrica('insignia')).toBe('pega.unica'); p.avanza(p.t + 721); expect(p.cazas.insignia).toBe(1); expect(p.pegaCaza('insignia')).toBe('pega.unica');
+    const T0 = { l: 2, e: 1, m: 1 }, sin = pronostico({ centella: 10 }, { centella: 9 }, T0), con = pronostico({ centella: 10, insignia: 1 }, { centella: 9 }, T0); expect(con).toBeGreaterThan(sin);
+  });
+  it('una colonia ganada peleando deja una guarnición que ocupa hangar', () => {
+    const p = enEra(3, 'forja'); p.sitios[3] = { e: 'hangar', nv: 1 }; p.cazas = { centella: 10 }; p.reclamos.push({ planeta: libre(p).id, esp: 'cultivo', desde: 0, conq: true, pel: true }); p.recibe([], []); expect(p.guarnicion()).toBe(3); expect(p.encasa('centella')).toBe(7); expect(p.pegaCaza('centella')).toBe('pega.sitio');
+    aprende(p, 'f1'); aprende(p, 'f4'); expect(p.guarnicion()).toBe(2); p.cazas = { centella: 5 }; expect(p.encasa('centella')).toBe(5);
+  });
+  it('el Sol artificial cuenta como diez planetas y lo ven los demás', () => { const p = enEra(4, 'jardin'), antes = p.dominio(); for (const id of ['h2', 'j3', 'h5']) expect(aprende(p, id)).toBe(''); expect(p.dominio()).toBeCloseTo(antes + (9 / p.planetas.length) * 100, 5); const b = nueva('b', 1); b.recibe([p.publico()], []); expect(b.dominio(b.jug.find((j) => j.uid === 'a')?.id)).toBeCloseTo(p.dominio(), 5); });
+  it('las planchas viajan con la batalla: los demás ven el mismo resultado', () => {
+    const a = enEra(2, 'forja'), b = nueva('b', 1); aprende(a, 'f2'); b.avanza(a.t); a.naves.arca = 1; a.pasos.add('nave'); a.cazas = { centella: 20, martillo: 4 }; b.sitios[3] = { e: 'laser', nv: 3 }; const cruza = () => { const l = JSON.parse(JSON.stringify([a.publico(), b.publico()])); a.recibe(l, []); b.recibe(l, []); }; cruza();
+    expect(a.envia(a.planetas[b.natal.id], 'asalto', NAVES[4], 'cultivo', false, { escuadra: { centella: 20, martillo: 4 } })).toBe(''); cruza(); const t = a.misVuelos()[0].llega + 0.02; a.avanza(t); b.avanza(t); cruza(); expect(a.combates).toHaveLength(1); expect(a.combates[0].temple?.[0]).toBeGreaterThan(1); expect(b.combates[0]).toEqual(JSON.parse(JSON.stringify(a.combates[0])));
+  });
+  it('con Semillas rápidas, cada colonia nueva llega con dos edificios', () => { const p = enEra(2, 'exodo'); expect(aprende(p, 'x2')).toBe(''); p.pasos.delete('nave'); const x = funda(p); p.avanza(p.t + 10); expect(x.de).toBe(0); p.pisa(x); expect(p.parcelas.filter((k) => k.nv === 1)).toHaveLength(2); });
+  it('Casa abierta dobla lo que da una visita y Aduana amable abarata las colonias', () => { const k = enEra(2, 'concordia'); expect(k.porVisita()).toBe(8); aprende(k, 'k1'); expect(k.porVisita()).toBe(16); const e = enEra(2, 'exodo'), c = e.costeColonia()[0]; aprende(e, 'c4'); expect(e.costeColonia()[0]).toBe(Math.round(c / 2)); });
+  it('una partida de antes conserva lo aprendido hasta que se elige doctrina', () => {
+    const p = nueva(), g = JSON.parse(JSON.stringify(p.guarda())); delete g.era; delete g.doctrina; delete g.chispas; delete g.logros; g.tec = ['v1', 'c1', 'n1', 'h1', 'v2', 'h2', 'n2', 'c2']; const q = new Partida(U(), { uid: 'a', nick: 'a', plaza: 0 }, g); expect(q.era).toBe(2); expect(q.doctrina).toBeNull(); expect(q.tec.has('h2')).toBe(true); const s = q.res.saber; q.eligeDoctrina('forja'); expect(q.tec.has('h2')).toBe(false); expect(q.res.saber).toBeCloseTo(s + saber('h2').coste, 4); expect(q.tec.has('v2')).toBe(true);
+  });
+  it('los consejos no tocan la partida y dicen cuánto suman', () => { const p = enEra(2, 'forja'), g = p.guarda(), l = p.consejos('cristal'); expect(l.length).toBeGreaterThan(1); expect(l.every((x) => x.mas > 0)).toBe(true); expect(p.guarda()).toEqual(g); });
 });
