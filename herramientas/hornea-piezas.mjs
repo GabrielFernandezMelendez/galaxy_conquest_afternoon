@@ -12,17 +12,19 @@ const hsl = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const M = Math.max(r,
 const Q = (c) => { const [h, s, l] = hsl(c); return s > .35 ? (h > 150 && h < 260 ? 5 : 4) : l > .56 ? 0 : l > .4 ? 1 : l > .3 ? 2 : 3; };
 const K = (c) => { const [h, s, l] = hsl(c); return s > .4 && (h < 60 || h > 330) ? 4 : s > .4 ? 5 : l > .7 ? 0 : l > .42 ? 6 : 2; };
 const PIEZAS = {
-  larga: ['181a', Q], cilindro: ['f06f', Q], abierta: ['5e80', Q], sola: ['43b7', Q], ele: ['8a47', Q], grande: ['f8e0', Q], domo: ['5ef5', Q], union: ['955a', Q], patas: ['ec5e', Q], celosia: ['651c', Q], antena: ['f11f', Q], radar: ['ac21', Q], panel: ['2ef8', Q], paneles: ['897e', Q], escalera: ['3fba', Q], rampa: ['fdf2', Q],
-  rover: ['7992', Q], roverlargo: ['d2dd', Q], roverbola: ['0fb7', Q], rizos: ['385b', Q], luces: ['7bf1', Q],
-  burbuja: ['0843', Q], flecha: ['e881', Q], raya: ['fb4a', Q], insecto: ['9dd5', Q],
-  taladro: ['1840', K, /structure/], broca: ['1840', K, /module/], molino: ['754e', K, /tall$/], aspas: ['754e', K, /fan/], carga: ['18f6', K, /stacked/], cajon: ['18f6', K, /cargo_A$/], camion: ['7265', K],
+  grande: ['f8e0', Q], domo: ['5ef5', Q], antena: ['f11f', Q], radar: ['ac21', Q], panel: ['2ef8', Q], paneles: ['897e', Q], rizos: ['385b', Q],
+  rover: ['7992', Q, 0, 2600], roverlargo: ['d2dd', Q, 0, 2800], roverbola: ['0fb7', Q, 0, 2400], camion: ['7265', K, 0, 2200],
+  burbuja: ['0843', Q, 0, 1800], flecha: ['e881', Q, 0, 2400], raya: ['fb4a', Q, 0, 2400], insecto: ['9dd5', Q, 0, 2400],
+  taladro: ['1840', K, /structure/], broca: ['1840', K, /module/], molino: ['754e', K, /tall$/], aspas: ['754e', K, /fan/], carga: ['18f6', K, /stacked/], cajon: ['18f6', K, /cargo_A$/],
 };
 const out = {};
-for (const [n, [id, papel, filtro]] of Object.entries(PIEZAS)) {
+for (const [n, [id, papel, filtro, tope]] of Object.entries(PIEZAS)) {
   const d = await io.read(`${DE}/${arch(id)}`), im = new Map(); for (const t of d.getRoot().listTextures()) im.set(t, await sharp(Buffer.from(t.getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true }));
   // Vértices soldados por posición, y triángulos con su papel
-  const V = [], ix = new Map(), T = [], add = (v) => { const k = v.map((x) => Math.round(x * 1e3)).join(); if (!ix.has(k)) { ix.set(k, V.length); V.push(v); } return ix.get(k); };
+  const V = [], ix = new Map(); let T = []; const add = (v) => { const k = v.map((x) => Math.round(x * 1e3)).join(); if (!ix.has(k)) { ix.set(k, V.length); V.push(v); } return ix.get(k); };
   for (const o of d.getRoot().listNodes()) { const m = o.getMesh(); if (!m || (filtro && !filtro.test(o.getName()))) continue; const M = o.getWorldMatrix(), vec = []; for (const p of m.listPrimitives()) { const P = p.getAttribute('POSITION'), U = p.getAttribute('TEXCOORD_0'), I = p.getIndices().getArray(), r = im.get(p.getMaterial().getBaseColorTexture()); for (let t = 0; t < I.length; t += 3) { let u = 0, v = 0; const tri = [0, 1, 2].map((k) => { P.getElement(I[t + k], vec); const w = [0, 1, 2].map((c) => M[c] * vec[0] + M[4 + c] * vec[1] + M[8 + c] * vec[2] + M[12 + c]); U.getElement(I[t + k], vec); u += vec[0] / 3; v += vec[1] / 3; return add(w); }); if (new Set(tri).size < 3) continue; const f = (x, n) => Math.min(n - 1, Math.max(0, Math.floor((x - Math.floor(x)) * n))), k = (f(v, r.info.height) * r.info.width + f(u, r.info.width)) * 4; T.push([...tri, papel([r.data[k], r.data[k + 1], r.data[k + 2]])]); } } }
+  // Aligera hasta `tope` triángulos, papel por papel y sin tocar los bordes para que no se abran grietas
+  if (tope && T.length > tope) { const antes = T.length, P = new Float32Array(V.flat()), k = tope / antes, U = []; for (const r of new Set(T.map((t) => t[3]))) { const I = new Uint32Array(T.filter((t) => t[3] === r).flatMap((t) => t.slice(0, 3))), [J] = S.simplify(I, P, 3, Math.floor(I.length * k / 3) * 3, .03, ['LockBorder']); for (let i = 0; i < J.length; i += 3) U.push([J[i], J[i + 1], J[i + 2], r]); } T = U; console.log('  ', antes, '->', T.length); }
   // Centrada en planta y con la base en y=0
   const mn = [0, 1, 2].map((c) => Math.min(...V.map((v) => v[c]))), mx = [0, 1, 2].map((c) => Math.max(...V.map((v) => v[c]))), cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2; for (const v of V) { v[0] -= cx; v[1] -= mn[1]; v[2] -= cz; }
   // Oclusión: cuánta bóveda ve cada cara. Oscurece rincones y da asiento a las piezas

@@ -27,6 +27,10 @@
 - Césped por sectores: solo se dibuja lo que está cerca, y toma el color del suelo.
 - Nubes volumétricas en el sombreador, que también dan sombra en el suelo.
 - Sombras ajustadas a lo que se ve. En ritmo rápido la luz va doce veces más lenta que el calendario.
+- Edificios, naves y vehículos: piezas de Quaternius y Kay Lousberg (CC0) más formas propias. `herramientas/hornea-piezas.mjs` las aligera y guarda un papel por triángulo, así el juego las pinta con su paleta.
+- Cada edificio se une en dos mallas (opaca y cristal), y las piezas pequeñas usan versiones con menos detalle.
+- En la plataforma del espaciopuerto está la misma nave que vuela por el mapa: cápsula, lanzadera, carguero, crucero y arca, según el nivel.
+- Astronautas: modelo propio inspirado en «Astronaut» de Poly by Google (CC BY 3.0, https://poly.pizza/m/dLHpzNdygsg). Sin casco, la cabeza solo tiene silueta y pelo.
 
 ## Reglas de la partida
 - Temporada de 42 días. Se conserva un recuerdo de hasta +20 % de producción.
