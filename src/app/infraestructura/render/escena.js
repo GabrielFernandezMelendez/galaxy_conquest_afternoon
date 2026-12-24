@@ -5,7 +5,11 @@ import { creaFugaz, vistaPlaneta } from './planeta.js';
 
 // Un lienzo, un renderizador: al cambiar de universo se rehacen las escenas, no el contexto gráfico.
 const renderizadores = new WeakMap();
-const CALIDAD = { ligeros: { px: 1, sombra: 0, plantas: 0.45 }, normales: { px: 1.6, sombra: 1536, plantas: 0.8 }, altos: { px: 2, sombra: 2048, plantas: 1 } };
+const CALIDAD = {
+  ligeros: { px: 1, sombra: 0, plantas: 0.4, cesped: 8000, mapa: 1024, malla: 60, nubes: 8 },
+  normales: { px: 1.6, sombra: 2048, plantas: 0.8, cesped: 30000, mapa: 1536, malla: 96, nubes: 16 },
+  altos: { px: 2, sombra: 3072, plantas: 1, cesped: 52000, mapa: 2048, malla: 120, nubes: 24 },
+};
 
 /** Dibuja una partida. Solo lee de `S`; no decide reglas. */
 export function creaEscena(cv, S, calidad = 'normales') {
@@ -35,19 +39,7 @@ export function creaEscena(cv, S, calidad = 'normales') {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(a, 3)); g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setAttribute('z', new T.BufferAttribute(z, 2)); const u = { t: { value: 0 }, r: { value: ren.getPixelRatio() } }, o = new T.Points(g, new T.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: 'attribute vec3 color;attribute vec2 z;uniform float t,r;varying vec3 c;varying float s;void main(){s=z.x;c=color*(.78+.22*sin(t*(.6+z.y*.25)+z.y*7.));gl_PointSize=z.x*r*(z.x>6.?1.9:1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 c;varying float s;void main(){vec2 p=gl_PointCoord-.5;float d=length(p);float a=smoothstep(.5,.12,d);if(s>6.){float x=max(0.,1.-abs(p.x)*2.)*max(0.,1.-abs(p.y)*26.)+max(0.,1.-abs(p.y)*2.)*max(0.,1.-abs(p.x)*26.);a=smoothstep(.2,.04,d)+x*.7+smoothstep(.5,0.,d)*.18;}gl_FragColor=vec4(c*a,1.);}' })); o.frustumCulled = false; o.renderOrder = -2; o.userData.tic = (t) => { u.t.value = t; }; return o; };
   const punto = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(.45, '#fff'); g.addColorStop(1, '#fff0'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); return new T.CanvasTexture(c); })();
 
-  // Naves: morro hacia +Z
-  function nave(id, col = coral) {
-    const g = new T.Group(), b = mat(blanco), a = mat(col), v = mat('#8fe0ee', .35), f = mat('#ffc46b', 1.2), o = mat(tinta);
-    const motor = (x, y, z, s) => { pon(g, G.cil, o, x, y, z, s, s * .9, s, 1.5708); pon(g, G.cono, f, x, y, z - s * 1.3, s * .72, s * 2.1, s * .72, -1.5708); };
-    if (id === 'capsula') { pon(g, G.cap, b, 0, 0, 0, .5, .5, .42); pon(g, G.bola, v, 0, .3, .32, .28, .24, .34); pon(g, G.aro, a, 0, 0, -.12, .52, .52, 1.2); for (const s of [-1, 1]) pon(g, G.caja, a, s * .58, -.08, -.42, .34, .08, .42, 0, s * .4); motor(0, 0, -.85, .26); }
-    if (id === 'lanzadera') { pon(g, G.cap, b, 0, 0, .1, .46, .46, .72); pon(g, G.bola, v, 0, .24, .95, .3, .24, .42); for (const s of [-1, 1]) { pon(g, G.caja, a, s * .72, -.12, -.42, .92, .09, .7, 0, s * .42); motor(s * .52, -.02, -.9, .2); } pon(g, G.caja, a, 0, .55, -.82, .09, .62, .5, -.35); for (let i = 0; i < 3; i++) for (const s of [-1, 1]) pon(g, G.bola, mat(luzV, 1), s * .43, .1, .45 - i * .34, .07); }
-    if (id === 'carguero') { pon(g, G.caja, mat('#d9e4de'), 0, .02, -.3, .34, .3, 2.7); [col, manteca, menta].forEach((c, i) => { for (const s of [-1, 1]) pon(g, G.caja, mat(c), s * .46, 0, .55 - i * .82, .54, .62, .7); }); pon(g, G.cap, b, 0, .12, 1.42, .46, .46, .32); pon(g, G.bola, v, 0, .36, 1.6, .3, .22, .3); for (const s of [-1, 1]) motor(s * .4, 0, -1.72, .27); pon(g, G.cil, o, 0, .62, 1.2, .03, .5, .03); pon(g, G.bola, mat(coral, 1), 0, .9, 1.2, .07); }
-    if (id === 'crucero') { pon(g, G.cap, b, 0, 0, 0, .52, .5, 1.05); pon(g, G.cap, a, 0, -.16, -.05, .55, .42, .98); pon(g, G.cup, mat('#bfeee6', .15), 0, .3, .1, .46, .5, .95); for (const [x, z] of [[0, .5], [.12, .1], [-.12, -.25]]) pon(g, G.copa, mat('#66b27a'), x, .56, z, .17); pon(g, G.aro, mat(manteca), 0, 0, -.6, 1.0, 1.0, 1.3); for (const s of [-1, 1]) { pon(g, G.caja, b, s * .74, 0, -.6, .5, .08, .22); motor(s * .98, 0, -.8, .19); } motor(0, 0, -1.75, .3); }
-    if (id === 'arca') { pon(g, G.cil, b, 0, -.1, 0, .95, .34, 1.5); pon(g, G.cil, a, 0, -.34, 0, .8, .24, 1.3); pon(g, G.cup, mat('#bfeee6', .15).clone(), 0, .06, 0, .84, .74, 1.36).material.setValues({ transparent: true, opacity: .32 }); [[-.3, .5, coral], [.25, .3, menta], [-.2, -.3, manteca], [.3, -.5, '#e58fc0'], [0, .85, manteca]].forEach(([x, z, c]) => { pon(g, G.caja, b, x, .2, z, .22, .28, .22); pon(g, G.tejado, mat(c), x, .43, z, .24, .2, .24); }); for (const [x, z] of [[.05, 0], [-.45, .1], [.5, .02], [.1, -.8]]) pon(g, G.copa, mat('#66b27a'), x, .22, z, .15); pon(g, G.aro, mat(luzV, .7), 0, -.12, 0, .98, 1.53, .6, 1.5708); for (const s of [-.45, 0, .45]) motor(s, -.15, -1.6, .23); }
-    return g;
-  }
-
-  const vp = vistaPlaneta({ T, S, op, alisa, ren, mat, pon, G, C, V, nave, cielo, estrellas, quieto });
+  const vp = vistaPlaneta({ T, S, op, alisa, ren, mat, pon, G, C, V, cielo, estrellas, quieto }), nave = vp.nave;
 
   // Galaxia
   const N = S.planetas.length, FR = S.radio / 13.82, ga = new T.Scene(), astrosG = estrellas(), fugazG = creaFugaz(T, ga, quieto), uG = { t: { value: 0 }, sol: { value: V(-6, 9, 6).normalize() } }; ga.background = cielo; ga.add(astrosG); ga.add(new T.HemisphereLight('#a9d8ea', '#6a5478', .85)); { const l = new T.DirectionalLight('#fff0d8', 3); l.position.copy(uG.sol.value); ga.add(l); }
@@ -113,7 +105,7 @@ export function creaEscena(cv, S, calidad = 'normales') {
   const proy = (v) => { const p = v.clone().project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; };
   function toca(e) { let m = null, md = 26; for (const p of S.planetas) { const [x, y, z] = proy(px(p)), d = Math.hypot(x - e.clientX, y - e.clientY); if (z < 1 && d < md) { md = d; m = p; } } api.alTocar && api.alTocar(m); }
   // Baja la carga en caliente si el dispositivo no llega
-  const aligera = () => { if (op.px === 1 && !ren.shadowMap.enabled) return false; op.px = 1; ren.setPixelRatio(1); ren.shadowMap.enabled = false; mide(); for (const e of [vp.escena, ga]) e.traverse((o) => { if (o.material) for (const m of [o.material].flat()) m.needsUpdate = true; if (o.isInstancedMesh && o !== bolas && o !== aire && o !== aros) o.count = Math.ceil(o.count * .5); }); return true; };
+  const aligera = () => { if (op.px === 1 && !ren.shadowMap.enabled) return false; op.px = 1; ren.setPixelRatio(1); ren.shadowMap.enabled = false; vp.nubes.apaga(); mide(); for (const e of [vp.escena, ga]) e.traverse((o) => { if (o.material) for (const m of [o.material].flat()) m.needsUpdate = true; if (o.isInstancedMesh && o !== bolas && o !== aire && o !== aros) o.count = Math.ceil(o.count * .5); }); return true; };
   const cierra = () => { corta.abort(); for (const e of [vp.escena, ga]) e.traverse((o) => { o.geometry?.dispose?.(); if (o.material) for (const m of [o.material].flat()) { m.map?.dispose?.(); m.dispose?.(); } }); cielo.dispose(); };
   let ultimo = -1, reloj = 0;
   Object.assign(api, { vista, zoom, aligera, cierra, construye: vp.construye, proy, px, SIT: vp.SIT, cam, nave, refresca() { ultimo = -1; }, alcance(a) { if (a !== alcance) { alcance = a; ultimo = -1; } }, elige(p) { marca.visible = !!p; if (p) { marca.position.copy(px(p)); marca.scale.setScalar(p.t * 2.6); } }, ve(p) { vista.fx = p; },
@@ -127,5 +119,5 @@ let fotos = null;
 /** Retratos de las naves para el hangar: el mismo modelo que vuela por el mapa. */
 export function retratos(nave) {
   if (fotos) return fotos; const r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(480, 300); const s = new T.Scene(), c = new T.PerspectiveCamera(28, 1.6, .1, 50); c.position.set(5.6, 3.1, 5.4); c.lookAt(0, 0, 0); s.add(new T.HemisphereLight('#e8fbf8', '#8a5a62', 1.7)); const l = new T.DirectionalLight('#fff0d8', 3); l.position.set(3, 6, 4); s.add(l); fotos = {};
-  for (const n of NAVES) { const g = nave(n.id); s.add(g); g.scale.setScalar({ capsula: 1.7, lanzadera: 1.4, carguero: 1.12, crucero: 1.12, arca: 1.12 }[n.id]); r.render(s, c); fotos[n.id] = r.domElement.toDataURL(); s.remove(g); } r.dispose(); r.forceContextLoss(); return fotos;
+  for (const n of NAVES) { const g = nave(n.id); s.add(g); g.scale.setScalar({ capsula: 1.45, lanzadera: 1.35, carguero: 1.15, crucero: 1.3, arca: 1.3 }[n.id]); r.render(s, c); fotos[n.id] = r.domElement.toDataURL(); s.remove(g); } r.dispose(); r.forceContextLoss(); return fotos;
 }
