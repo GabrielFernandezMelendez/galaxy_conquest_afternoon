@@ -31,8 +31,12 @@
 - Cada edificio se une en dos mallas (opaca y cristal), y las piezas pequeñas usan versiones con menos detalle.
 - En la plataforma del espaciopuerto está la misma nave que vuela por el mapa: cápsula, lanzadera, carguero, crucero y arca, según el nivel.
 - Astronautas: modelo propio inspirado en «Astronaut» de Poly by Google (CC BY 3.0, https://poly.pizza/m/dLHpzNdygsg). Sin casco, la cabeza solo tiene silueta y pelo.
+- Galaxia: cada planeta es una miniatura con relieve, nieve, bosques, nubes y casas de su dueño (`mundos.js`). Una sola función de altura en el sombreador coloca todo.
+- Las naves del mapa usan un reloj propio que corre entre los pasos de medio segundo de la partida.
+- Al terminar una obra, el edificio brota con un rebote. Solo se rehace la parcela que cambia.
 
 ## Reglas de la partida
+- Construir lleva tiempo: 2, 20, 90, 360 y 1440 minutos de juego según el nivel. Caben dos obras a la vez y el edificio sigue produciendo con su nivel anterior.
 - Temporada de 42 días. Se conserva un recuerdo de hasta +20 % de producción.
 - Mientras no juegas se produce durante 12 horas como máximo.
 - Ritmo «rápido» (30 veces más deprisa) pensado para probar: la temporada dura día y medio.

@@ -25,6 +25,11 @@ describe('partida', () => {
     const p = nueva(), antes = p.res.cosecha, x = funda(p); expect(p.res.cosecha).toBe(antes - 90); p.avanza(10);
     expect(x.de).toBe(0); expect(p.mios()).toHaveLength(2); expect(p.pasos.has('colonia')).toBe(true);
   });
+  it('construir lleva tiempo y caben dos obras a la vez', () => {
+    const p = nueva(); p.res.cosecha = p.res.cristal = 1e6; expect(p.construye(3, 'lab')).toBe(true); expect(p.nivel('lab')).toBe(0); expect(p.construye(3, 'lab')).toBe(false);
+    const nv = p.nivel('huerto'); expect(p.construye(2, 'huerto')).toBe(true); expect(p.pegaObra(5, 'mina')).toBe('pega.obras'); p.avanza(5); expect(p.nivel('lab')).toBe(1); expect(p.nivel('huerto')).toBe(nv);
+    const q = new Partida(U(), { uid: 'a', nick: 'a', plaza: 0 }, JSON.parse(JSON.stringify(p.guarda()))); q.avanza(25); expect(q.nivel('huerto')).toBe(nv + 1); expect(q.obras()).toBe(0);
+  });
   it('no deja pasar de tres incursiones', () => {
     const p = nueva(); p.res.cosecha = p.res.cristal = 1e6; p.naves.capsula = 9; funda(p); funda(p); funda(p);
     expect(p.envia(libre(p), 'colonia', NAVES[0], 'cultivo')).toBe('pega.tres');

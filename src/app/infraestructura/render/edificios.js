@@ -120,10 +120,17 @@ export function creaEdificios(T, { arbol }) {
       for (const l of [-1, 1]) { const f = t.sub(l * 3.9, .42, 4.1); f.pon('disco', HUESO, 0, 0, 0, 1.15, .5, 1.15); f.pon('disco', '#6fe0ee', 0, .42, 0, .95, .12, .95, 0, 0, 0, 1); f.pon('barra', CREMA, 0, .8, 0, .14, .9, .14); f.pon('bola', '#b8f6ff', 0, 1.35, 0, .3, .3, .3, 0, 0, 0, 2); } t.arbol(-6.2, .4, -4.2, 3.6, '#ff9ac2'); t.arbol(6.2, .4, -4.2, 3.6, '#ff9ac2'); guirnalda(t, [-4, 5.3, 4.2], [4, 5.3, 4.2], 13);
     },
   };
+  /** Andamios, grúa y materiales. La pluma de la grúa va aparte, en `userData.pluma`, para que gire */
+  function obra(g, nueva) { const t = taller(), A = nueva ? 6.4 : 9.6, alto = nueva ? 5.4 : 7.6;
+    if (nueva) { t.pon('disco', TIERRA, 0, 0, 0, 7, .22, 7); t.pon(bloque(8, .5, 7, .15), HUESO, 0, .4, 0); for (const x of [-3, 0, 3]) for (const z of [-2.6, 2.6]) { t.pon(bloque(.5, 2.6, .5, .1), CREMA, x, 1.8, z); t.pon('barra', MIEL, x, 3.5, z, .05, 1, .05); } t.pon(bloque(7, 2, .3, .08), CREMA, 0, 1.6, -2.6); }
+    for (const l of [-1, 1]) { const q = t.sub(l * A, 0, 0); for (const z of [-3, 0, 3]) for (const x of [0, 1.1]) q.pon('barra', MIEL, x * l, alto / 2, z, .08, alto, .08); for (let y = 1.6; y < alto; y += 1.9) { q.pon(bloque(1.5, .14, 6.6, .05), MADERA, .55 * l, y, 0); q.pon('barra', CREMA, 1.1 * l, y + .8, 0, .05, 6.4, .05, 1.5708); } q.pon('barra', '#ffd98a', 1.12 * l, alto / 2, -1.5, .05, alto * 1.05, .05, .5); q.pon('barra', '#ffd98a', 1.12 * l, alto / 2, 1.5, .05, alto * 1.05, .05, -.5); }
+    const c = t.sub(-6.6, 0, -6.2); c.pon('disco', TINTA, 0, 0, 0, 1.3, .5, 1.3); for (const u of [-1, 1]) for (const w of [-1, 1]) c.pon('barra', CORAL, u * .42, 5.6, w * .42, .09, 11, .09); for (let k = 0; k < 8; k++) for (let i = 0; i < 4; i++) c.sub(0, 1 + k * 1.34, 0, i * 1.5708).pon('barra', '#ffa58c', 0, 0, .42, .05, 1.55, .05, 0, 0, k % 2 ? .62 : -.62);
+    for (let i = 0; i < 3; i++) t.kit('cajon', 3.4 + i * 1.6, 0, 6.6 - (i % 2) * .7, i, 2.2, { r: { 4: [MENTA, CORAL, MIEL][i] } }); for (let i = 0; i < 5; i++) t.pon('barra', MADERA, -3 + (i % 3) * .42, .22 + Math.floor(i / 3) * .4, 6.4, .2, 3.4, .2, 0, 0, 1.5708); for (const x of [-7.4, 0, 7.4]) { t.pon('cono', CORAL, x, 0, 7.6, .4, .95, .4); t.pon('bola', NEON, x, 1.05, 7.6, .16, .16, .16, 0, 0, 0, 2); } t.cierra(g);
+    const p = taller(), pl = new T.Group(); p.pon(bloque(1.3, 1.2, 1.3, .2), MIEL, 0, .5, 0); p.pon(bloque(.5, .45, 9.4, .1), CORAL, 0, 1.3, 3.6); p.pon(bloque(1, .9, 1.4, .15), TINTA, 0, 1.2, -1.9); p.pon('barra', TINTA, 0, -.6, 7, .04, 3.6, .04); p.pon(bloque(1.7, .35, 1.2, .1), CREMA, 0, -2.5, 7); p.pon('bola', NEON, 0, 1.75, 8, .2, .2, .2, 0, 0, 0, 2); p.cierra(pl); pl.position.set(-6.6, 11.1, -6.2); pl.scale.setScalar(.95); g.add(pl); g.userData.pluma = pl; return g; }
   /** Dibuja un edificio de nivel `n` dentro del grupo `g` */
   function edificio(g, tipo, n) { const t = taller(); DIB[tipo](t, n); return t.cierra(g); }
   const VEHICULOS = {
-    rover(t, col) { t.kit('rover', 0, 0, 0, 0, .55, { r: { 0: col, 1: CREMA, 2: HUESO, 3: TINTA, 4: MIEL } }); }, largo(t, col) { t.kit('roverlargo', 0, 0, 0, 0, .55, { r: { 0: col, 1: CREMA, 2: HUESO, 3: TINTA, 4: MIEL } }); }, bola(t, col) { t.kit('roverbola', 0, 0, 0, -1.5708, .5, { r: { 0: col, 1: CREMA, 2: HUESO, 3: TINTA } }); }, camion(t, col) { t.kit('camion', 0, 0, 0, 0, 3.4, { r: { 0: col, 6: CREMA, 4: MIEL } }); },
+    rover(t, col) { t.kit('rover', 0, 0, 0, 0, .55, { r: { 0: col, 1: CREMA, 2: HUESO, 3: TINTA, 4: MIEL } }); }, largo(t, col) { t.kit('roverlargo', 0, 0, 0, 0, .55, { r: { 0: col, 1: CREMA, 2: HUESO, 3: TINTA, 4: MIEL } }); }, bola(t, col) { t.kit('roverbola', 0, 0, 0, 0, .5, { r: { 0: col, 1: CREMA, 2: HUESO, 3: TINTA } }); }, camion(t, col) { t.kit('camion', 0, 0, 0, 0, 3.4, { r: { 0: col, 6: CREMA, 4: MIEL } }); },
   };
   const vehiculo = (tipo, col) => { const g = new T.Group(), t = taller(); VEHICULOS[tipo](t, col); return t.cierra(g); };
   // Naves de la flota: `col` es el color del jugador
@@ -136,5 +143,5 @@ export function creaEdificios(T, { arbol }) {
   };
   // Muchas naves comparten dibujo: se monta una vez por tipo y color. Morro hacia +Z
   const hechas = new Map(), nave = (id, col = CORAL) => { const k = id + col; if (!hechas.has(k)) { const t = taller(); NAVES[id](t, col); hechas.set(k, t.cierra(new T.Group())); } return hechas.get(k).clone(); };
-  return { edificio, vehiculo, nave, uL, uT, opaco, cristal, TIPOS: Object.keys(DIB) };
+  return { edificio, obra, vehiculo, nave, uL, uT, opaco, cristal, TIPOS: Object.keys(DIB) };
 }

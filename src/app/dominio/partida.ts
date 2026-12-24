@@ -1,5 +1,5 @@
 import {
-  BOTS, COLORES, COSTE_INFLUENCIA, Coste, DIAS_TEMPORADA, EDIFICIOS, Edificio, EMPUJE_INFLUENCIA, IdNave, MAX_ALIANZA, MAX_INCURSIONES, MINUTOS_NOCTURNO,
+  BOTS, COLORES, COSTE_INFLUENCIA, Coste, DIAS_TEMPORADA, EDIFICIOS, Edificio, EMPUJE_INFLUENCIA, IdNave, MAX_ALIANZA, MAX_INCURSIONES, MAX_OBRAS, MINUTOS_NOCTURNO, MINUTOS_OBRA,
   NAVES, Nave, NIVEL_MAX, OFICIOS, Oficio, PRODUCE, Recurso, SABERES, Saber, SUBIDA, TAMANOS, TIPOS,
 } from './catalogo';
 import { Asentamiento, distancia, generaGalaxia, Planeta, Universo } from './galaxia';
@@ -23,7 +23,9 @@ export interface JugadorRed { uid: string; nick: string; plaza: number; reclamos
 export interface Trato { a: string; b: string; nivel: Relacion; propuesta: Relacion; de: string }
 /** Noticia sin texto: la interfaz la traduce con `clave` y `p`. */
 export interface Noticia { t: number; clave: string; p: Record<string, string | number>; propia: boolean }
-export interface Sitio { e: Edificio | null; nv: number }
+export interface Obra { e: Edificio; ini: number; fin: number }
+/** Parcela. Mientras hay `obra`, el edificio sigue rindiendo con su nivel anterior. */
+export interface Sitio { e: Edificio | null; nv: number; obra?: Obra }
 export interface Oferta { plaza: number; tipo: Relacion; t: number }
 export interface Guardado {
   v: 1; t: number; res: Record<Recurso, number>; tec: string[]; estudio: { id: string; ini: number; fin: number } | null; naves: Record<IdNave, number>; sitios: Sitio[];
@@ -72,6 +74,9 @@ export class Partida {
   duracion(n: Nave, p: Planeta, lento = false): number { if (!this.pasos.has('nave')) return 6; const m = this.minutos(n, this.lejos(p)); return lento ? Math.max(MINUTOS_NOCTURNO, m) : m; }
   costeColonia(lento = false): Coste { const k = SUBIDA.colonia ** (this.mios().length - 1) * (lento ? 0.5 : 1) * (this.tec.has('c4') ? 0.75 : 1); return [Math.round(90 * k), Math.round(70 * k)]; }
   costeEdificio(e: Edificio, nv: number): Coste { const c = EDIFICIOS[e]; return [Math.round(c[0] * SUBIDA.edificio ** nv), Math.round(c[1] * SUBIDA.edificio ** nv)]; }
+  obras(): number { return this.sitios.filter((s) => s.obra).length; }
+  /** Motivo por el que no se puede construir o mejorar en una parcela, o cadena vacía. */
+  pegaObra(i: number, e: Edificio): string { const s = this.sitios[i]; return s.obra || s.nv >= NIVEL_MAX || (s.e && s.e !== e) ? 'pega.obra' : this.obras() >= MAX_OBRAS ? 'pega.obras' : this.puedePagar(this.costeEdificio(e, s.nv)) ? '' : 'pega.recursos'; }
   puedePagar(c: Coste): boolean { return this.res.cosecha >= c[0] && this.res.cristal >= c[1]; }
   ritmo(): Record<Recurso, number> {
     const T = (id: string, v: number) => (this.tec.has(id) ? v : 1), g = (1 + 0.06 * this.nivel('hogar')) * T('h4', 1.15) * (1 + this.recuerdo / 100), h = g * T('h5', 2), c = g * T('c3', 1.3);
@@ -94,8 +99,8 @@ export class Partida {
 
   // ---- Acciones del jugador
   construye(i: number, e: Edificio): boolean {
-    const s = this.sitios[i], c = this.costeEdificio(e, s.nv); if (s.nv >= NIVEL_MAX || (s.e && s.e !== e) || !this.puedePagar(c)) return false;
-    this.gasta(c); s.e = e; s.nv++; this.cambio++; this.di(s.nv === 1 ? 'n.obra' : 'n.mejora', { edificio: e, nv: s.nv }, true); if (e === 'lab') this.cumple('lab'); return true;
+    if (this.pegaObra(i, e)) return false; const s = this.sitios[i];
+    this.gasta(this.costeEdificio(e, s.nv)); s.obra = { e, ini: this.t, fin: this.t + MINUTOS_OBRA[s.nv] }; this.cambio++; if (e === 'lab') this.cumple('lab'); return true;
   }
   nuevaNave(n: Nave): boolean { if (!this.tieneNave(n) || !this.puedePagar(n.coste)) return false; this.gasta(n.coste); this.naves[n.id]++; this.di('n.nave', { nave: n.id }, true); return true; }
   envia(p: Planeta, mision: Mision, nave: Nave, esp: Oficio, lento = false): string {
@@ -122,12 +127,13 @@ export class Partida {
     const fin = Math.min(hasta, DIAS_TEMPORADA * 1440), vivo = fin - this.t < 120;
     while (this.t < fin) {
       let sig = fin; const ve = (x: number) => { if (x > this.t && x < sig) sig = x; };
-      if (this.estudio) ve(this.estudio.fin); for (const v of this.vuelos) ve(v.llega); for (const o of this.pendientes) ve(o.t); if (this.agenda[this.proxAgenda]) ve(this.agenda[this.proxAgenda].t);
+      if (this.estudio) ve(this.estudio.fin); for (const s of this.sitios) if (s.obra) ve(s.obra.fin); for (const v of this.vuelos) ve(v.llega); for (const o of this.pendientes) ve(o.t); if (this.agenda[this.proxAgenda]) ve(this.agenda[this.proxAgenda].t);
       const dt = sig - this.t, d = Math.min(dt, produce), r = this.ritmo(); produce -= d; for (const k in r) this.res[k as Recurso] += r[k as Recurso] * d;
       this.t = sig; this.ocurre(vivo);
     }
   }
   private ocurre(vivo: boolean): void {
+    for (const s of this.sitios) if (s.obra && s.obra.fin <= this.t) { s.e = s.obra.e; s.nv++; delete s.obra; this.di(s.nv === 1 ? 'n.obra' : 'n.mejora', { edificio: s.e, nv: s.nv }, true); this.cambio++; }
     if (this.estudio && this.t >= this.estudio.fin) { this.tec.add(this.estudio.saber.id); this.di('n.saber', { saber: this.estudio.saber.id }, true); this.estudio = null; this.cambio++; }
     if (this.agenda[this.proxAgenda]?.t <= this.t) this.asigna();
     const ya = this.vuelos.filter((v) => v.llega <= this.t); if (ya.length) { this.vuelos = this.vuelos.filter((v) => v.llega > this.t); ya.forEach((v) => this.llega(v)); this.cambio++; }

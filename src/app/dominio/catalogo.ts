@@ -17,6 +17,9 @@ export const NAVES: readonly Nave[] = [
 ];
 export const EDIFICIOS: Readonly<Record<Edificio, Coste>> = { hogar: [90, 60], huerto: [50, 70], mina: [80, 40], lab: [120, 130], puerto: [200, 220], embajada: [160, 160] };
 export const NIVEL_MAX = 5;
+/** Minutos de juego que tarda cada nivel (del 1 al 5) y obras que caben a la vez. */
+export const MINUTOS_OBRA: readonly number[] = [2, 20, 90, 360, 1440];
+export const MAX_OBRAS = 2;
 /** Producción por minuto y nivel de cada edificio. */
 export const PRODUCE = { huerto: 2, mina: 1.6, lab: 0.6, embajada: 0.2, trato: 1 } as const;
 /** Cuánto se encarece cada nivel de edificio y cada colonia nueva. */

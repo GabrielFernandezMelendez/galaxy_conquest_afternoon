@@ -22,7 +22,7 @@ export class Tutorial {
   protected salta(): void { const p = this.g.p(); for (const x of PASOS) p.pasos.add(x); this.g.refresca(); }
   protected lleva(): void {
     this.abierto.set(false); const p = this.g.p(), x = this.paso();
-    if (x === 'lab') { this.nav.ve('planeta'); const k = p.sitios.findIndex((s) => !s.e); if (k >= 0) this.nav.abreSitio(k); }
+    if (x === 'lab') { this.nav.ve('planeta'); const k = p.sitios.findIndex((s) => !s.e && !s.obra); if (k >= 0) this.nav.abreSitio(k); }
     else if (x === 'nave') { const q = this.nav.libreCercano(); if (q) this.nav.mapa(q); else this.nav.ve('galaxia'); }
     else if (x === 'colonia') { const v = p.misVuelos().find((y) => y.mision === 'colonia'), q = v?.a ?? this.nav.libreCercano(); if (q) this.nav.mapa(q); }
     else if (x === 'saber') this.nav.ve('saber');
