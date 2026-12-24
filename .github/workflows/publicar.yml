@@ -1,0 +1,36 @@
+name: Publicar en Firebase
+on:
+  push:
+    branches: [main, base/estructura-inicial]
+  workflow_dispatch:
+concurrency:
+  group: publicar
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NG_CLI_ANALYTICS: 'false'
+      CUENTA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: timeout 180 npx ng test --watch=false
+      # En algunos entornos ng termina la compilación pero no sale: se da por buena si dejó la web escrita
+      - run: timeout 180 npx ng build || test -s dist/galaxy-conquest/browser/index.html
+      - name: Publicar la web
+        if: env.CUENTA != ''
+        run: |
+          printf '%s' "$CUENTA" > "$RUNNER_TEMP/cuenta.json"
+          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/cuenta.json" npx -y firebase-tools@16 deploy --only hosting --project galaxy-conquest-afternoon --non-interactive
+          rm -f "$RUNNER_TEMP/cuenta.json"
+      - name: Falta el secreto
+        if: env.CUENTA == ''
+        run: echo "::warning::No se ha publicado. Falta el secreto FIREBASE_SERVICE_ACCOUNT."

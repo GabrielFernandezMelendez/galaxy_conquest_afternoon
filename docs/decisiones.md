@@ -17,6 +17,8 @@
 ## Cómo funciona el online sin servidor
 - La galaxia y los vecinos robot salen de una semilla: todos los dispositivos calculan el mismo mapa.
 - Cada jugador escribe solo su documento. Si dos reclaman un planeta, gana quien llegó antes.
+- Firestore en `eur3` (24/12/2026). No se puede cambiar.
+- Probado en la web real con dos jugadores: crear, entrar con código, verse, proponer y aceptar un trato.
 - Límite conocido: las reglas frenan lo más evidente, pero sin servidor propio no se puede evitar del todo que alguien haga trampas con sus recursos.
 
 ## Reglas de la partida
@@ -25,6 +27,5 @@
 - Ritmo «rápido» (30 veces más deprisa) pensado para probar: la temporada dura día y medio.
 
 ## Pendiente
-- Región de Firestore.
-- Probar las reglas y los adaptadores de Firebase.
+- Publicación automática: falta el secreto de GitHub.
 - Ajustar costes y tiempos con lo que cuenten los testers.

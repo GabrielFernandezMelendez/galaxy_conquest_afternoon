@@ -15,15 +15,15 @@ npm run build           # sale en dist/galaxy-conquest/browser
 
 Para probar dos jugadores en un mismo ordenador, abre la versión de testers en dos pestañas con `?jugador=ana` y `?jugador=leo`, crea un universo en una y usa su código en la otra.
 
-## Activar el modo online
+## En línea
 
-1. En la consola de Firebase, crear la base de Firestore (la región no se puede cambiar después).
-2. En Authentication, activar Anónimo, Google y Correo.
-3. `npx firebase-tools deploy --only firestore,hosting`
+https://galaxy-conquest-afternoon.web.app
 
-Las reglas de `firestore.rules` y los adaptadores de Firebase están escritos, pero **sin probar contra un Firestore real**. Hay que hacerlo antes de invitar a nadie al modo online.
+Proyecto de Firebase `galaxy-conquest-afternoon`, plan gratuito. Firestore está en `eur3` y se puede entrar como invitado, con Google o con correo.
 
-Stack: Angular 21, Three.js y Firebase (proyecto `galaxy-conquest-afternoon`).
+- **Reglas y base de datos:** `npx firebase-tools deploy --only firestore`
+- **Web a mano:** `npm run build` y `npx firebase-tools deploy --only hosting`
+- **Web automática al fusionar:** la hace `.github/workflows/publicar.yml` cuando existe el secreto `FIREBASE_SERVICE_ACCOUNT` en el repositorio.
 
 ## Arquitectura
 

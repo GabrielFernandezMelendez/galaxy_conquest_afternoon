@@ -7,6 +7,8 @@ export abstract class Cuentas {
   abstract google(): Promise<string>;
   abstract registra(correo: string, clave: string): Promise<string>;
   abstract entra(correo: string, clave: string): Promise<string>;
+  /** Manda un correo para poner una contraseña nueva. */
+  abstract recupera(correo: string): Promise<void>;
   abstract sale(): Promise<void>;
   abstract sube(c: Copia): Promise<void>;
   abstract baja(): Promise<Copia[]>;
