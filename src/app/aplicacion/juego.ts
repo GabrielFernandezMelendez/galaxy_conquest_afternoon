@@ -1,6 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { EDICION, HORAS_AUSENTE, RECUERDO_MAX, Recurso, RECURSOS, Tamano } from '../dominio/catalogo';
 import { creaAzar, nuevoCodigo, Universo } from '../dominio/galaxia';
+import type { Adorno } from '../dominio/encargos';
 import { claveApodo, Guardado, Jugador, Noticia, Partida } from '../dominio/partida';
 import { Almacen } from './puertos/almacen';
 import { Cuentas } from './puertos/cuentas';
@@ -9,7 +10,7 @@ import { Sonido } from './puertos/sonido';
 
 export type Idioma = 'es' | 'en';
 export type Graficos = 'ligeros' | 'normales' | 'altos';
-export interface Perfil { apodo: string; apodoFirme: boolean; idioma: Idioma; musica: number; efectos: number; graficos: Graficos; recuerdo: number; ultimo: string | null; recuerdos: { nombre: string; dominio: number }[]; bienvenida?: boolean; titulado?: boolean; edicion?: number }
+export interface Perfil { apodo: string; apodoFirme: boolean; idioma: Idioma; musica: number; efectos: number; graficos: Graficos; recuerdo: number; ultimo: string | null; recuerdos: { nombre: string; dominio: number }[]; bienvenida?: boolean; titulado?: boolean; edicion?: number; /** Adornos ganados en cualquier temporada, con su sitio. */ adornos?: readonly Adorno[] }
 interface Ficha { universo: Universo; plaza: number; uid: string; guardado: Guardado; real: number; edicion?: number }
 export interface Regreso { minutos: number; ganado: Partial<Record<Recurso, number>> }
 
@@ -36,7 +37,7 @@ export class Juego {
   deCero(): void {
     clearInterval(this.latido); this.baja?.(); this.baja = null; this.partida.set(null); this.regreso.set(null);
     for (const k of this.almacen.claves()) if (/^(partida|sala)\./.test(k)) this.almacen.borra(k);
-    this.ajusta({ ultimo: null, recuerdo: 0, recuerdos: [], bienvenida: false, titulado: false, edicion: EDICION });
+    this.ajusta({ ultimo: null, recuerdo: 0, recuerdos: [], adornos: [], bienvenida: false, titulado: false, edicion: EDICION });
   }
   /** Comprueba el apodo y, si está libre, lo reserva y lo guarda. */
   async ponApodo(apodo: string): Promise<'ok' | 'corto' | 'ocupado' | 'error'> {
@@ -79,13 +80,14 @@ export class Juego {
   private ahora(u: Universo): number { return Math.max(0, ((Date.now() - u.creado) / 60000) * u.ritmo); }
   private abre(u: Universo, plaza: number, f: Ficha | null): void {
     clearInterval(this.latido); this.baja?.(); const p = new Partida(u, { uid: this.uid, nick: this.perfil().apodo || 'Nova', plaza }, f?.guardado ?? null, this.perfil().recuerdo);
+    { const ya = new Set(p.adornos.map((a) => a.id)); p.adornos = [...p.adornos, ...(this.perfil().adornos ?? []).filter((a) => !ya.has(a.id))]; }
     if (u.ritmo === 1) { const d = new Date(u.creado); p.amanece = d.getHours() + d.getMinutes() / 60; }
     if (f) { const antes = { ...p.res }, fuera = this.ahora(u) - p.t; p.avanza(this.ahora(u), HORAS_AUSENTE * 60 * u.ritmo); const min = (Date.now() - f.real) / 60000; if (min > 3 && fuera > 0) this.regreso.set({ minutos: min, ganado: Object.fromEntries(RECURSOS.map((r) => [r, Math.max(0, p.res[r] - antes[r])])) }); }
     else p.avanza(this.ahora(u), 0);
     this.partida.set(p); this.publicado = ''; this.ajusta({ ultimo: u.codigo }); this.guarda(true);
     this.baja = this.red.escucha(u.codigo, (e) => { p.recibe(e.jugadores, e.tratos, e.dialogos); this.refresca(); }); this.latido = window.setInterval(() => this.late(), 500);
   }
-  private late(): void { const p = this.partida(); if (!p) return; p.avanza(this.ahora(p.universo)); this.refresca(); this.publica(p); this.habla(p); if (Date.now() - this.ultimoGuardado > 10000) this.guarda(); }
+  private late(): void { const p = this.partida(); if (!p) return; p.avanza(this.ahora(p.universo)); if (p.adornos !== this.perfil().adornos && p.adornos.length) this.ajusta({ adornos: p.adornos }); this.refresca(); this.publica(p); this.habla(p); if (Date.now() - this.ultimoGuardado > 10000) this.guarda(); }
   /** Manda lo nuevo de cada charla. Si falla la conexión, se queda pendiente para el siguiente latido. */
   private habla(p: Partida): void { for (const plaza of [...p.sucios]) { p.sucios.delete(plaza); const j = p.jug.find((x) => x.plaza === plaza); if (j && !j.bot && j.uid) this.red.habla(p.universo.codigo, this.uid, j.uid, p.misActos(j)).catch(() => { setTimeout(() => p.sucios.add(plaza), 5000); }); } }
   /** Adelanta el reloj del universo. Solo se usa en las herramientas de prueba. */

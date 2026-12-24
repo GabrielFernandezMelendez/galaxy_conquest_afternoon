@@ -38,6 +38,7 @@ export function creaVegetacion(T, { op, viento }) {
   }
   // Reparto: primero las que se ven, luego las que solo dan sombra y al final las que no hacen falta.
   // Lleva un margen, así que mientras la cámara se mueva poco vale el último reparto
+  let claros = []; const aparta = (l) => { claros = l; antes.p.set(9, 9, 9); };
   const antes = { p: new T.Vector3(9, 9, 9), q: new T.Quaternion(), m: new T.Matrix4() }, mira = new T.Frustum(), mPV = new T.Matrix4(), C1 = new T.Color(); let parte = 1;
   /** `luz`: { s, f, L } dirección del sol, centro y medio lado de la sombra, o null si la sombra no cambia */
   function reparte(cam, luz) {
@@ -47,6 +48,7 @@ export function creaVegetacion(T, { op, viento }) {
       for (let i = 0, k = 0; i < N; i++, k += 7) { const nx = pos[k], ny = pos[k + 1], nz = pos[k + 2], r = pos[k + 3], s = pos[k + 4], x = nx * r, y = ny * r, w = nz * r; let ve = (nx * cx + ny * cy + nz * cz) / R > cA * pos[k + 5] - sA * pos[k + 6];
         if (ve) { const marg = -(s + .085 * Math.hypot(x - cx, y - cy, w - cz)); for (let j = 0; j < 4 && ve; j++) { const q = pl[j].normal; ve = q.x * x + q.y * y + q.z * w + pl[j].constant > marg; } }
         let da = false; if (!ve && o.castShadow && z) { const { s: S, f: F } = z, e = nx * S.x + ny * S.y + nz * S.z; if (e > -.3) { const a = x - F.x, b = y - F.y, g = w - F.z, t = a * S.x + b * S.y + g * S.z; da = a * a + b * b + g * g - t * t < (z.L * 1.42 + s) ** 2; } }
+        if (ve || da) for (const c of claros) if (nx * c.x + ny * c.y + nz * c.z > .9977) ve = da = false;
         orden[i] = ve ? 0 : da ? 1 : 2; if (ve) v++; else if (da) d++; }
       let a = 0, b = v; for (let i = 0; i < N; i++) { if (orden[i] === 2) continue; const j = orden[i] ? b++ : a++; for (let e = 0; e < 16; e++) m[j * 16 + e] = base[i * 16 + e]; c[j * 3] = tono[i * 3]; c[j * 3 + 1] = tono[i * 3 + 1]; c[j * 3 + 2] = tono[i * 3 + 2]; }
       const usa = Math.ceil(parte * N); p.ven = Math.min(v, usa); p.dan = Math.min(v + d, usa); o.count = p.ven; for (const t of [o.instanceMatrix, o.instanceColor]) { t.clearUpdateRanges(); t.addUpdateRange(0, (v + d) * t.itemSize); t.needsUpdate = v + d > 0; } }
@@ -70,5 +72,5 @@ export function creaVegetacion(T, { op, viento }) {
   function frame(foco, cerca, cam, alto) { const v = Math.min(1, Math.max(0, (cerca - .25) / .5)); uL.value = v; dir.copy(foco).normalize(); const lim = .93 - (1 - cerca) * .5; const px = alto / 2 / Math.tan(cam.fov * Math.PI / 360) * .0108 * v; for (const o of hierba) { o.visible = v > .01 && o.userData.c.dot(dir) > lim; if (o.visible) o.geometry = px / Math.max(.05, cam.position.distanceTo(o.boundingSphere.center) - o.boundingSphere.radius) < 10 ? briznaLejos : brizna; } }
   /** Menos plantas, para dispositivos que no llegan */
   function mengua() { parte = .5; antes.p.set(9, 9, 9); for (const o of hierba) o.count = Math.ceil(o.count * .5); }
-  return { coloca, planta, reparte, mengua, cesped, frame, geo };
+  return { coloca, planta, reparte, aparta, mengua, cesped, frame, geo };
 }

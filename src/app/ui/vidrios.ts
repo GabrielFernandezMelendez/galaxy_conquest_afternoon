@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 
 const MAXIMO = 48, MARGEN = 8;
 // Paneles que se abren encima de otros elementos de la interfaz
-const ENCIMA = '.hoja, .velo, gc-panel, gc-charla, gc-desenlace, gc-tarjeta';
+const ENCIMA = '.hoja, .velo, .encima, gc-panel, gc-charla, gc-desenlace, gc-tarjeta';
 interface Ficha { recortes: HTMLElement[]; radio: number; dentro: boolean; encima: boolean; tapado: boolean }
 
 /** Sabe dónde están los paneles de cristal en cada fotograma. El desenfoque de detrás lo pinta la escena 3D, no el navegador. */
