@@ -17,6 +17,11 @@ export class Idioma {
   pct(v: number): string { return this.num(v, 1) + (this.actual === 'es' ? ' %' : '%'); }
   /** Cuenta atrás de un combate: minutos y segundos */
   reloj(seg: number): string { const s = Math.max(0, Math.round(seg)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+  private fecha(t: number): Date { const u = this.juego.partida()?.universo; return new Date(Math.round(((u?.creado ?? 0) + (t / (u?.ritmo ?? 1)) * 60000) / 1000) * 1000); }
+  /** Hora de reloj, en la zona de quien juega, de un momento de la partida. */
+  horaDe(t: number): string { return this.fecha(t).toLocaleTimeString(this.actual === 'es' ? 'es-ES' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }); }
+  /** Lo mismo, con el día de la semana si no fue hoy ni anoche. */
+  cuando(t: number): string { const f = this.fecha(t); return (Date.now() - f.getTime() > 72e6 ? f.toLocaleDateString(this.actual === 'es' ? 'es-ES' : 'en-GB', { weekday: 'short' }) + ' ' : '') + this.horaDe(t); }
   /** Minutos de juego a tiempo real, que es lo que espera el jugador. */
   dura(min: number, ritmo = this.juego.partida()?.universo.ritmo ?? 1): string { const s = Math.max(0, Math.ceil((min * 60) / ritmo)); if (s < 90) return `${s} s`; const m = Math.ceil(s / 60); if (m < 60) return `${m} min`; if (m < 2880) return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; return `${Math.round(m / 1440)} ${this.actual === 'es' ? 'días' : 'days'}`; }
 }

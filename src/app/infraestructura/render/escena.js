@@ -89,7 +89,7 @@ export function creaEscena(cv, S, calidad = 'normales') {
     relojNaves(dt); const hay = new Set();
     for (const v of S.vuelos) { if (v.lucha) continue; hay.add(v.id); let o = vivos.get(v.id); const a = px(v.o), b = px(v.a);
       if (!o) { const col = S.jug[v.de].col, n = nave(v.nave.id, col); n.traverse((m) => { m.castShadow = m.receiveShadow = false; }); n.scale.setScalar(v.de ? .11 : .155); const fu = new T.Sprite(tFoco); fu.position.z = -1.5; fu.scale.setScalar(1.05); n.add(fu); const cu = new T.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => arco(a, b, i / 12))), m = estela(col, v.de ? .5 : 1); m.uniforms.l.value = a.distanceTo(b); const l = new T.Mesh(new T.TubeGeometry(cu, 48, v.de ? .013 : .02, 5), m); l.renderOrder = 3; ga.add(n, l); vivos.set(v.id, o = { n, l }); }
-      const k = Math.min(1, Math.max(0, (tn - v.sale) / (v.llega - v.sale))); o.l.material.uniforms.k.value = k; o.n.position.copy(arco(a, b, k)); o.n.position.y += Math.sin(reloj * 1.7 + v.id) * .025; o.n.lookAt(arco(a, b, k + .02).add(V(0, Math.sin(reloj * 1.7 + v.id) * .025, 0))); }
+      const k = Math.min(1, Math.max(0, (tn - v.sale) / ((v.espera ?? v.llega) - v.sale))); o.l.material.uniforms.k.value = k; if (v.espera && k >= 1) { const g = reloj * .5 + v.id, r = v.a.t * 2, en = (q) => V(b.x + Math.cos(q) * r, b.y + .12, b.z + Math.sin(q) * r); o.n.position.lerp(en(g), .08); o.n.lookAt(en(g + .5)); continue; } o.n.position.copy(arco(a, b, k)); o.n.position.y += Math.sin(reloj * 1.7 + v.id) * .025; o.n.lookAt(arco(a, b, k + .02).add(V(0, Math.sin(reloj * 1.7 + v.id) * .025, 0))); }
     for (const [id, o] of vivos) if (!hay.has(id)) { ga.remove(o.n, o.l); o.l.geometry.dispose(); o.l.material.dispose(); vivos.delete(id); }
   }
 

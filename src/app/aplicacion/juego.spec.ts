@@ -28,3 +28,18 @@ describe('empezar de cero', () => {
     await g.crea(NUEVO); expect(g.partida()?.pasos.size).toBe(0); expect(g.partida()?.era).toBe(1); g.sale();
   });
 });
+
+describe('descanso y vuelta', () => {
+  beforeEach(() => localStorage.clear());
+  const utc = (m: number) => (((m + new Date().getTimezoneOffset()) % 1440) + 1440) % 1440;
+  it('empieza a las 23:00 y un cambio vale desde la próxima medianoche', async () => {
+    const g = abre(); await g.crea(NUEVO); const p = g.p(); expect(p.descanso).toEqual({ m: utc(1380), desde: 0 });
+    g.ponDescanso(120); const m = new Date(); m.setHours(24, 0, 0, 0); expect(g.perfil().descanso).toBe(120); expect(p.descanso).toMatchObject({ m: utc(120), antes: utc(1380) }); expect(p.universo.creado + (p.descanso!.desde / p.universo.ritmo) * 60000).toBeCloseTo(m.getTime(), -1); g.sale();
+  });
+  it('se conserva al cerrar y vale para la partida siguiente', async () => {
+    const a = abre(); await a.crea(NUEVO); a.ponDescanso(600); a.sale(); const b = abre(); await b.continua(); expect(b.p().descanso?.m).toBe(utc(600)); expect(b.p().descanso?.antes).toBe(utc(1380)); await b.crea(NUEVO); expect(b.p().descanso).toEqual({ m: utc(600), desde: 0 }); b.sale();
+  });
+  it('al volver, el diario sabe desde cuándo contar', async () => {
+    const g = abre(); await g.crea(NUEVO); const t = g.p().t; g.ausenta(120); const r = g.regreso()!; expect(r.desde).toBeCloseTo(t, 0); expect(r.minutos).toBe(120); expect(g.p().t - r.desde).toBeCloseTo(120 * 30, 0); expect(r.ganado.cosecha).toBeGreaterThan(0); g.sale();
+  });
+});

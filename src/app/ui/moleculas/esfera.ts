@@ -1,0 +1,22 @@
+import { Component, computed, ElementRef, inject, input, output } from '@angular/core';
+import { HORAS_DESCANSO } from '../../dominio/descanso';
+import { Icono } from '../atomos/icono';
+import { TPipe } from '../idiomas/idioma';
+
+const DIA = 1440, LARGO = HORAS_DESCANSO * 60, R = 118, punto = (m: number, r = R): [number, number] => { const a = (m / DIA) * 2 * Math.PI; return [150 + r * Math.sin(a), 150 - r * Math.cos(a)]; };
+export const hhmm = (m: number): string => { const x = ((Math.round(m) % DIA) + DIA) % DIA; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
+/** Esfera de 24 horas con un tramo fijo de ocho. Se arrastra desde cualquier punto del aro y salta de media en media hora. */
+@Component({ selector: 'gc-esfera', imports: [Icono, TPipe], template: `<svg viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" [attr.r]="R" class="f" /><path [attr.d]="arco()" class="a" />@for (t of rayas; track $index) { <path [attr.d]="t.d" [class.g]="t.g" class="r" /> }@for (h of horas; track h.t) { <text [attr.x]="h.x" [attr.y]="h.y">{{ h.t }}</text> }<circle [attr.cx]="p()[0]" [attr.cy]="p()[1]" r="16" class="i" /><circle [attr.cx]="q()[0]" [attr.cy]="q()[1]" r="16" class="q" /></svg>
+  <div><gc-icono n="luna" [t]="26" /><b>{{ hhmm(v()) }}</b><small>{{ 'de.hasta' | t: { h: hhmm(v() + largo) } }}</small></div>`,
+  host: { role: 'slider', tabindex: '0', 'aria-valuemin': '0', 'aria-valuemax': '1410', '[attr.aria-valuenow]': 'v()', '[attr.aria-valuetext]': 'hhmm(v())', '(pointerdown)': 'coge($event)', '(pointermove)': 'arrastra($event)', '(pointerup)': 'desde = null', '(pointercancel)': 'desde = null', '(keydown)': 'tecla($event)' },
+  styles: `:host { position: relative; display: block; width: min(100%, 300px); aspect-ratio: 1; justify-self: center; touch-action: none; cursor: grab; border-radius: 50%; } @media (max-height: 740px) { :host { width: min(100%, 236px); } } :host:active { cursor: grabbing; } svg { width: 100%; height: 100%; display: block; overflow: visible; } .f { fill: none; stroke: #21427a; stroke-width: 24; } .a { fill: none; stroke: var(--cian); stroke-width: 24; stroke-linecap: round; } .r { stroke: var(--tinta-2); stroke-width: 1.6; opacity: 0.55; stroke-linecap: round; } .r.g { stroke-width: 2.6; opacity: 1; } text { fill: var(--tinta-2); font: 600 15px var(--marca); text-anchor: middle; dominant-baseline: central; } .i { fill: #fff; } .q { fill: var(--coral); stroke: #0b1d40; stroke-width: 3; } div { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 3px; pointer-events: none; } b { font: 600 32px/1.1 var(--marca); font-variant-numeric: tabular-nums; } small { font-size: 16px; } gc-icono { color: var(--manteca); }` })
+export class Esfera {
+  readonly v = input.required<number>(); readonly vChange = output<number>(); private readonly el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement; protected readonly R = R; protected readonly largo = LARGO; protected readonly hhmm = hhmm; protected desde: number | null = null;
+  protected readonly rayas = Array.from({ length: 24 }, (_, i) => { const g = i % 6 === 0, [a, b] = punto(i * 60, 96), [c, d] = punto(i * 60, g ? 84 : 90); return { g, d: `M${a} ${b}L${c} ${d}` }; }); protected readonly horas = [0, 6, 12, 18].map((h) => { const [x, y] = punto(h * 60, 143); return { x, y, t: String(h).padStart(2, '0') }; });
+  protected readonly p = computed(() => punto(this.v())); protected readonly q = computed(() => punto(this.v() + LARGO)); protected readonly arco = computed(() => `M${this.p().join(' ')}A${R} ${R} 0 0 1 ${this.q().join(' ')}`);
+  private minuto(e: PointerEvent): number { const r = this.el.getBoundingClientRect(); return ((Math.atan2(e.clientX - r.left - r.width / 2, r.top + r.height / 2 - e.clientY) / (2 * Math.PI)) * DIA + DIA) % DIA; }
+  private pon(m: number): void { const x = ((Math.round(m / 30) * 30) % DIA + DIA) % DIA; if (x !== this.v()) this.vChange.emit(x); }
+  protected coge(e: PointerEvent): void { this.el.setPointerCapture(e.pointerId); this.desde = this.minuto(e) - this.v(); }
+  protected arrastra(e: PointerEvent): void { if (this.desde !== null) this.pon(this.minuto(e) - this.desde); }
+  protected tecla(e: KeyboardEvent): void { const d = { ArrowRight: 30, ArrowUp: 30, ArrowLeft: -30, ArrowDown: -30 }[e.key]; if (d) { e.preventDefault(); this.pon(this.v() + d); } }
+}

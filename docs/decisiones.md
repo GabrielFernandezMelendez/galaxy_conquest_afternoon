@@ -92,6 +92,19 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - Si en un planeta nuevo el sitio elegido cae en agua o en una parcela, el adorno se dibuja en el hueco seco más cercano.
 - Los encargos aparecen al acabar o saltar el tutorial.
 
+## Horas de descanso
+- Ocho horas reales al día en las que nadie puede pelear contigo, tampoco los robots. De serie, de 23:00 a 07:00; la hora se elige en Ajustes. En el ritmo rápido también son ocho horas reales (`dominio/descanso.ts`).
+- Quien ataca a alguien que descansa puede salir igual: su escuadra llega, espera en órbita y se pelea cuando acaba el descanso. El panel de ataque lo avisa antes de salir y se le puede dar la vuelta.
+- Quien descansa tampoco puede salir a pelear. Puede acabar antes por un día, pero quien ya esperaba en órbita mantiene su hora: así nadie se encuentra un combate por sorpresa.
+- Un cambio de hora vale desde la próxima medianoche. Así no se puede mover el descanso para esquivar un ataque que ya viene.
+- Se comparte el minuto del día en UTC y no la hora local, para que todos los dispositivos calculen el mismo momento. Si cambia la hora oficial, se corrige al abrir la partida.
+- Los robots no descansan. `gc.siesta()` los pone a descansar en una partida de prueba.
+
+## Diario
+- Al volver tras más de tres minutos fuera se abre «Mientras no estabas»: lo producido, lo urgente en rojo y hasta siete noticias propias, de la última a la primera (`ui/organismos/diario.ts`).
+- Desde ahí se puede acoger a una visita, hablar con quien ataca, ver las defensas o ver la repetición de una batalla. Lo que ya no se puede contestar sale sin botones.
+- Las noticias guardan el identificador de su batalla o su visita, y se guardan las cuarenta últimas en vez de doce.
+
 ## Reglas de la partida
 - Construir lleva tiempo: 2, 20, 90, 360 y 1440 minutos de juego según el nivel. Caben dos obras a la vez (tres con la Tercera cuadrilla) y el edificio sigue produciendo con su nivel anterior.
 - Temporada de 42 días. Se conserva un recuerdo de hasta +20 % de producción.

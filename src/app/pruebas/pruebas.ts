@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Juego } from '../aplicacion/juego';
 import { RECURSOS, SABERES, TipoPlaneta, TIPOS } from '../dominio/catalogo';
 import { Batalla, creaEscuadra } from '../dominio/combate';
+import type { Descanso } from '../dominio/descanso';
 import { DOCTRINAS, doctrinaDe, Era, IdDoctrina } from '../dominio/doctrinas';
 import type { Partida } from '../dominio/partida';
 import { Navegacion } from '../ui/navegacion';
@@ -16,12 +17,12 @@ export class Pruebas {
   protected readonly botones: [string, (p: Partida) => void][] = [
     ['+ Recursos', (p) => this.recursos(p)], ['Terminar obras y estudio', (p) => this.termina(p)], ['Pasar de era', (p) => this.era(p, p.era + 1)], ['Hangar y escuadra', (p) => { this.hangar(p); this.nav.ve('flota'); }], ['Tres planetas', (p) => this.planetas(p)],
     ['Un robot me ataca', (p) => this.ataque(p)], ['Tres combates en el mapa', (p) => this.guerra(p)],
-    ['Un robot me visita', (p) => this.visita(p)], ['Cumplir los encargos', (p) => this.encargos(p)], ['Los doce adornos', (p) => this.adornos(p)],
+    ['Un robot me visita', (p) => this.visita(p)], ['Volver tras ocho horas', (p) => this.diario(p)], ['Empezar mi descanso', (p) => this.descanso(p)], ['Descansan los robots', (p) => this.siesta(p)], ['Cumplir los encargos', (p) => this.encargos(p)], ['Los doce adornos', (p) => this.adornos(p)],
     ['Batalla entre robots', (p) => this.batalla(p)], ['Pasar un día', () => this.g.adelanta(1440)], ['Salir de la prueba', () => location.assign('/')],
   ];
   constructor() {
     if (PRUEBA) void this.empieza(PRUEBA); const con = (f: (p: Partida) => void) => () => this.haz(f);
-    conecta({ recursos: con((p) => this.recursos(p)), planetas: con((p) => this.planetas(p)), obras: con((p) => this.termina(p)), escuadra: con((p) => { this.hangar(p); this.nav.ve('flota'); }), dia: con(() => this.g.adelanta(1440)), era: (n) => this.haz((p) => this.era(p, n)), doctrina: (d) => this.haz((p) => this.doctrina(p, d)), guerra: con((p) => this.guerra(p)), visita: con((p) => this.visita(p)), encargos: con((p) => this.encargos(p)), adornos: con((p) => this.adornos(p)), ataque: (f) => { this.ataca.set(medida(f, this.ataca())); this.haz((p) => this.ataque(p)); }, batalla: (a, d) => { this.ataca.set(medida(a, this.ataca())); this.defiende.set(medida(d, this.defiende())); this.haz((p) => this.batalla(p)); } });
+    conecta({ recursos: con((p) => this.recursos(p)), planetas: con((p) => this.planetas(p)), obras: con((p) => this.termina(p)), escuadra: con((p) => { this.hangar(p); this.nav.ve('flota'); }), dia: con(() => this.g.adelanta(1440)), era: (n) => this.haz((p) => this.era(p, n)), doctrina: (d) => this.haz((p) => this.doctrina(p, d)), guerra: con((p) => this.guerra(p)), visita: con((p) => this.visita(p)), encargos: con((p) => this.encargos(p)), diario: con((p) => this.diario(p)), descanso: con((p) => this.descanso(p)), siesta: con((p) => this.siesta(p)), adornos: con((p) => this.adornos(p)), ataque: (f) => { this.ataca.set(medida(f, this.ataca())); this.haz((p) => this.ataque(p)); }, batalla: (a, d) => { this.ataca.set(medida(a, this.ataca())); this.defiende.set(medida(d, this.defiende())); this.haz((p) => this.batalla(p)); } });
   }
   protected haz(f: (p: Partida) => void): void { const p = this.g.partida(); if (p) f(p); this.g.refresca(); }
   // El modo se queda en la dirección: si se recarga la página, la prueba empieza de nuevo
@@ -46,6 +47,11 @@ export class Pruebas {
     for (const q of l) { if (n > 2) break; if (tipos.has(q.tipo)) continue; tipos.add(q.tipo); p.reclamos.push({ planeta: q.id, esp: TIPOS[q.tipo], desde: p.t, conq: false }); n++; } p.recibe([], []); const c = p.mios().find((q) => !q.natal); if (c) this.nav.pisa(c);
   }
   /** Varios combates a la vez entre robots cercanos, para ver la señal en la galaxia. */
+  private ya(): Descanso { const d = new Date(); return { m: d.getUTCHours() * 60 + d.getUTCMinutes(), desde: 0 }; }
+  private descanso(p: Partida): void { p.descanso = this.ya(); p.cambio++; }
+  private siesta(p: Partida): void { p.siesta = this.ya(); p.cambio++; }
+  /** Deja cosas a medias para que el diario tenga algo que contar. */
+  private diario(p: Partida): void { p.pisa(p.natal); for (const e of ['mina', 'huerto'] as const) p.construye(p.sitios.findIndex((s) => s.e === e), e); const x = SABERES.find((y) => !p.tec.has(y.id) && !p.pegaSaber(y)); if (x) p.estudia(x); p.fabrica('centella'); p.fabrica('centella'); this.ataque(p); this.descanso(p); this.g.ausenta(470); this.visita(p); this.ataque(p); this.g.refresca(); }
   private encargos(p: Partida): void { for (const x of p.encargos) x.va = x.pide; }
   private adornos(p: Partida): void { p.adornos = ADORNOS.map(estrena); p.cambio++; }
   private guerra(p: Partida): void { const l = p.planetas.filter((q) => q.de > 0).sort((a, b) => p.lejos(a) - p.lejos(b)).slice(0, 3); p.ensayos = l.map((q, i) => ({ id: `guerra.${i}.${Date.now()}`, planeta: q.id, t: p.t, de: p.jug.filter((j) => j.bot && j.id !== q.de)[i].plaza, contra: p.jug[q.de].plaza, atq: creaEscuadra(this.ataca(), Math.random), ...p.defensaDe(q), botin: 0, v: 2 as const })); this.g.adelanta(0.01); this.nav.ve('galaxia'); const e = this.nav.escena(); if (e) { e.ve(l[0]); e.vista.D = 9; } }
