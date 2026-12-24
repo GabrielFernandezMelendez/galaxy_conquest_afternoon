@@ -1,7 +1,9 @@
 {
   "firestore": {
     "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
+    "indexes": "firestore.indexes.json",
+    "database": "(default)",
+    "location": "eur3"
   },
   "hosting": {
     "public": "dist/galaxy-conquest/browser",
@@ -36,5 +38,11 @@
         ]
       }
     ]
+  },
+  "auth": {
+    "providers": {
+      "anonymous": true,
+      "emailPassword": true
+    }
   }
 }
