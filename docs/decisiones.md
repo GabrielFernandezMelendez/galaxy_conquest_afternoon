@@ -35,6 +35,17 @@
 - Las naves del mapa usan un reloj propio que corre entre los pasos de medio segundo de la partida.
 - Al terminar una obra, el edificio brota con un rebote. Solo se rehace la parcela que cambia.
 
+## Fluidez
+La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir algo a la escena, mirar qué cuesta por píxel y por vértice.
+- **Nubes** (`nubes.js`): se calculan en un lienzo aparte, a 0,62 de la resolución, y se posan con la profundidad de verdad. La forma general se prepara en un cubo una vez por segundo y se mezcla entre un segundo y el siguiente.
+- **Suelo** (`planeta.js`): el ruido va en una textura 3D que también lleva la pendiente. Las vetas y el grano fino solo se calculan donde hay roca o nieve. El terreno va en 20 trozos y se pinta después de lo que lo tapa.
+- **Vegetación** (`vegetacion.js`): cada modelo ordena sus copias en tres grupos: las que se ven, las que solo dan sombra y las que no hacen falta. La hierba de pocos píxeles usa briznas de un triángulo.
+- **Sombras**: se rehacen como mucho once veces por segundo al moverse. Hacerlo en cada fotograma daba tirones.
+- **Galaxia** (`mundos.js`): los planetas van por barrios de diez y los que no entran en pantalla no se dibujan. Las nebulosas se pintan una sola vez. El mapa político solo se repinta si cambia un dueño, un color, una alianza o el alcance.
+- **Cristal de los paneles** (`cristal.js`, `ui/vidrios.ts`): lo pinta la escena con un único desenfoque pequeño. No usar `backdrop-filter`: el navegador lo recalcula panel a panel en cada fotograma. Los elementos que quedan detrás de un panel abierto se ocultan.
+- **Dispositivos justos** (`ui/fluidez.ts`): si no se llega a 50, baja un poco la resolución; si no ayuda, la devuelve a su sitio. Quitar sombras y nubes es el último recurso.
+- **Inercia**: al soltar, la vista sigue con la velocidad del dedo y se frena. Tocar la para. Con «reducir movimiento» no hay inercia.
+
 ## Combate
 - `dominio/combate.ts` decide la batalla con una función pura: las mismas escuadras y el mismo identificador dan siempre el mismo resultado. Quien ataca guarda la ficha de la batalla en su documento; los demás la repiten y ven lo mismo.
 - El combate es en directo (24/12/2026). Empieza al llegar la escuadra y dura de 40 segundos a 4 minutos reales, según las fuerzas y lo igualadas que estén; la media ronda los dos minutos. Colonia, botín y bajas se reparten al terminar.
