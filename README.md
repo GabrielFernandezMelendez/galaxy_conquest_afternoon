@@ -38,9 +38,17 @@ https://galaxy-conquest-afternoon.web.app
 
 Proyecto de Firebase `galaxy-conquest-afternoon`, plan gratuito. Firestore está en `eur3` y se puede entrar como invitado, con Google o con correo.
 
-- **Reglas y base de datos:** `npx firebase-tools deploy --only firestore`
-- **Web a mano:** `npm run build` y `npx firebase-tools deploy --only hosting`
-- **Web automática al fusionar:** la hace `.github/workflows/publicar.yml` cuando existe el secreto `FIREBASE_SERVICE_ACCOUNT` en el repositorio.
+### Publicar
+
+Al fusionar un PR en `base/estructura-inicial`, `.github/workflows/publicar.yml` pasa las pruebas, publica las reglas de Firestore y la web, y comprueba que la versión nueva responde. El resultado se ve en la pestaña **Actions** de GitHub.
+
+Hace falta darle permiso una sola vez:
+
+1. En [Firebase, cuentas de servicio](https://console.firebase.google.com/project/galaxy-conquest-afternoon/settings/serviceaccounts/adminsdk), pulsa **Generar nueva clave privada**. Se descarga un archivo `.json`.
+2. En [GitHub, secretos](https://github.com/GabrielFernandezMelendez/galaxy_conquest_afternoon/settings/secrets/actions/new), crea uno con el nombre `FIREBASE_SERVICE_ACCOUNT` y pega dentro el contenido completo del archivo.
+3. Borra el archivo del ordenador. Es una llave: no se sube al repositorio ni se manda por chat.
+
+A mano, sin GitHub: `npm run build` y `npx firebase-tools deploy --only firestore,hosting`.
 
 ## Arquitectura
 

@@ -48,7 +48,9 @@ export const SABERES: readonly Saber[] = [
 
 export const DIAS_TEMPORADA = 42;
 export const MAX_INCURSIONES = 3;
+/** Cada colonia convencida encarece las siguientes misiones: sin ese freno, bastaba con insistir para quedarse el mapa. */
 export const COSTE_INFLUENCIA = 20;
+export const SUBE_INFLUENCIA = 2;
 export const EMPUJE_INFLUENCIA = 34;
 export const MINUTOS_NOCTURNO = 480;
 /** Producción máxima que se acumula con el juego cerrado, en horas reales. */
