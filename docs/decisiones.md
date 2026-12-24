@@ -35,6 +35,11 @@
 - Las naves del mapa usan un reloj propio que corre entre los pasos de medio segundo de la partida.
 - Al terminar una obra, el edificio brota con un rebote. Solo se rehace la parcela que cambia.
 
+## Combate (propuesta en `feat/combate-propuesta`)
+- `arsenal.js`: naves y defensas. Modelos base horneados con `hornea-piezas.mjs ... combate`; encima llevan motores, cañones, luces y el color del jugador. El casco tiene planchas dibujadas en el sombreador.
+- `batalla.js`: la pelea es una función del tiempo. El mismo segundo da la misma imagen, así se puede repetir y se ve igual en los dos dispositivos.
+- Créditos obligatorios (CC BY 3.0, poly.pizza): mastjie (8G2xUSbSQT), Aaron Clifford (9teac58P9uv), akushal_hin (ud8Y8uanwm), Danni Bittman (diV_lzJhYgF), Jacques Fourie (d0P6-jqeIzK) y Zsky (RqnAj5N9fL, UzYErR2YTd). La torre láser es de Quaternius (CC0). Hay que mostrarlos en Ajustes antes de publicar.
+
 ## Reglas de la partida
 - Construir lleva tiempo: 2, 20, 90, 360 y 1440 minutos de juego según el nivel. Caben dos obras a la vez y el edificio sigue produciendo con su nivel anterior.
 - Temporada de 42 días. Se conserva un recuerdo de hasta +20 % de producción.
