@@ -1,5 +1,6 @@
 import { PIEZAS } from './piezas.js';
 import { creaArsenal } from './arsenal.js';
+import { suelda } from './mallas.js';
 
 // Edificios, vehículos y mobiliario. Se montan con piezas de los packs (repintadas con nuestra paleta) y formas propias torneadas.
 // Todo se diseña en «metros» y cada edificio acaba en dos mallas: una opaca, con luces por vértice, y otra de cristal.
@@ -53,7 +54,7 @@ export function creaEdificios(T, { arbol }) {
       kit(n, x, y, z, ry = 0, s = 1, { r = {}, luz = {}, claro = false, rx = 0, rz = 0 } = {}) { const q = kit[n], [sx, sy, sz] = Array.isArray(s) ? s : [s, s, s], M = mm(x, y, z, sx, sy, sz, rx, ry, rz), col = ROLES.map((c, i) => C(r[i] ?? c)), t = new T.Color(); let I = q.idx; if (claro) { const J = []; I = []; for (let i = 0; i < q.idx.length; i += 3) (q.rol[q.idx[i]] === 3 ? J : I).push(q.idx[i], q.idx[i + 1], q.idx[i + 2]); mete(q.pos, q.nor, J, M, () => C('#dff8ff'), 0, v); } mete(q.pos, q.nor, I, M, (i) => t.copy(col[q.rol[i]]).multiplyScalar(luz[q.rol[i]] ? 1 : .55 + .45 * q.oc[i] / 255), (i) => luz[q.rol[i]] || 0, o); return F; },
       arbol(x, y, z, s, col) { const b = C(col), t = new T.Color(), c = arbol.attributes.tono.array, M = mm(x, y, z, s, s, s, 0, x * 3 + z, 0); mete(arbol.attributes.position.array, arbol.attributes.normal.array, arbol.index.array, M, (i) => { const q = c[i * 4 + 3] / 255; return t.setRGB(c[i * 4] / 255 * (1 - q + q * b.r), c[i * 4 + 1] / 255 * (1 - q + q * b.g), c[i * 4 + 2] / 255 * (1 - q + q * b.b)); }, 0, o); return F; },
     }; return F; };
-    const cierra = (g, pin = opaco) => { const h = (L, m) => { if (!L.p.length) return; const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(L.p, 3)); b.setAttribute('normal', new T.Float32BufferAttribute(L.n, 3)); b.setAttribute('color', new T.Float32BufferAttribute(L.c, 3)); if (L.e) b.setAttribute('emi', new T.Float32BufferAttribute(L.e, 1)); const x = new T.Mesh(b, m); x.castShadow = x.receiveShadow = m !== cristal; if (m === cristal) x.renderOrder = 2; g.add(x); }; h(o, pin); h(v, cristal); return g; };
+    const cierra = (g, pin = opaco) => { const h = (L, m) => { if (!L.p.length) return; const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(L.p, 3)); b.setAttribute('normal', new T.Float32BufferAttribute(L.n, 3)); b.setAttribute('color', new T.Float32BufferAttribute(L.c, 3)); if (L.e) b.setAttribute('emi', new T.Float32BufferAttribute(L.e, 1)); const x = new T.Mesh(suelda(T, b), m); x.castShadow = x.receiveShadow = m !== cristal; if (m === cristal) x.renderOrder = 2; g.add(x); }; h(o, pin); h(v, cristal); return g; };
     return { ...marco(new T.Matrix4()), cierra };
   }
 

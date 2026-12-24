@@ -2,14 +2,16 @@ import { afterNextRender, Component, computed, effect, ElementRef, inject, OnDes
 import { Juego } from '../../aplicacion/juego';
 import { Partida } from '../../dominio/partida';
 import { creaEscena, Escena } from '../../infraestructura/render/escena.js';
+import { Fluidez } from '../fluidez';
 import { Navegacion } from '../navegacion';
+import { Vidrios } from '../vidrios';
 import { Idioma, TPipe } from '../idiomas/idioma';
 
 /** Une la escena 3D con la interfaz: la crea por partida, la mueve en cada fotograma y vigila la fluidez. */
 @Component({ selector: 'gc-lienzo', imports: [TPipe], template: `<canvas #c></canvas>@if (cargando()) { <p>{{ 'cargando' | t }}</p> }`, styles: `canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; } canvas:active { cursor: grabbing; } p { position: fixed; inset: 0; display: grid; place-items: center; background: #071226; font: 500 21px var(--marca); z-index: 20; }` })
 export class Lienzo implements OnDestroy {
-  private readonly juego = inject(Juego); private readonly nav = inject(Navegacion); private readonly idioma = inject(Idioma); private readonly c = viewChild.required<ElementRef<HTMLCanvasElement>>('c');
-  protected readonly cargando = signal(true); private e: Escena | null = null; private de: Partida | null = null; private cuadro = 0; private antes = 0; private lentos = 0; private muestras = 0; private cambio = -1; private obras = '';
+  private readonly juego = inject(Juego); private readonly nav = inject(Navegacion); private readonly vidrios = inject(Vidrios); private readonly idioma = inject(Idioma); private readonly c = viewChild.required<ElementRef<HTMLCanvasElement>>('c');
+  protected readonly cargando = signal(true); private e: Escena | null = null; private de: Partida | null = null; private cuadro = 0; private antes = 0; private fluidez = new Fluidez(); private cambio = -1; private obras = '';
   private readonly vitrina = this.creaVitrina(); private readonly listo = signal(false);
   // Solo este ajuste rehace la escena: leer el perfil entero la rehacía con cada letra del apodo
   private readonly graficos = computed(() => this.juego.perfil().graficos);
@@ -24,7 +26,7 @@ export class Lienzo implements OnDestroy {
   private creaVitrina(): Partida { const p = new Partida({ codigo: '', nombre: '', tamano: 'pequeno', bots: true, abierto: false, ritmo: 30, semilla: 21, creado: 0, creador: '' }, { uid: '', nick: '', plaza: 0 }); p.sitios = (['puerto', 'hogar', 'huerto', 'lab', 'mina', 'hogar', 'huerto', 'embajada', 'mina', null, 'hogar', null] as const).map((e, i) => ({ e, nv: e ? [3, 3, 3, 3, 3, 2, 2, 2, 2, 0, 2, 0][i] : 0 })); p.t = 60; return p; }
   private monta(p: Partida, g: 'ligeros' | 'normales' | 'altos'): void {
     this.cargando.set(true); const mira = this.e && this.de === p ? { ...this.e.vista } : null;
-    setTimeout(() => { this.e?.cierra(); let e: Escena; try { e = creaEscena(this.c().nativeElement, p, g); } catch (x) { console.error(x); this.e = null; this.de = p; this.nav.escena.set(null); this.cargando.set(false); this.nav.avisa(this.idioma.t('av.sin3d')); return; } this.e = e; this.de = p; this.obras = this.huella(p); this.muestras = this.lentos = 0; e.alTocar = (x) => { if (this.nav.pagina() === 'juego') this.nav.abrePlaneta(x); }; if (mira) Object.assign(e.vista, mira); this.nav.escena.set(e); this.encuadra(this.nav.pagina(), false); if (!mira) Object.assign(e.vista, { ax: e.vista.ox, ay: e.vista.oy }); this.antes = performance.now(); this.cargando.set(false); }, 40);
+    setTimeout(() => { this.e?.cierra(); let e: Escena; try { e = creaEscena(this.c().nativeElement, p, g); } catch (x) { console.error(x); this.e = null; this.de = p; this.nav.escena.set(null); this.cargando.set(false); this.nav.avisa(this.idioma.t('av.sin3d')); return; } this.e = e; this.de = p; this.obras = this.huella(p); this.fluidez = new Fluidez(); e.alTocar = (x) => { if (this.nav.pagina() === 'juego') this.nav.abrePlaneta(x); }; if (mira) Object.assign(e.vista, mira); this.nav.escena.set(e); this.encuadra(this.nav.pagina(), false); if (!mira) Object.assign(e.vista, { ax: e.vista.ox, ay: e.vista.oy }); this.antes = performance.now(); this.cargando.set(false); }, 40);
   }
   /** Cambia cuando hay que redibujar parcelas o se pisa otro planeta. */
   private huella(p: Partida | null): string { return p ? p.mundo.id + JSON.stringify(p.parcelas) : ''; }
@@ -38,8 +40,7 @@ export class Lienzo implements OnDestroy {
     this.cuadro = requestAnimationFrame((x) => this.pinta(x)); const dt = Math.min(0.1, (t - this.antes) / 1000); this.antes = t; const e = this.e; if (!e || this.cargando() || document.hidden) return;
     if (this.de === this.vitrina) this.vitrina.avanza(this.vitrina.t + dt / 2);
     const s = this.de?.cambio ?? 0; if (s !== this.cambio) { this.cambio = s; const o = this.huella(this.de); if (o !== this.obras) { this.obras = o; e.construye(); } }
-    e.frame(dt);
-    // Si durante 4 segundos va por debajo de 22 imágenes por segundo, baja la carga una sola vez
-    this.muestras += dt; if (dt > 0.045) this.lentos += dt; if (this.muestras > 4) { if (this.lentos > 3.2 && this.lentos < 99 && e.aligera()) { this.nav.avisa(this.idioma.t('av.ligeros')); this.lentos = 99; } else if (this.lentos < 99) this.lentos = 0; this.muestras = 0; }
+    this.vidrios.lee(); e.vidrios(this.vidrios.datos, this.vidrios.n); e.frame(dt);
+    const o = this.fluidez.mide(dt); if (o === 'aligera') { if (e.aligera()) this.nav.avisa(this.idioma.t('av.ligeros')); } else if (o && !e.resolucion(o.resolucion)) this.fluidez.tope();
   }
 }
