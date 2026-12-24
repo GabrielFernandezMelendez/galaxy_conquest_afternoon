@@ -1,4 +1,4 @@
-import { afterNextRender, Component, effect, ElementRef, inject, OnDestroy, signal, untracked, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, effect, ElementRef, inject, OnDestroy, signal, untracked, viewChild } from '@angular/core';
 import { Juego } from '../../aplicacion/juego';
 import { Partida } from '../../dominio/partida';
 import { creaEscena, Escena } from '../../infraestructura/render/escena.js';
@@ -11,9 +11,11 @@ export class Lienzo implements OnDestroy {
   private readonly juego = inject(Juego); private readonly nav = inject(Navegacion); private readonly idioma = inject(Idioma); private readonly c = viewChild.required<ElementRef<HTMLCanvasElement>>('c');
   protected readonly cargando = signal(true); private e: Escena | null = null; private de: Partida | null = null; private cuadro = 0; private antes = 0; private lentos = 0; private muestras = 0; private cambio = -1; private obras = '';
   private readonly vitrina = this.creaVitrina(); private readonly listo = signal(false);
+  // Solo este ajuste rehace la escena: leer el perfil entero la rehacía con cada letra del apodo
+  private readonly graficos = computed(() => this.juego.perfil().graficos);
   constructor() {
     afterNextRender(() => { this.listo.set(true); this.antes = performance.now(); this.cuadro = requestAnimationFrame((t) => this.pinta(t)); });
-    effect(() => { if (!this.listo()) return; const p = this.juego.partida() ?? this.vitrina, g = this.juego.perfil().graficos; document.documentElement.className = 'graficos-' + g; untracked(() => this.monta(p, g)); });
+    effect(() => { if (!this.listo()) return; const p = this.juego.partida() ?? this.vitrina, g = this.graficos(); document.documentElement.className = 'graficos-' + g; untracked(() => this.monta(p, g)); });
     effect(() => { const pag = this.nav.pagina(), panel = this.nav.sitio() !== null || this.nav.planeta() !== null; this.nav.vista(); this.nav.escena(); untracked(() => this.encuadra(pag, panel)); }); addEventListener('resize', this.alMedir);
   }
   private readonly alMedir = () => this.encuadra(this.nav.pagina(), this.nav.sitio() !== null || this.nav.planeta() !== null);

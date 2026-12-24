@@ -68,6 +68,14 @@ service cloud.firestore {
       }
     }
 
+    // Apodos: cada uno es de quien lo reserva primero
+    match /apodos/{clave} {
+      allow get: if dentro();
+      allow create: if soy(request.resource.data.uid) && request.resource.data.keys().hasOnly(['uid']) && clave.size() > 1 && clave.size() <= 32;
+      allow delete: if soy(resource.data.uid);
+      allow list, update: if false;
+    }
+
     // Copia de la partida para seguir en otro dispositivo
     match /guardados/{uid}/universos/{codigo} {
       allow read: if soy(uid);

@@ -13,6 +13,7 @@ export class RedLocal extends Red {
   private readonly oyentes = new Set<(c: string) => void>();
   constructor(private readonly almacen: Almacen, private readonly jugador = '') { super(); this.canal?.addEventListener('message', (e) => this.avisa(String(e.data))); }
   async uid(): Promise<string> { const k = 'uid' + this.jugador; let u = this.almacen.lee<string>(k); if (!u) { u = 'l' + Math.random().toString(36).slice(2, 12); this.almacen.escribe(k, u); } return u; }
+  async reserva(): Promise<boolean> { return true; }
   async crea(u: Universo): Promise<void> { this.pon({ universo: u, plazas: {}, jugadores: {}, tratos: {} }); }
   async busca(codigo: string): Promise<Universo | null> { return this.sala(codigo)?.universo ?? null; }
   async abiertos(): Promise<Universo[]> { return []; }

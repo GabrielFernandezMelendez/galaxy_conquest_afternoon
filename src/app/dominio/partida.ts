@@ -11,6 +11,9 @@ export type Paso = 'lab' | 'nave' | 'colonia' | 'saber' | 'visita';
 export const PASOS: readonly Paso[] = ['lab', 'nave', 'colonia', 'saber', 'visita'];
 const PREMIOS: Record<Paso, Partial<Record<Recurso, number>>> = { lab: { saber: 45 }, nave: { cristal: 80 }, colonia: { cosecha: 160, cristal: 80 }, saber: { influencia: 15 }, visita: { cosecha: 200, cristal: 200, saber: 60 } };
 
+/** Dos apodos son el mismo si solo cambian mayúsculas, tildes, espacios o signos. */
+export const claveApodo = (apodo: string): string => apodo.normalize('NFD').replace(/[^\p{L}\p{N}]/gu, '').toLowerCase().slice(0, 32);
+
 export interface Jugador { id: number; plaza: number; uid: string | null; n: string; col: string; natal: Planeta; rel: Relacion; bot: boolean; vacio: boolean; tier: number }
 export interface Reclamo { planeta: number; esp: Oficio; desde: number; conq: boolean }
 export interface VueloGuardado { nave: IdNave; o: number; a: number; mision: Mision; sale: number; llega: number; vuelta: boolean; esp?: Oficio }
