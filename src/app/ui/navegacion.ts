@@ -18,6 +18,8 @@ export class Navegacion {
   readonly combate = computed<Batalla | null>(() => { const p = this.juego.p(); return p && this.pagina() === 'juego' && this.vista() === 'planeta' && !this.batalla() ? (p.combateEn(p.mundo) ?? null) : null; });
   private antes: Pagina = 'inicio'; private seq = 0;
   va(p: Pagina): void { const fuera = ['ajustes', 'cuenta', 'ayuda']; if (fuera.includes(p) && !fuera.includes(this.pagina())) this.antes = this.pagina(); this.pagina.set(p); this.juego.sonido.suena('toque'); }
+  /** Vuelve al inicio como si se abriera la web por primera vez. */
+  reinicia(): void { this.cierra(); this.tarjeta.set(false); this.charla.set(null); this.batalla.set(null); this.cine.set(false); this.guia.set(true); this.antes = 'inicio'; this.va('inicio'); this.vista.set('planeta'); }
   vuelve(): void { this.pagina.set(this.antes); }
   ve(v: Vista): void { this.cierra(); this.tarjeta.set(false); this.charla.set(null); this.vista.set(v); const e = this.escena(); if (e) { e.vista.sigue = null; if (v === 'planeta' || v === 'galaxia') e.vista.m = v; } this.juego.sonido.suena('toque'); }
   cierra(): void { this.sitio.set(null); this.planeta.set(null); const e = this.escena(); e?.elige(null); e?.alcance(0); }
