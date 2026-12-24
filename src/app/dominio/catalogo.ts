@@ -79,6 +79,13 @@ export const BOTIN = 0.15;
 export const MINUTOS_TALLER = 40;
 /** Tras una batalla, nadie puede atacar ese planeta durante un día. */
 export const PROTECCION = 1440;
+/** Un bando se retira al perder esta parte de sus fuerzas. A veces no llega a tiempo, cae entero y sus naves no vuelven. */
+export const RETIRADA = 0.7;
+export const SIN_RETORNO = 0.25;
+/** Lo que dura una batalla, en segundos reales: depende de cuántas fuerzas hay y de lo igualadas que estén. La media ronda los dos minutos. */
+export const SEGUNDOS = { min: 40, max: 240, base: 22, ronda: 9.6, tamano: 14 } as const;
+/** Segundos reales que se espera a que cuente la batalla quien ataca. Después la publica quien defiende. */
+export const GRACIA = 5;
 
 // ---- Pactos
 export const ESPERA_VISITA = 720;

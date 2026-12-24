@@ -33,7 +33,7 @@ export class Flota {
   protected fabrica(id: IdCaza): void { const m = this.g.p().fabrica(id); this.g.sonido.suena(m ? 'no' : 'obra'); this.g.refresca(); }
   protected ve(b: Batalla): void { this.nav.ve('planeta'); this.nav.batalla.set(b); }
   protected readonly fotos = computed(() => { const e = this.nav.escena(); return e ? retratos(e.nave) : ({} as Record<string, string>); });
-  protected readonly vienen = computed(() => this.g.p().vuelos.filter((v) => v.de && !v.vuelta && v.a.de === 0).slice(0, 4));
+  protected readonly vienen = computed(() => this.g.p().vuelos.filter((v) => v.de && !v.vuelta && !v.lucha && v.a.de === 0).slice(0, 4));
   protected nueva(n: Nave): void { this.g.sonido.suena(this.g.p().nuevaNave(n) ? 'obra' : 'no'); this.g.refresca(); }
 }
 
