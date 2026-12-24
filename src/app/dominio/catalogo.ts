@@ -50,6 +50,11 @@ export const SABERES: readonly Saber[] = [
 ];
 export const saber = (id: string): Saber => SABERES.find((x) => x.id === id) as Saber;
 
+/**
+ * Edición del juego. Al subir este número, la próxima vez que alguien abra la web empieza de cero, con el tutorial,
+ * y los universos de ediciones anteriores dejan de aparecer. Solo tiene sentido mientras sea un prototipo.
+ */
+export const EDICION = 2;
 export const DIAS_TEMPORADA = 42;
 export const MAX_INCURSIONES = 3;
 /** Cada colonia convencida encarece las siguientes misiones: sin ese freno, bastaba con insistir para quedarse el mapa. */

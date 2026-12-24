@@ -1,5 +1,5 @@
 import { claveTrato, EstadoRed, Red } from '../../aplicacion/puertos/red';
-import { TAMANOS } from '../../dominio/catalogo';
+import { EDICION, TAMANOS } from '../../dominio/catalogo';
 import type { Universo } from '../../dominio/galaxia';
 import type { Acto } from '../../dominio/diplomacia';
 import { claveApodo, Dialogo, JugadorRed, Relacion, Trato } from '../../dominio/partida';
@@ -15,8 +15,8 @@ export class RedFirebase extends Red {
     if (mio && vieja && vieja !== nueva) await fs.deleteDoc(fs.doc(db, 'apodos', vieja)).catch(() => undefined); return mio;
   }
   async crea(u: Universo): Promise<void> { const { fs, db } = await servicios(); const { codigo, creado: _, ...datos } = u; await fs.setDoc(fs.doc(db, 'universos', codigo), { ...datos, creado: fs.serverTimestamp() }); }
-  async busca(codigo: string): Promise<Universo | null> { await usuario(); const { fs, db } = await servicios(), d = await fs.getDoc(fs.doc(db, 'universos', codigo)); return d.exists() ? leeUniverso(codigo, d.data({ serverTimestamps: 'estimate' })) : null; }
-  async abiertos(): Promise<Universo[]> { await usuario(); const { fs, db } = await servicios(), q = await fs.getDocs(fs.query(fs.collection(db, 'universos'), fs.where('abierto', '==', true), fs.limit(20))); return q.docs.map((d) => leeUniverso(d.id, d.data())); }
+  async busca(codigo: string): Promise<Universo | null> { await usuario(); const { fs, db } = await servicios(), d = await fs.getDoc(fs.doc(db, 'universos', codigo)); return d.exists() && d.data()['edicion'] === EDICION ? leeUniverso(codigo, d.data({ serverTimestamps: 'estimate' })) : null; }
+  async abiertos(): Promise<Universo[]> { await usuario(); const { fs, db } = await servicios(), q = await fs.getDocs(fs.query(fs.collection(db, 'universos'), fs.where('abierto', '==', true), fs.where('edicion', '==', EDICION), fs.limit(20))); return q.docs.map((d) => leeUniverso(d.id, d.data())); }
   async cuantos(codigo: string): Promise<number> { const { fs, db } = await servicios(); return (await fs.getCountFromServer(fs.collection(db, 'universos', codigo, 'plazas'))).data().count; }
   async entra(u: Universo, uid: string): Promise<number> {
     const { fs, db } = await servicios(), col = fs.collection(db, 'universos', u.codigo, 'plazas');

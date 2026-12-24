@@ -1,7 +1,7 @@
 import { DIAS_TEMPORADA, Oficio, TAMANOS, Tamano, TIPOS, TipoPlaneta } from './catalogo';
 
 /** Datos que comparten todos los jugadores de un universo. Con la semilla, cada dispositivo genera el mismo mapa. */
-export interface Universo { codigo: string; nombre: string; tamano: Tamano; bots: boolean; abierto: boolean; ritmo: number; semilla: number; creado: number; creador: string }
+export interface Universo { codigo: string; nombre: string; tamano: Tamano; bots: boolean; abierto: boolean; ritmo: number; semilla: number; creado: number; creador: string; edicion?: number }
 export interface Planeta { id: number; x: number; y: number; h: number; t: number; n: string; tipo: TipoPlaneta; de: number; natal: boolean; reservado: boolean; esp: Oficio | null; inf: { de: number; v: number } | null; va: boolean }
 /** Colonias de los vecinos robot: calendario fijo por semilla, para que todos vean lo mismo sin servidor. */
 export interface Asentamiento { plaza: number; planeta: number; t: number }

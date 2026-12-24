@@ -79,5 +79,10 @@
 - Mientras no juegas se produce durante 12 horas como máximo.
 - Ritmo «rápido» (30 veces más deprisa) pensado para probar: la temporada dura día y medio.
 
+## Reinicio general
+- `EDICION` (en `dominio/catalogo.ts`) marca la versión de las partidas. Al subirla, cada dispositivo borra sus partidas la próxima vez que abre la web y empieza con el tutorial; se conservan el apodo y los ajustes. Los universos y copias en la nube de ediciones anteriores se ignoran, pero no se borran de Firestore.
+- Edición 2 (24/12/2026): combates en directo, eras y doctrinas. Todavía no había testers.
+- En Ajustes, «Empezar de cero» hace lo mismo en un solo dispositivo.
+
 ## Pendiente
 - Ajustar costes y tiempos con lo que cuenten los testers.
