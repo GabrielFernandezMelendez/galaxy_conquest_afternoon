@@ -1,0 +1,60 @@
+import { Caza, CAZAS, IdCaza, TORRES } from './catalogo';
+import { creaAzar } from './galaxia';
+
+export type Escuadra = Partial<Record<IdCaza, number>>;
+/** Niveles sumados de láser, escudo y misiles en un planeta. */
+export interface Torres { l: number; e: number; m: number }
+/** Todo lo que hace falta para repetir una batalla. Con los mismos datos, cualquier dispositivo ve la misma pelea. `de` y `contra` son plazas. */
+export interface Batalla { id: string; planeta: number; t: number; de: number; contra: number; atq: Escuadra; def: Escuadra; torres: Torres; botin: number }
+/** Bando 0 ataca, 1 defiende. */
+export type Bando = 0 | 1;
+export type IdUnidad = IdCaza | 'laser' | 'misiles';
+export interface Baja { bando: Bando; id: IdUnidad; n: number; ronda: number }
+export interface Desenlace { gana: Bando; rondas: number; aguante: [number, number][]; caidas: Baja[]; bajas: [Escuadra, Escuadra] }
+interface Unidad { id: IdUnidad; n: number; vida: number; max: number; ataque: number }
+
+export const CAZA = Object.fromEntries(CAZAS.map((c) => [c.id, c])) as Record<IdCaza, Caza>;
+const ids = CAZAS.map((c) => c.id), RONDAS = 40, RELEVO = 8;
+/** El orden en que reciben: el guardián protege a los demás y las torres caen al final. */
+const FRENTE: readonly IdUnidad[] = ['guardian', 'centella', 'martillo', 'aurora', 'laser', 'misiles'];
+
+export const cuantas = (e: Escuadra): number => ids.reduce((a, k) => a + (e[k] ?? 0), 0);
+export const plazas = (e: Escuadra): number => ids.reduce((a, k) => a + (e[k] ?? 0) * CAZA[k].plazas, 0);
+export const fuerza = (e: Escuadra): number => ids.reduce((a, k) => a + (e[k] ?? 0) * CAZA[k].fuerza, 0);
+export const fuerzaTorres = (t: Torres): number => t.l * TORRES.laser.fuerza + t.e * TORRES.escudo.fuerza + t.m * TORRES.misiles.fuerza;
+/** Suma o resta dos escuadras sin dejar ceros ni negativos. */
+export function junta(a: Escuadra, b: Escuadra, k = 1): Escuadra { const r: Escuadra = {}; for (const id of ids) { const n = (a[id] ?? 0) + k * (b[id] ?? 0); if (n > 0) r[id] = n; } return r; }
+export const semilla = (txt: string): number => { let h = 2166136261; for (let i = 0; i < txt.length; i++) h = Math.imul(h ^ txt.charCodeAt(i), 16777619); return h | 0; };
+
+/** Resuelve la batalla por rondas. Función pura: ni reloj ni azar del sistema. */
+export function pelea(b: Pick<Batalla, 'id' | 'atq' | 'def' | 'torres'>): Desenlace {
+  const azar = creaAzar(semilla(b.id)), forma = (e: Escuadra): Unidad[] => FRENTE.flatMap((id) => id in CAZA ? Array.from({ length: e[id as IdCaza] ?? 0 }, (_, n) => { const c = CAZA[id as IdCaza]; return { id, n, vida: c.vida, max: c.vida, ataque: c.ataque }; }) : []);
+  const torre = (id: 'laser' | 'misiles', nv: number): Unidad[] => (nv ? [{ id, n: 0, vida: TORRES[id].vida * nv, max: TORRES[id].vida * nv, ataque: TORRES[id].ataque * nv }] : []);
+  const lado = [forma(b.atq), [...forma(b.def), ...torre('laser', b.torres.l), ...torre('misiles', b.torres.m)]], bajas: [Escuadra, Escuadra] = [{}, {}], caidas: Baja[] = [], aguante: [number, number][] = [[1, 1]];
+  let escudo = b.torres.e * TORRES.escudo.vida; const total = [suma(lado[0]), suma(lado[1]) + escudo], vivas = (i: Bando) => lado[i].filter((u) => u.vida > 0);
+  let ronda = 0;
+  while (ronda < RONDAS && vivas(0).length && (vivas(1).length || escudo > 0)) {
+    ronda++; const golpe = ([0, 1] as const).map((i) => { let normal = 0, pesado = 0; for (const u of vivas(i)) { const d = u.ataque * 0.32 * (0.75 + azar() * 0.5); if (u.id === 'martillo' && !i) pesado += d; else normal += d; } return { normal, pesado }; });
+    for (const i of [0, 1] as const) {
+      const o = (1 - i) as Bando; let { normal, pesado } = golpe[i];
+      if (o === 1 && escudo > 0) { const c = Math.min(escudo, normal + pesado), k = 1 - c / (normal + pesado || 1); escudo -= c; normal *= k; pesado *= k; }
+      // El martillo va a por las torres y les hace la mitad más de daño; lo que sobra se reparte como el resto
+      const torres = vivas(o).filter((u) => u.id === 'laser' || u.id === 'misiles'); let q = pesado * 1.5; for (const u of torres) { const d = Math.min(u.vida, q); u.vida -= d; q -= d; } normal += torres.length ? q / 1.5 : pesado;
+      for (const u of vivas(o)) { if (normal <= 0) break; const d = Math.min(u.vida, normal); u.vida -= d; normal -= d; }
+    }
+    for (const i of [0, 1] as const) { for (const u of lado[i]) if (u.vida <= 0 && u.max) { caidas.push({ bando: i, id: u.id, n: u.n, ronda }); u.max = 0; if (u.id in CAZA) { const k = u.id as IdCaza; bajas[i][k] = (bajas[i][k] ?? 0) + 1; } }
+      for (const a of vivas(i)) if (a.id === 'aurora') { const h = vivas(i).filter((u) => u.id in CAZA && u.vida < u.max).sort((x, y) => x.vida / x.max - y.vida / y.max)[0]; if (h) h.vida = Math.min(h.max, h.vida + RELEVO); } }
+    aguante.push([suma(lado[0]) / (total[0] || 1), (suma(lado[1]) + escudo) / (total[1] || 1)]);
+  }
+  return { gana: vivas(0).length && !vivas(1).length && escudo <= 0 ? 0 : 1, rondas: ronda, aguante, caidas, bajas };
+}
+const suma = (l: Unidad[]): number => l.reduce((a, u) => a + Math.max(0, u.vida), 0);
+
+/** Probabilidad de ganar un ataque, probando varias peleas posibles. */
+export function pronostico(atq: Escuadra, def: Escuadra, torres: Torres): number { let g = 0; for (let i = 0; i < 12; i++) if (pelea({ id: 'p' + i, atq, def, torres }).gana === 0) g++; return g / 12; }
+
+/** Reparte unas plazas de hangar en una escuadra variada. */
+export function creaEscuadra(n: number, azar: () => number): Escuadra {
+  const e: Escuadra = {}; let q = Math.max(1, Math.round(n)); const mete = (id: IdCaza) => { if (CAZA[id].plazas <= q) { e[id] = (e[id] ?? 0) + 1; q -= CAZA[id].plazas; } };
+  while (q > 0) { const a = azar(); if (q > 6 && a < 0.3) mete('martillo'); else if (q > 3 && a < 0.55) mete('guardian'); else if (q > 4 && a < 0.68) mete('aurora'); else mete('centella'); } return e;
+}

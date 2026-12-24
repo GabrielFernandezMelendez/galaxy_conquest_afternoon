@@ -42,8 +42,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "2.1MB",
-                  "maximumError": "2.3MB"
+                  "maximumWarning": "2.2MB",
+                  "maximumError": "2.4MB"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -62,8 +62,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "2.1MB",
-                  "maximumError": "2.3MB"
+                  "maximumWarning": "2.2MB",
+                  "maximumError": "2.4MB"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -88,6 +88,21 @@
                 },
                 "fonts": false
               }
+            },
+            "pruebas": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.pruebas.ts"
+                },
+                {
+                  "replace": "src/app/pruebas/pruebas.ts",
+                  "with": "src/app/pruebas/pruebas.activas.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -100,6 +115,12 @@
             },
             "development": {
               "buildTarget": "galaxy-conquest:build:development"
+            },
+            "pruebas": {
+              "buildTarget": "galaxy-conquest:build:pruebas"
+            },
+            "testers": {
+              "buildTarget": "galaxy-conquest:build:testers"
             }
           },
           "defaultConfiguration": "development"

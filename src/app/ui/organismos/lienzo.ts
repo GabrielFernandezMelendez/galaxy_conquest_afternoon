@@ -16,7 +16,7 @@ export class Lienzo implements OnDestroy {
   constructor() {
     afterNextRender(() => { this.listo.set(true); this.antes = performance.now(); this.cuadro = requestAnimationFrame((t) => this.pinta(t)); });
     effect(() => { if (!this.listo()) return; const p = this.juego.partida() ?? this.vitrina, g = this.graficos(); document.documentElement.className = 'graficos-' + g; untracked(() => this.monta(p, g)); });
-    effect(() => { const pag = this.nav.pagina(), panel = this.nav.sitio() !== null || this.nav.planeta() !== null; this.nav.vista(); this.nav.escena(); untracked(() => this.encuadra(pag, panel)); }); addEventListener('resize', this.alMedir);
+    effect(() => { const pag = this.nav.pagina(), panel = this.nav.sitio() !== null || this.nav.planeta() !== null; this.nav.vista(); this.nav.escena(); this.nav.batalla(); untracked(() => this.encuadra(pag, panel)); }); addEventListener('resize', this.alMedir);
   }
   private readonly alMedir = () => this.encuadra(this.nav.pagina(), this.nav.sitio() !== null || this.nav.planeta() !== null);
   ngOnDestroy(): void { cancelAnimationFrame(this.cuadro); removeEventListener('resize', this.alMedir); this.e?.cierra(); }
@@ -24,10 +24,12 @@ export class Lienzo implements OnDestroy {
   private creaVitrina(): Partida { const p = new Partida({ codigo: '', nombre: '', tamano: 'pequeno', bots: true, abierto: false, ritmo: 30, semilla: 21, creado: 0, creador: '' }, { uid: '', nick: '', plaza: 0 }); p.sitios = (['puerto', 'hogar', 'huerto', 'lab', 'mina', 'hogar', 'huerto', 'embajada', 'mina', null, 'hogar', null] as const).map((e, i) => ({ e, nv: e ? [3, 3, 3, 3, 3, 2, 2, 2, 2, 0, 2, 0][i] : 0 })); p.t = 60; return p; }
   private monta(p: Partida, g: 'ligeros' | 'normales' | 'altos'): void {
     this.cargando.set(true); const mira = this.e && this.de === p ? { ...this.e.vista } : null;
-    setTimeout(() => { this.e?.cierra(); let e: Escena; try { e = creaEscena(this.c().nativeElement, p, g); } catch (x) { console.error(x); this.e = null; this.de = p; this.nav.escena.set(null); this.cargando.set(false); this.nav.avisa(this.idioma.t('av.sin3d')); return; } this.e = e; this.de = p; this.obras = JSON.stringify(p.sitios); this.muestras = this.lentos = 0; e.alTocar = (x) => { if (this.nav.pagina() === 'juego') this.nav.abrePlaneta(x); }; if (mira) Object.assign(e.vista, mira); this.nav.escena.set(e); this.encuadra(this.nav.pagina(), false); if (!mira) Object.assign(e.vista, { ax: e.vista.ox, ay: e.vista.oy }); this.antes = performance.now(); this.cargando.set(false); }, 40);
+    setTimeout(() => { this.e?.cierra(); let e: Escena; try { e = creaEscena(this.c().nativeElement, p, g); } catch (x) { console.error(x); this.e = null; this.de = p; this.nav.escena.set(null); this.cargando.set(false); this.nav.avisa(this.idioma.t('av.sin3d')); return; } this.e = e; this.de = p; this.obras = this.huella(p); this.muestras = this.lentos = 0; e.alTocar = (x) => { if (this.nav.pagina() === 'juego') this.nav.abrePlaneta(x); }; if (mira) Object.assign(e.vista, mira); this.nav.escena.set(e); this.encuadra(this.nav.pagina(), false); if (!mira) Object.assign(e.vista, { ax: e.vista.ox, ay: e.vista.oy }); this.antes = performance.now(); this.cargando.set(false); }, 40);
   }
+  /** Cambia cuando hay que redibujar parcelas o se pisa otro planeta. */
+  private huella(p: Partida | null): string { return p ? p.mundo.id + JSON.stringify(p.parcelas) : ''; }
   private encuadra(pag: string, panel: boolean): void {
-    const e = this.e; if (!e) return; const v = e.vista, movil = innerWidth <= 760;
+    const e = this.e; if (!e || this.nav.batalla()) return; const v = e.vista, movil = innerWidth <= 760;
     if (pag === 'juego') { v.ox = panel && !movil ? 180 : 0; v.oy = panel && movil ? innerHeight * 0.2 : 0; if (this.de === this.vitrina) return; if (v.d === 3.25 || v.d === 3.9) v.d = 4.1; }
     else { v.m = 'planeta'; v.sigue = null; v.d = movil ? 3.25 : 3.9; v.yaw = 0.1; v.pit = 0.3; v.ox = movil ? 0 : pag === 'inicio' ? -innerWidth * 0.18 : 0; v.oy = movil ? -innerHeight * 0.28 : pag === 'inicio' ? 0 : -innerHeight * 0.2; }
     e.vp.hora(this.de === this.vitrina ? 10 : null);
@@ -35,7 +37,7 @@ export class Lienzo implements OnDestroy {
   private pinta(t: number): void {
     this.cuadro = requestAnimationFrame((x) => this.pinta(x)); const dt = Math.min(0.1, (t - this.antes) / 1000); this.antes = t; const e = this.e; if (!e || this.cargando() || document.hidden) return;
     if (this.de === this.vitrina) this.vitrina.avanza(this.vitrina.t + dt / 2);
-    const s = this.de?.cambio ?? 0; if (s !== this.cambio) { this.cambio = s; const o = JSON.stringify(this.de?.sitios); if (o !== this.obras) { this.obras = o; e.construye(); } }
+    const s = this.de?.cambio ?? 0; if (s !== this.cambio) { this.cambio = s; const o = this.huella(this.de); if (o !== this.obras) { this.obras = o; e.construye(); } }
     e.frame(dt);
     // Si durante 4 segundos va por debajo de 22 imágenes por segundo, baja la carga una sola vez
     this.muestras += dt; if (dt > 0.045) this.lentos += dt; if (this.muestras > 4) { if (this.lentos > 3.2 && this.lentos < 99 && e.aligera()) { this.nav.avisa(this.idioma.t('av.ligeros')); this.lentos = 99; } else if (this.lentos < 99) this.lentos = 0; this.muestras = 0; }

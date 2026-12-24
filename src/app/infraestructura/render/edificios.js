@@ -1,4 +1,5 @@
 import { PIEZAS } from './piezas.js';
+import { creaArsenal } from './arsenal.js';
 
 // Edificios, vehículos y mobiliario. Se montan con piezas de los packs (repintadas con nuestra paleta) y formas propias torneadas.
 // Todo se diseña en «metros» y cada edificio acaba en dos mallas: una opaca, con luces por vértice, y otra de cristal.
@@ -7,12 +8,20 @@ const CREMA = '#fff3e2', HUESO = '#e9dccb', TINTA = '#2c3f63', CORAL = '#ff7a59'
 
 export function creaEdificios(T, { arbol }) {
   const uL = { value: .5 }, uT = { value: 0 }, C = (c) => new T.Color(c), V = (x, y, z) => new T.Vector3(x, y, z);
-  const opaco = new T.MeshStandardMaterial({ vertexColors: true, roughness: .62 }); opaco.onBeforeCompile = (s) => { s.uniforms.uL = uL; s.uniforms.uT = uT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float emi;varying float vE;varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=emi;vP=position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uL,uT;varying float vE;varying vec3 vP;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(vE>0.){float k=min(vE,1.);totalEmissiveRadiance+=diffuseColor.rgb*k*(.35+uL)*(vE>1.5?.8+.35*sin(uT*2.+vP.x*1.3+vP.z*1.7):1.);diffuseColor.rgb*=1.-.55*k;}').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.3,min(vE,1.));'); };
+  const pinta = (planchas) => { const m = new T.MeshStandardMaterial({ vertexColors: true, roughness: .62 }); m.onBeforeCompile = (s) => { s.uniforms.uL = uL; s.uniforms.uT = uT; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float emi;varying float vE;varying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvE=emi;vP=position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uL,uT;varying float vE;varying vec3 vP;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif(vE>0.){float k=min(vE,1.);totalEmissiveRadiance+=diffuseColor.rgb*k*(.35+uL)*(vE>1.5?.8+.35*sin(uT*2.+vP.x*1.3+vP.z*1.7):1.);diffuseColor.rgb*=1.-.55*k;}').replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.3,min(vE,1.));');
+    // Planchas del casco: juntas finas y placas con un tono algo distinto. Se apagan de lejos para que no parpadeen
+    if (planchas) { s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*.07;'); s.vertexShader = s.vertexShader.replace('varying vec3 vP;', 'varying vec3 vP,vNo;').replace('vP=position;', 'vP=position;vNo=normal;'); s.fragmentShader = s.fragmentShader.replace('varying vec3 vP;', 'varying vec3 vP,vNo;float hz(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}').replace('#include <color_fragment>', `#include <color_fragment>
+      {vec3 an=abs(normalize(vNo));vec2 q=an.x>an.y&&an.x>an.z?vP.zy:an.y>an.z?vP.zx:vP.xy;q/=vec2(${planchas[0].toFixed(2)},${planchas[1].toFixed(2)});vec2 wq=fwidth(q);float fi=floor(q.y);q.x+=hz(vec2(fi,3.))*.8;vec2 ce=vec2(floor(q.x),fi),f=fract(q);float par=step(.62,hz(ce+7.));f.x=mix(f.x,fract(f.x*2.),par);ce.x+=par*floor(fract(q.x)*2.)*.37;
+      vec2 b=min(f,1.-f)*vec2(${planchas[0].toFixed(2)}*mix(1.,.5,par),${planchas[1].toFixed(2)}),w=wq*vec2(${planchas[0].toFixed(2)},${planchas[1].toFixed(2)});float g=max(w.x,w.y),l=1.-smoothstep(g*.35,.007+g*.9,min(b.x,b.y)),ve=smoothstep(${(planchas[1] * .55).toFixed(3)},${(planchas[1] * .12).toFixed(3)},g)*step(vE,.01);
+      diffuseColor.rgb*=1.+ve*((hz(ce)-.5)*.13-l*.3);diffuseColor.rgb+=ve*.05*(1.-smoothstep(.02+g,.05+g*2.,min(b.x,b.y)))*(1.-l);}`); } }; m.customProgramCacheKey = () => 'op' + planchas; return m; };
+  const opaco = pinta(null), casco = pinta([1.15, .62]), blindaje = pinta([2.6, 1.5]);
   const cristal = new T.MeshPhysicalMaterial({ vertexColors: true, transparent: true, opacity: .3, roughness: .06, metalness: 0, depthWrite: false, side: T.DoubleSide, emissive: '#9fe9ff', emissiveIntensity: .07 });
 
   // ---- Piezas de los packs
-  const kit = {}; for (const [k, p] of Object.entries(PIEZAS)) { const P = new Int16Array(bytes(p.p)), N = new Int8Array(bytes(p.N)); kit[k] = { n: p.n, d: p.d, pos: Float32Array.from(P, (v) => v / 32767 * p.m), nor: Float32Array.from(N, (v) => v / 127), rol: new Uint8Array(bytes(p.r)), oc: new Uint8Array(bytes(p.o)), idx: new Uint16Array(bytes(p.i)) }; }
+  const kit = {}, abre = (piezas) => { for (const [k, p] of Object.entries(piezas)) { const P = new Int16Array(bytes(p.p)), N = new Int8Array(bytes(p.N)); kit[k] = { n: p.n, d: p.d, pos: Float32Array.from(P, (v) => v / 32767 * p.m), nor: Float32Array.from(N, (v) => v / 127), rol: new Uint8Array(bytes(p.r)), oc: new Uint8Array(bytes(p.o)), idx: new Uint16Array(bytes(p.i)) }; } }; abre(PIEZAS);
+  // Las piezas de combate pesan: solo se descargan al construir una defensa o al ver una batalla
+  let armado = false, armando = null; const armas = () => (armando ??= import('./piezas-combate.js').then((m) => { abre(m.COMBATE); armado = true; }));
   const ROLES = [CREMA, HUESO, TINTA, '#20304f', CORAL, MENTA, '#c9d2dd'];
 
   // ---- Formas propias
@@ -44,7 +53,7 @@ export function creaEdificios(T, { arbol }) {
       kit(n, x, y, z, ry = 0, s = 1, { r = {}, luz = {}, claro = false, rx = 0, rz = 0 } = {}) { const q = kit[n], [sx, sy, sz] = Array.isArray(s) ? s : [s, s, s], M = mm(x, y, z, sx, sy, sz, rx, ry, rz), col = ROLES.map((c, i) => C(r[i] ?? c)), t = new T.Color(); let I = q.idx; if (claro) { const J = []; I = []; for (let i = 0; i < q.idx.length; i += 3) (q.rol[q.idx[i]] === 3 ? J : I).push(q.idx[i], q.idx[i + 1], q.idx[i + 2]); mete(q.pos, q.nor, J, M, () => C('#dff8ff'), 0, v); } mete(q.pos, q.nor, I, M, (i) => t.copy(col[q.rol[i]]).multiplyScalar(luz[q.rol[i]] ? 1 : .55 + .45 * q.oc[i] / 255), (i) => luz[q.rol[i]] || 0, o); return F; },
       arbol(x, y, z, s, col) { const b = C(col), t = new T.Color(), c = arbol.attributes.tono.array, M = mm(x, y, z, s, s, s, 0, x * 3 + z, 0); mete(arbol.attributes.position.array, arbol.attributes.normal.array, arbol.index.array, M, (i) => { const q = c[i * 4 + 3] / 255; return t.setRGB(c[i * 4] / 255 * (1 - q + q * b.r), c[i * 4 + 1] / 255 * (1 - q + q * b.g), c[i * 4 + 2] / 255 * (1 - q + q * b.b)); }, 0, o); return F; },
     }; return F; };
-    const cierra = (g) => { const h = (L, m) => { if (!L.p.length) return; const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(L.p, 3)); b.setAttribute('normal', new T.Float32BufferAttribute(L.n, 3)); b.setAttribute('color', new T.Float32BufferAttribute(L.c, 3)); if (L.e) b.setAttribute('emi', new T.Float32BufferAttribute(L.e, 1)); const x = new T.Mesh(b, m); x.castShadow = m === opaco; x.receiveShadow = m === opaco; if (m === cristal) x.renderOrder = 2; g.add(x); }; h(o, opaco); h(v, cristal); return g; };
+    const cierra = (g, pin = opaco) => { const h = (L, m) => { if (!L.p.length) return; const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(L.p, 3)); b.setAttribute('normal', new T.Float32BufferAttribute(L.n, 3)); b.setAttribute('color', new T.Float32BufferAttribute(L.c, 3)); if (L.e) b.setAttribute('emi', new T.Float32BufferAttribute(L.e, 1)); const x = new T.Mesh(b, m); x.castShadow = x.receiveShadow = m !== cristal; if (m === cristal) x.renderOrder = 2; g.add(x); }; h(o, pin); h(v, cristal); return g; };
     return { ...marco(new T.Matrix4()), cierra };
   }
 
@@ -120,10 +129,18 @@ export function creaEdificios(T, { arbol }) {
       for (const l of [-1, 1]) { const f = t.sub(l * 3.9, .42, 4.1); f.pon('disco', HUESO, 0, 0, 0, 1.15, .5, 1.15); f.pon('disco', '#6fe0ee', 0, .42, 0, .95, .12, .95, 0, 0, 0, 1); f.pon('barra', CREMA, 0, .8, 0, .14, .9, .14); f.pon('bola', '#b8f6ff', 0, 1.35, 0, .3, .3, .3, 0, 0, 0, 2); } t.arbol(-6.2, .4, -4.2, 3.6, '#ff9ac2'); t.arbol(6.2, .4, -4.2, 3.6, '#ff9ac2'); guirnalda(t, [-4, 5.3, 4.2], [4, 5.3, 4.2], 13);
     },
   };
+  const AR = creaArsenal({ T, C, V, bloque, torno, curvo, farol, tarima, maceta, cartel, P: { CREMA, HUESO, TINTA, CORAL, MIEL, MENTA, LILA, CIELO, MADERA, VENTANA, NEON } });
+  /** Andamios, grúa y materiales. La pluma de la grúa va aparte, en `userData.pluma`, para que gire */
+  function obra(g, nueva) { const t = taller(), A = nueva ? 6.4 : 9.6, alto = nueva ? 5.4 : 7.6;
+    if (nueva) { t.pon('disco', TIERRA, 0, 0, 0, 7, .22, 7); t.pon(bloque(8, .5, 7, .15), HUESO, 0, .4, 0); for (const x of [-3, 0, 3]) for (const z of [-2.6, 2.6]) { t.pon(bloque(.5, 2.6, .5, .1), CREMA, x, 1.8, z); t.pon('barra', MIEL, x, 3.5, z, .05, 1, .05); } t.pon(bloque(7, 2, .3, .08), CREMA, 0, 1.6, -2.6); }
+    for (const l of [-1, 1]) { const q = t.sub(l * A, 0, 0); for (const z of [-3, 0, 3]) for (const x of [0, 1.1]) q.pon('barra', MIEL, x * l, alto / 2, z, .08, alto, .08); for (let y = 1.6; y < alto; y += 1.9) { q.pon(bloque(1.5, .14, 6.6, .05), MADERA, .55 * l, y, 0); q.pon('barra', CREMA, 1.1 * l, y + .8, 0, .05, 6.4, .05, 1.5708); } q.pon('barra', '#ffd98a', 1.12 * l, alto / 2, -1.5, .05, alto * 1.05, .05, .5); q.pon('barra', '#ffd98a', 1.12 * l, alto / 2, 1.5, .05, alto * 1.05, .05, -.5); }
+    const c = t.sub(-6.6, 0, -6.2); c.pon('disco', TINTA, 0, 0, 0, 1.3, .5, 1.3); for (const u of [-1, 1]) for (const w of [-1, 1]) c.pon('barra', CORAL, u * .42, 5.6, w * .42, .09, 11, .09); for (let k = 0; k < 8; k++) for (let i = 0; i < 4; i++) c.sub(0, 1 + k * 1.34, 0, i * 1.5708).pon('barra', '#ffa58c', 0, 0, .42, .05, 1.55, .05, 0, 0, k % 2 ? .62 : -.62);
+    for (let i = 0; i < 3; i++) t.kit('cajon', 3.4 + i * 1.6, 0, 6.6 - (i % 2) * .7, i, 2.2, { r: { 4: [MENTA, CORAL, MIEL][i] } }); for (let i = 0; i < 5; i++) t.pon('barra', MADERA, -3 + (i % 3) * .42, .22 + Math.floor(i / 3) * .4, 6.4, .2, 3.4, .2, 0, 0, 1.5708); for (const x of [-7.4, 0, 7.4]) { t.pon('cono', CORAL, x, 0, 7.6, .4, .95, .4); t.pon('bola', NEON, x, 1.05, 7.6, .16, .16, .16, 0, 0, 0, 2); } t.cierra(g);
+    const p = taller(), pl = new T.Group(); p.pon(bloque(1.3, 1.2, 1.3, .2), MIEL, 0, .5, 0); p.pon(bloque(.5, .45, 9.4, .1), CORAL, 0, 1.3, 3.6); p.pon(bloque(1, .9, 1.4, .15), TINTA, 0, 1.2, -1.9); p.pon('barra', TINTA, 0, -.6, 7, .04, 3.6, .04); p.pon(bloque(1.7, .35, 1.2, .1), CREMA, 0, -2.5, 7); p.pon('bola', NEON, 0, 1.75, 8, .2, .2, .2, 0, 0, 0, 2); p.cierra(pl); pl.position.set(-6.6, 11.1, -6.2); pl.scale.setScalar(.95); g.add(pl); g.userData.pluma = pl; return g; }
   /** Dibuja un edificio de nivel `n` dentro del grupo `g` */
-  function edificio(g, tipo, n) { const t = taller(); DIB[tipo](t, n); return t.cierra(g); }
+  function edificio(g, tipo, n) { const t = taller(), d = AR.DEFENSAS[tipo]; if (d && !armado) return obra(g, true); (d ?? DIB[tipo])(t, n); return t.cierra(g, d ? blindaje : opaco); }
   const VEHICULOS = {
-    rover(t, col) { t.kit('rover', 0, 0, 0, 0, .55, { r: { 0: col, 1: CREMA, 2: HUESO, 3: TINTA, 4: MIEL } }); }, largo(t, col) { t.kit('roverlargo', 0, 0, 0, 0, .55, { r: { 0: col, 1: CREMA, 2: HUESO, 3: TINTA, 4: MIEL } }); }, bola(t, col) { t.kit('roverbola', 0, 0, 0, -1.5708, .5, { r: { 0: col, 1: CREMA, 2: HUESO, 3: TINTA } }); }, camion(t, col) { t.kit('camion', 0, 0, 0, 0, 3.4, { r: { 0: col, 6: CREMA, 4: MIEL } }); },
+    rover(t, col) { t.kit('rover', 0, 0, 0, 0, .55, { r: { 0: col, 1: CREMA, 2: HUESO, 3: TINTA, 4: MIEL } }); }, largo(t, col) { t.kit('roverlargo', 0, 0, 0, 0, .55, { r: { 0: col, 1: CREMA, 2: HUESO, 3: TINTA, 4: MIEL } }); }, bola(t, col) { t.kit('roverbola', 0, 0, 0, 0, .5, { r: { 0: col, 1: CREMA, 2: HUESO, 3: TINTA } }); }, camion(t, col) { t.kit('camion', 0, 0, 0, 0, 3.4, { r: { 0: col, 6: CREMA, 4: MIEL } }); },
   };
   const vehiculo = (tipo, col) => { const g = new T.Group(), t = taller(); VEHICULOS[tipo](t, col); return t.cierra(g); };
   // Naves de la flota: `col` es el color del jugador
@@ -135,6 +152,6 @@ export function creaEdificios(T, { arbol }) {
     arca(t, col) { t.kit('grande', 0, -.7, 0, 0, [.27, .2, .27], { r: { 0: CREMA, 1: col, 2: MIEL, 3: TINTA } }); t.pon('aro', col, 0, -.18, 0, 1.45, 4, 1.45); t.vidrio('media', '#cdf5ff', 0, .1, 0, .95, .85, .95); t.pon('disco', VERDE, 0, .05, 0, .92, .1, .92); [[0, -.1], [.45, .3], [-.42, .25], [.2, -.5]].forEach(([x, z], i) => t.arbol(x, .12, z, .55 + (i % 2) * .12, ['#7ed492', '#ff9ac2', '#35c4b5', '#ffd166'][i])); for (let i = 0; i < 10; i++) t.pon('bola', VENTANA, Math.cos(i * .628) * 1.45, -.18, Math.sin(i * .628) * 1.45, .08, .08, .08, 0, 0, 0, 2); for (const l of [-1, 1]) t.pon('barra', TINTA, l * .6, -.4, -1.1, .2, .5, .2, 1.5708); },
   };
   // Muchas naves comparten dibujo: se monta una vez por tipo y color. Morro hacia +Z
-  const hechas = new Map(), nave = (id, col = CORAL) => { const k = id + col; if (!hechas.has(k)) { const t = taller(); NAVES[id](t, col); hechas.set(k, t.cierra(new T.Group())); } return hechas.get(k).clone(); };
-  return { edificio, vehiculo, nave, uL, uT, opaco, cristal, TIPOS: Object.keys(DIB) };
+  const hechas = new Map(), nave = (id, col = CORAL) => { const k = id + col; if (!hechas.has(k)) { const t = taller(), a = AR.NAVES[id]; (a ?? NAVES[id])(t, col); hechas.set(k, t.cierra(new T.Group(), a ? (id === 'capitana' ? blindaje : casco) : opaco)); } return hechas.get(k).clone(); };
+  return { armas, listo: (tipo) => armado || !AR.DEFENSAS[tipo], edificio, obra, vehiculo, nave, uL, uT, opaco, cristal, TIPOS: Object.keys(DIB) };
 }

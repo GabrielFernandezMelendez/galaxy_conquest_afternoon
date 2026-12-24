@@ -1,4 +1,4 @@
-export type Efecto = 'toque' | 'obra' | 'despega' | 'logro' | 'aviso' | 'no';
+export type Efecto = 'toque' | 'obra' | 'despega' | 'logro' | 'aviso' | 'no' | 'boom' | 'alarma';
 export abstract class Sonido {
   /** Los navegadores solo dejan sonar tras un toque del jugador. */
   abstract arranca(): void;

@@ -1,36 +1,30 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Juego } from '../../aplicacion/juego';
-import { NAVES } from '../../dominio/catalogo';
-import { distancia } from '../../dominio/galaxia';
 import { Paso, PASOS } from '../../dominio/partida';
 import { Icono } from '../atomos/icono';
 import { Orbita } from '../atomos/orbita';
 import { Navegacion } from '../navegacion';
-import { Idioma, TPipe } from '../idiomas/idioma';
+import { TPipe } from '../idiomas/idioma';
 
-/** Tutorial elegido: lista de primeros pasos con premio, sin bloquear el juego. */
+/** Tutorial: una bienvenida corta y ocho pasos con premio. Cada paso dice qué hacer y para qué sirve; la mano señala dónde tocar. */
 @Component({ selector: 'gc-tutorial', imports: [Icono, Orbita, TPipe], template: `
-  @if (abierto()) { <section class="vidrio"><header><h2>{{ 'tu.t' | t }}</h2><span>{{ 'tu.de' | t: { n: g.p().pasos.size } }}</span><button type="button" class="redondo" (click)="abierto.set(false)" [attr.aria-label]="'tu.plegar' | t"><gc-icono n="abajo" /></button></header>
-    <ul>@for (x of pasos; track x) { <li [class.ok]="g.p().pasos.has(x)" [class.ahora]="x === paso()"><i>@if (g.p().pasos.has(x)) { <gc-icono n="ok" [t]="15" /> }</i>{{ 'tu.' + x | t }}</li> }</ul>
-    <button type="button" class="go" (click)="lleva()">{{ 'tu.' + paso() + '.go' | t }}</button><button type="button" class="enlace" (click)="salta()">{{ 'tu.saltar' | t }}</button></section> }
-  @else { <button type="button" class="vidrio pildora" (click)="abierto.set(true)"><gc-orbita [v]="g.p().pasos.size / 5"><b>{{ g.p().pasos.size }}/5</b></gc-orbita><span><b>{{ 'tu.' + paso() | t }}</b><small>{{ 'tu.' + paso() + '.d' | t }}</small></span></button> }`,
-  styles: `:host { position: fixed; left: 12px; bottom: calc(98px + var(--abajo)); width: 320px; z-index: 3; } section { padding: 18px 16px 8px; display: grid; gap: 10px; border-radius: 28px; } header { display: flex; align-items: center; gap: 10px; padding-left: 6px; } h2 { flex: 1; font-size: 22px; } ul { display: grid; gap: 2px; } li { display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 12px; border-radius: 14px; font: 500 16px/1.2 var(--marca); } li i { width: 25px; height: 25px; border-radius: 50%; box-shadow: inset 0 0 0 2.5px var(--tinta-2); display: grid; place-items: center; flex: none; } li.ok { color: var(--tinta-2); } li.ok i { background: var(--cian); color: #06203a; box-shadow: none; } li.ahora { background: rgb(255 125 92 / 0.18); font-weight: 600; } li.ahora i { box-shadow: inset 0 0 0 2.5px var(--coral); }
-  .pildora { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 18px 7px 8px; border-radius: 36px; text-align: left; } .pildora b { font: 600 17px/1.15 var(--marca); display: block; } .pildora gc-orbita { width: 52px; height: 52px; } .pildora gc-orbita b { font-size: 15px; } @media (max-width: 760px) { :host { left: 8px; right: 62px; width: auto; bottom: calc(86px + var(--abajo)); } :host:has(section) { right: 8px; z-index: 5; } }` })
+  @if (!g.perfil().bienvenida) { <div class="velo"><section class="vidrio hola" role="dialog"><div class="luz"><gc-icono [n]="LAMINAS[lamina()]" [t]="46" /></div><h2>{{ 'bi.' + lamina() + '.t' | t: { n: g.p().natal.n } }}</h2><p>{{ 'bi.' + lamina() + '.d' | t }}</p><span class="puntos">@for (l of LAMINAS; track l) { <i [class.s]="$index === lamina()"></i> }</span>
+    <button type="button" class="go" (click)="sigue()">{{ (lamina() < LAMINAS.length - 1 ? 'bi.sigue' : 'bi.empieza') | t }}</button><button type="button" class="enlace" (click)="salta()">{{ 'tu.saltar' | t }}</button></section></div> }
+  @else if (hecho()) { <section class="vidrio"><h2>{{ 'tu.fin' | t }}</h2><p>{{ 'tu.fin.d' | t }}</p><button type="button" class="go" (click)="acaba()">{{ 'tu.fin.go' | t }}</button><button type="button" class="enlace" (click)="acaba(); nav.va('ayuda')">{{ 'ay.abre' | t }}</button></section> }
+  @else if (abierto()) { <section class="vidrio"><header><h2>{{ 'tu.t' | t }}</h2><span>{{ 'tu.de' | t: { n: g.p().pasos.size, m: pasos.length } }}</span><button type="button" class="redondo" (click)="abierto.set(false)" [attr.aria-label]="'tu.plegar' | t"><gc-icono n="abajo" /></button></header>
+    <ul>@for (x of pasos; track x) { <li [class.ok]="g.p().pasos.has(x)" [class.ahora]="x === paso()"><i>@if (g.p().pasos.has(x)) { <gc-icono n="ok" [t]="15" /> }</i><span>{{ 'tu.' + x | t }}@if (x === paso()) { <small>{{ 'tu.' + x + '.p' | t }}</small> }</span></li> }</ul>
+    <button type="button" class="go" (click)="lleva()">{{ 'tu.lleva' | t }}</button><button type="button" class="enlace" (click)="salta()">{{ 'tu.saltar' | t }}</button></section> }
+  @else { <button type="button" class="vidrio pildora" (click)="abierto.set(true)"><gc-orbita [v]="g.p().pasos.size / pasos.length"><b>{{ g.p().pasos.size }}/{{ pasos.length }}</b></gc-orbita><span><b>{{ 'tu.' + paso() | t }}</b><small>{{ 'tu.' + paso() + '.p' | t }}</small></span></button> }`,
+  styles: `:host { position: fixed; left: 12px; bottom: calc(98px + var(--abajo)); width: 330px; z-index: 3; } :host:has(.velo) { z-index: 9; } section { padding: 18px 16px 8px; display: grid; gap: 10px; border-radius: 28px; } header { display: flex; align-items: center; gap: 10px; padding-left: 6px; } h2 { flex: 1; font-size: 22px; } ul { display: grid; gap: 2px; } li { display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 4px 12px; border-radius: 14px; font: 500 16px/1.2 var(--marca); } li small { display: block; margin-top: 4px; font: 600 14px/1.35 'Nunito Variable', sans-serif; color: var(--tinta); } li i { width: 25px; height: 25px; border-radius: 50%; box-shadow: inset 0 0 0 2.5px var(--tinta-2); display: grid; place-items: center; flex: none; } li.ok { color: var(--tinta-2); } li.ok i { background: var(--cian); color: #06203a; box-shadow: none; } li.ahora { background: rgb(255 125 92 / 0.18); font-weight: 600; align-items: flex-start; padding: 9px 12px; } li.ahora i { box-shadow: inset 0 0 0 2.5px var(--coral); }
+  .pildora { display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 18px 7px 8px; border-radius: 30px; text-align: left; } .pildora b { font: 600 17px/1.15 var(--marca); display: block; } .pildora small { display: block; margin-top: 3px; line-height: 1.3; color: var(--tinta); } .pildora gc-orbita { width: 52px; height: 52px; } .pildora gc-orbita b { font-size: 15px; }
+  .velo { position: fixed; inset: 0; display: grid; place-items: center; padding: 18px; background: rgb(3 10 28 / 0.45); } .hola { width: min(100%, 410px); padding: 26px 24px 12px; justify-items: center; text-align: center; } .hola h2 { font-size: 26px; } .hola p { font-size: 16px; line-height: 1.5; min-height: 96px; } .luz { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; color: var(--manteca); background: radial-gradient(circle, rgb(255 125 92 / 0.38), rgb(116 228 245 / 0.12) 62%, transparent 72%); box-shadow: inset 0 0 0 2px rgb(116 228 245 / 0.5); } .puntos { display: flex; gap: 7px; } .puntos i { width: 8px; height: 8px; border-radius: 50%; background: var(--cristal-3); } .puntos .s { background: var(--coral); }
+  @media (max-width: 760px) { :host { left: 8px; right: 62px; width: auto; bottom: calc(86px + var(--abajo)); } :host:has(section) { right: 8px; z-index: 5; } :host:has(.velo) { z-index: 9; } .pildora small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } }` })
 export class Tutorial {
-  protected readonly g = inject(Juego); protected readonly nav = inject(Navegacion); protected readonly i = inject(Idioma); protected readonly pasos = PASOS; protected readonly abierto = signal(this.g.p().pasos.size === 0);
-  protected readonly paso = computed<Paso>(() => PASOS.find((x) => !this.g.p().pasos.has(x)) ?? 'visita');
-  protected salta(): void { const p = this.g.p(); for (const x of PASOS) p.pasos.add(x); this.g.refresca(); }
-  protected lleva(): void {
-    this.abierto.set(false); const p = this.g.p(), x = this.paso();
-    if (x === 'lab') { this.nav.ve('planeta'); const k = p.sitios.findIndex((s) => !s.e); if (k >= 0) this.nav.abreSitio(k); }
-    else if (x === 'nave') { const q = this.nav.libreCercano(); if (q) this.nav.mapa(q); else this.nav.ve('galaxia'); }
-    else if (x === 'colonia') { const v = p.misVuelos().find((y) => y.mision === 'colonia'), q = v?.a ?? this.nav.libreCercano(); if (q) this.nav.mapa(q); }
-    else if (x === 'saber') this.nav.ve('saber');
-    else {
-      // Un planeta vecino al alcance; si no hay ninguno, el sitio libre que más acerca al vecino más próximo
-      const cerca = p.planetas.filter((q) => q.de > 0).sort((a, b) => p.lejos(a) - p.lejos(b))[0], llega = Math.max(0, ...NAVES.filter((n) => p.naves[n.id]).map((n) => n.alcance));
-      if (!cerca) return this.nav.ve('vecinos'); if (p.lejos(cerca) <= llega) return this.nav.mapa(cerca);
-      const puente = p.planetas.filter((q) => q.de < 0 && !q.va && !q.reservado && p.lejos(q) <= llega).sort((a, b) => distancia(a, cerca) - distancia(b, cerca))[0]; this.nav.mapa(puente ?? cerca); this.nav.avisa(this.i.t('tu.puente', { n: p.jug[cerca.de].n }));
-    }
-  }
+  protected readonly g = inject(Juego); protected readonly nav = inject(Navegacion); protected readonly pasos = PASOS; protected readonly LAMINAS = ['planeta', 'reloj', 'galaxia', 'vecinos', 'liga']; protected readonly abierto = signal(false); protected readonly lamina = signal(0);
+  protected readonly paso = computed<Paso>(() => PASOS.find((x) => !this.g.p().pasos.has(x)) ?? 'defensa'); protected readonly hecho = computed(() => this.g.p().pasos.size >= PASOS.length);
+  protected sigue(): void { if (this.lamina() < this.LAMINAS.length - 1) this.lamina.update((n) => n + 1); else { this.g.ajusta({ bienvenida: true }); this.nav.guia.set(true); } this.g.sonido.suena('toque'); }
+  protected salta(): void { const p = this.g.p(); for (const x of PASOS) p.pasos.add(x); this.g.ajusta({ bienvenida: true, titulado: true }); this.nav.guia.set(false); this.g.refresca(); }
+  protected acaba(): void { this.g.ajusta({ titulado: true }); this.nav.guia.set(false); }
+  /** Abre la pantalla donde se hace el paso y enciende la mano. */
+  protected lleva(): void { this.abierto.set(false); this.nav.guia.set(true); const x = this.paso(), p = this.g.p(); if (x === 'lab' || x === 'mejora' || x === 'defensa') { p.pisa(p.natal); this.nav.ve('planeta'); } else if (x === 'saber') this.nav.ve('saber'); else this.nav.ve('galaxia'); this.g.refresca(); }
 }
