@@ -1,0 +1,33 @@
+/**
+ * Comandos para la consola del navegador: `gc.ayuda()`.
+ * Nunca tocan la partida real: abren `/?probar=...`, una partida local con su propio guardado y sin red (ver app.config.ts).
+ */
+export type Modo = 'recursos' | 'planetas' | 'batalla' | 'tutorial';
+const MODOS: readonly Modo[] = ['recursos', 'planetas', 'batalla', 'tutorial'], url = new URLSearchParams(location.search), pedido = url.get('probar') as Modo | null;
+/** Modo de prueba abierto, o `null` en una partida normal. */
+export const PRUEBA: Modo | null = pedido && MODOS.includes(pedido) ? pedido : null;
+/** Fuerza pedida para la batalla, entre 2 y 60. */
+export const medida = (v: unknown, defecto: number): number => { const n = Number(v); return v !== null && v !== undefined && Number.isFinite(n) ? Math.min(60, Math.max(2, Math.round(n))) : defecto; };
+export const FUERZAS = { ataca: medida(url.get('ataca'), 26), defiende: medida(url.get('defiende'), 20) };
+
+/** Lo que solo se puede hacer con la partida de prueba abierta. Lo pone el panel al arrancar. */
+export interface Mandos { recursos(): void; planetas(): void; batalla(ataca?: number, defiende?: number): void; obras(): void; escuadra(): void; dia(): void; ataque(fuerza?: number): void; visita(): void }
+let mandos: Mandos | null = null;
+export const conecta = (m: Mandos): void => { mandos = m; };
+
+const abre = (m: Modo, extra = ''): string => { location.assign(`/?probar=${m}${extra}`); return 'Abriendo una partida de prueba. La tuya no se toca.'; };
+const dentro = (f: (m: Mandos) => void, hecho: string): string => { if (!mandos) return 'Esto necesita una partida de prueba. Escribe antes gc.recursos()'; f(mandos); return hecho; };
+const AYUDA: [string, string][] = [
+  ['gc.recursos()', 'Un millón de cada recurso y todo aprendido'], ['gc.planetas()', 'Tres colonias de biomas distintos'], ['gc.batalla()', 'Batalla entre dos robots. Con fuerzas: gc.batalla(40, 20)'], ['gc.tutorial()', 'Partida nueva con el tutorial'],
+  ['gc.obras()', 'Termina las obras al momento'], ['gc.escuadra()', 'Hangar y naves de combate'], ['gc.ataque()', 'Un robot sale a pelear contra ti'], ['gc.visita()', 'Un robot viene de visita'], ['gc.dia()', 'Pasa un día de temporada'], ['gc.salir()', 'Vuelve a tu partida'],
+];
+const gc = {
+  recursos: () => (mandos ? dentro((m) => m.recursos(), 'Recursos añadidos') : abre('recursos')),
+  planetas: () => (mandos ? dentro((m) => m.planetas(), 'Tres colonias nuevas') : abre('planetas')),
+  batalla: (ataca?: number, defiende?: number) => (mandos ? dentro((m) => m.batalla(ataca, defiende), 'Empieza la batalla') : abre('batalla', `&ataca=${medida(ataca, 26)}&defiende=${medida(defiende, 20)}`)),
+  tutorial: () => abre('tutorial'),
+  obras: () => dentro((m) => m.obras(), 'Obras terminadas'), escuadra: () => dentro((m) => m.escuadra(), 'Escuadra lista'), dia: () => dentro((m) => m.dia(), 'Ha pasado un día'), ataque: (f?: number) => dentro((m) => m.ataque(f), 'Un robot va de camino'), visita: () => dentro((m) => m.visita(), 'Un robot viene de visita'),
+  salir: () => { location.assign('/'); return 'Volviendo a tu partida'; },
+  ayuda: () => { console.table(Object.fromEntries(AYUDA.map(([k, v]) => [k, { 'Qué hace': v }]))); return PRUEBA ? 'Estás en una partida de prueba' : 'Estás en tu partida'; },
+};
+export const ponConsola = (): void => { (window as unknown as { gc: typeof gc }).gc = gc; };
