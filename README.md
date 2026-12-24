@@ -23,7 +23,8 @@ En la web publicada, abre la consola del navegador (F12) y escribe un comando:
 | --- | --- |
 | `gc.recursos()` | Un millón de cada recurso y todo aprendido, a ritmo rápido |
 | `gc.planetas()` | Tres colonias de biomas distintos para visitar y construir |
-| `gc.batalla()` | Batalla entre dos robots. Con fuerzas a elegir: `gc.batalla(40, 20)` |
+| `gc.batalla()` | Combate en vivo entre dos robots. Con fuerzas a elegir: `gc.batalla(40, 20)` |
+| `gc.guerra()` | Tres combates a la vez, para ver la señal en la galaxia |
 | `gc.tutorial()` | Partida nueva con el tutorial |
 | `gc.obras()`, `gc.escuadra()`, `gc.ataque()`, `gc.visita()`, `gc.dia()` | Con la partida de prueba abierta |
 | `gc.salir()` | Vuelve a tu partida |

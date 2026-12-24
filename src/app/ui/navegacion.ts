@@ -1,4 +1,4 @@
-import { inject, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { Juego } from '../aplicacion/juego';
 import type { Batalla } from '../dominio/combate';
 import type { Planeta } from '../dominio/galaxia';
@@ -13,6 +13,9 @@ export class Navegacion {
   private readonly juego = inject(Juego);
   readonly pagina = signal<Pagina>('inicio'); readonly vista = signal<Vista>('planeta'); readonly escena = signal<Escena | null>(null); readonly codigo = signal('');
   readonly sitio = signal<number | null>(null); readonly planeta = signal<Planeta | null>(null); readonly tarjeta = signal(false); readonly batalla = signal<Batalla | null>(null); /** Plaza del vecino con el que se habla. */ readonly charla = signal<number | null>(null); /** La mano del tutorial. */ readonly guia = signal(true); readonly fotosCaza = signal<Record<string, string>>({}); readonly mensajes = signal<{ id: number; txt: string }[]>([]);
+  /** Cámara de cine en el combate que se está viendo. */ readonly cine = signal(false);
+  /** Combate en marcha en el planeta que se tiene delante, o `null`. */
+  readonly combate = computed<Batalla | null>(() => { const p = this.juego.p(); return p && this.pagina() === 'juego' && this.vista() === 'planeta' && !this.batalla() ? (p.combateEn(p.mundo) ?? null) : null; });
   private antes: Pagina = 'inicio'; private seq = 0;
   va(p: Pagina): void { const fuera = ['ajustes', 'cuenta', 'ayuda']; if (fuera.includes(p) && !fuera.includes(this.pagina())) this.antes = this.pagina(); this.pagina.set(p); this.juego.sonido.suena('toque'); }
   vuelve(): void { this.pagina.set(this.antes); }
@@ -22,6 +25,10 @@ export class Navegacion {
   abrePlaneta(p: Planeta | null): void { if (!p) return this.cierra(); this.sitio.set(null); this.planeta.set(p); this.escena()?.elige(p); this.escena()?.ve(p); this.juego.sonido.suena('toque'); }
   /** Aterriza en uno de mis planetas para verlo y construir. */
   pisa(p: Planeta): void { if (this.juego.p().pisa(p)) this.ve('planeta'); this.juego.refresca(); }
+  /** Se acerca al planeta de otro. Con `ficha`, abre además el panel con sus defensas y los viajes. */
+  observa(p: Planeta, ficha = true): void { this.juego.p().mira(p); this.ve('planeta'); if (ficha && !this.juego.p().combateEn(p)) this.planeta.set(p); this.juego.refresca(); }
+  /** Va a ver un combate en marcha. */
+  acude(b: Batalla): void { this.observa(this.juego.p().planetas[b.planeta], false); }
   habla(plaza: number): void { this.cierra(); this.charla.set(plaza); this.juego.sonido.suena('toque'); }
   /** Las naves de combate pesan: se descargan la primera vez que hay que enseñarlas. */
   cargaCazas(): void { const e = this.escena(); if (e && !this.fotosCaza()['centella']) retratosCaza(e).then((f) => this.fotosCaza.set(f), () => undefined); }

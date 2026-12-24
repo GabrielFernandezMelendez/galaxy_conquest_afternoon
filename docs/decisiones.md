@@ -37,9 +37,14 @@
 
 ## Combate
 - `dominio/combate.ts` decide la batalla con una función pura: las mismas escuadras y el mismo identificador dan siempre el mismo resultado. Quien ataca guarda la ficha de la batalla en su documento; los demás la repiten y ven lo mismo.
-- `render/batalla.js` la representa: el mismo segundo da la misma imagen. Las caídas salen en el orden que marcó el dominio.
-- La resuelve el dispositivo de quien ataca al llegar la nave, con la defensa que el otro tenga publicada. Si está desconectado, se resuelve cuando vuelva a entrar.
-- El planeta natal no se pierde: como mucho, un 15 % del almacén. Las naves tocadas van 40 minutos al taller. Un planeta queda protegido un día tras cada batalla.
+- El combate es en directo (24/12/2026). Empieza al llegar la escuadra y dura de 40 segundos a 4 minutos reales, según las fuerzas y lo igualadas que estén; la media ronda los dos minutos. Colonia, botín y bajas se reparten al terminar.
+- Un bando se retira al perder el 70 % de sus fuerzas y sus naves tocadas van al taller. Con un 25 % de probabilidad no llega a tiempo: cae entero y pierde esas naves. Vale para quien ataca y para quien defiende.
+- La publica quien ataca. Si no está conectado, la publica quien defiende a los 5 segundos; y si tampoco está, cualquiera la calcula con lo que los dos tienen publicado. Todos llegan al mismo resultado. Si hay dos versiones, vale la de quien ataca.
+- `render/asedio.js` la dibuja alrededor del planeta: cada nave es una función del tiempo, así que quien llega a mitad ve lo que toca. La cámara de cine usa la misma escena con un montaje decidido al empezar.
+- `render/batalla.js` es la repetición corta de una batalla terminada. Comparte los efectos con el directo en `render/efectos.js`.
+- `render/escaramuza.js` pone la señal en la galaxia. Es decorado: no son las naves de verdad.
+- Cualquiera puede ver de cerca cualquier planeta. Cada jugador publica lo que tiene construido en dos letras por parcela (`dominio/ciudad.ts`); la ciudad de un robot sale de la semilla y del día, con las mismas torres que cuentan en la batalla.
+- El planeta natal no se pierde: como mucho, un 15 % del almacén. El taller tarda 40 minutos. Un planeta queda protegido un día tras cada batalla.
 - Los robots solo atacan a quien tiene hangar, desde el segundo día, y nunca se quedan con una colonia.
 - Las piezas de combate (640 KB) y la batalla se descargan solo al construir una defensa o al ver una pelea.
 - Una batalla ya empezada no se puede parar: está decidida al llegar. Antes sí: quien ataca puede dar media vuelta, y un acuerdo hace que un robot desista.
@@ -64,5 +69,4 @@
 - Ritmo «rápido» (30 veces más deprisa) pensado para probar: la temporada dura día y medio.
 
 ## Pendiente
-- Publicación automática: falta el secreto de GitHub.
 - Ajustar costes y tiempos con lo que cuenten los testers.

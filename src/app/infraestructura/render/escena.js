@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { CAZAS, NAVES } from '../../dominio/catalogo';
+import { creaEscaramuzas } from './escaramuza.js';
 import { creaMundos } from './mundos.js';
 import { creaFugaz, vistaPlaneta } from './planeta.js';
 
@@ -30,6 +31,8 @@ export function creaEscena(cv, S, calidad = 'normales') {
     const c = document.createElement('canvas'); c.width = 2048; c.height = 1024; const x = c.getContext('2d'); x.fillStyle = '#050d24'; x.fillRect(0, 0, 2048, 1024); let q = 9; const r = () => (q = q * 16807 % 2147483647) / 2147483647;
     const nubes = [['#17418f', 60, .17], ['#5b3fa8', 44, .13], ['#1b7fb4', 38, .11], ['#c2587e', 16, .1]];
     for (const [col, n, a] of nubes) { const cx = r() * 2048; for (let i = 0; i < n; i++) { const px = cx + (r() - .5) * 1700, py = 512 + (r() - .5) * 1100, R = 60 + r() * 190; for (const d of [-2048, 0, 2048]) { const g = x.createRadialGradient(px + d, py, 0, px + d, py, R); g.addColorStop(0, col + Math.round(a * 255).toString(16).padStart(2, 0)); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(px + d - R, py - R, R * 2, R * 2); } } }
+    // Los polos se funden en un color liso: si no, al mirar hacia arriba la nebulosa se estira en rayos
+    for (const [a, b] of [[0, 230], [1024, 794]]) { const g = x.createLinearGradient(0, a, 0, b); g.addColorStop(0, '#0d1d45'); g.addColorStop(.35, '#0d1d45'); g.addColorStop(1, '#0d1d4500'); x.fillStyle = g; x.fillRect(0, Math.min(a, b), 2048, 230); }
     const t = new T.CanvasTexture(c); t.mapping = T.EquirectangularReflectionMapping; t.colorSpace = T.SRGBColorSpace; return t;
   }
   const cielo = fondo();
@@ -66,13 +69,15 @@ export function creaEscena(cv, S, calidad = 'normales') {
     S.planetas.forEach((p, i) => { const s = p.de < 0 ? 0 : p.t; aros.setMatrixAt(i, m4.compose(px(p), qi, V(s, s, s))); aros.setColorAt(i, C(p.de < 0 ? '#fff' : S.jug[p.de].col)); }); MU.puebla((p) => p.de < 0 ? null : { col: S.jug[p.de].col, peso: p.natal ? 1 : .6 }); aros.instanceMatrix.needsUpdate = true; aros.instanceColor.needsUpdate = true;
   }
   const marca = new T.Mesh(new T.TorusGeometry(1, .06, 6, 48).rotateX(1.5708), new T.MeshBasicMaterial({ color: '#fff' })); marca.visible = false; ga.add(marca);
+  // Combates en marcha: se preparan la primera vez que hay uno
+  let ES = null; const escaramuzas = () => { const l = S.combates; if (!ES && !l.length) return; ES ??= creaEscaramuzas(T, { escena: ga, px, sol: uG.sol.value }); const col = (plaza, otro) => { const c = S.jug.find((j) => j.plaza === plaza)?.col ?? '#ffffff'; return c === otro ? '#8f7ae0' : c; }; ES.pon(l.map((b) => { const d = col(b.contra); return { id: b.id, p: S.planetas[b.planeta], col: [col(b.de, d), d] }; })); };
   const vivos = new Map(), arco = (a, b, k) => { const p = a.clone().lerp(b, k); p.y += Math.sin(k * Math.PI) * a.distanceTo(b) * .16; return p; };
   // La partida avanza a pasos de medio segundo. Las naves usan un reloj propio que corre entre paso y paso y corrige poco a poco
   let tn = S.t; const relojNaves = (dt) => { tn += dt * (S.universo.ritmo || 1) / 60; const d = S.t - tn; if (Math.abs(d) > Math.max(2, S.universo.ritmo * .1)) tn = S.t; else tn += d * (1 - Math.exp(-dt * .3)); };
   const estela = (col, o) => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { c: { value: C(col) }, k: { value: 0 }, t: uG.t, l: { value: 1 }, o: { value: o } }, vertexShader: 'varying float u;void main(){u=uv.x;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform vec3 c;uniform float k,t,l,o;varying float u;void main(){float tras=u<k?exp(-(k-u)*l*1.1):0.,pto=u>k?smoothstep(.32,.2,abs(fract(u*l*3.-t*.5)-.5))*.42:.1;gl_FragColor=vec4(mix(c,vec3(1.),tras*.55)*(tras*1.5+pto)*o,1.);}' }), tFoco = new T.SpriteMaterial({ map: punto, color: '#9fe9ff', transparent: true, depthWrite: false, blending: T.AdditiveBlending });
   function vuelos(dt) {
     relojNaves(dt); const hay = new Set();
-    for (const v of S.vuelos) { hay.add(v.id); let o = vivos.get(v.id); const a = px(v.o), b = px(v.a);
+    for (const v of S.vuelos) { if (v.lucha) continue; hay.add(v.id); let o = vivos.get(v.id); const a = px(v.o), b = px(v.a);
       if (!o) { const col = S.jug[v.de].col, n = nave(v.nave.id, col); n.traverse((m) => { m.castShadow = m.receiveShadow = false; }); n.scale.setScalar(v.de ? .11 : .155); const fu = new T.Sprite(tFoco); fu.position.z = -1.5; fu.scale.setScalar(1.05); n.add(fu); const cu = new T.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => arco(a, b, i / 12))), m = estela(col, v.de ? .5 : 1); m.uniforms.l.value = a.distanceTo(b); const l = new T.Mesh(new T.TubeGeometry(cu, 48, v.de ? .013 : .02, 5), m); l.renderOrder = 3; ga.add(n, l); vivos.set(v.id, o = { n, l }); }
       const k = Math.min(1, Math.max(0, (tn - v.sale) / (v.llega - v.sale))); o.l.material.uniforms.k.value = k; o.n.position.copy(arco(a, b, k)); o.n.position.y += Math.sin(reloj * 1.7 + v.id) * .025; o.n.lookAt(arco(a, b, k + .02).add(V(0, Math.sin(reloj * 1.7 + v.id) * .025, 0))); }
     for (const [id, o] of vivos) if (!hay.has(id)) { ga.remove(o.n, o.l); o.l.geometry.dispose(); o.l.material.dispose(); vivos.delete(id); }
@@ -85,7 +90,7 @@ export function creaEscena(cv, S, calidad = 'normales') {
   cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); dedos.set(e.pointerId, e); if (dedos.size === 1) mov = 0; pin = 0; }, oye);
   cv.addEventListener('pointermove', (e) => { const a = dedos.get(e.pointerId); if (!a) return; const dx = e.clientX - a.clientX, dy = e.clientY - a.clientY; dedos.set(e.pointerId, e); mov += Math.abs(dx) + Math.abs(dy);
     if (dedos.size === 2) { const [p, q] = [...dedos.values()], d = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY); if (pin) zoom(pin / d); pin = d; return; }
-    if (lucha) return; if (vista.m === 'planeta') { vista.sigue = null; const k = .0004 + .0046 * Math.min(1, Math.max(0, (vista.d - 1.1) / 2.7)); vista.yaw -= dx * k; vista.pit = Math.max(-1.15, Math.min(1.25, vista.pit + dy * k)); } else { const k = vista.D * .0011 * 900 / H; vista.x -= dx * k; vista.y -= dy * k * 1.2; vista.fx = null; lim(); } }, oye);
+    if (lucha) return; if (cerco?.cine) { if (mov > 16) cerco.suelta?.(); return; } if (vista.m === 'planeta') { vista.sigue = null; const k = .0004 + .0046 * Math.min(1, Math.max(0, (vista.d - 1.1) / 2.7)); vista.yaw -= dx * k; vista.pit = Math.max(-1.15, Math.min(1.25, vista.pit + dy * k)); } else { const k = vista.D * .0011 * 900 / H; vista.x -= dx * k; vista.y -= dy * k * 1.2; vista.fx = null; lim(); } }, oye);
   const suelta = (e) => { if (e.type === 'pointerup' && mov < 7 && dedos.size === 1 && vista.m === 'galaxia') toca(e); dedos.delete(e.pointerId); pin = 0; }; cv.addEventListener('pointerup', suelta, oye); cv.addEventListener('pointercancel', suelta, oye);
   const lim = () => { vista.x = Math.max(-S.radio - 1, Math.min(S.radio + 1, vista.x)); vista.y = Math.max(-S.radio - 1, Math.min(S.radio + 1, vista.y)); }, zoom = (k) => { if (vista.m === 'planeta') vista.d = Math.max(1.13, Math.min(7.5, 1 + (vista.d - 1) * k)); else vista.D = Math.max(4.5, Math.min(40 * Math.max(.5, FR), vista.D * k)); };
   cv.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * .001)); }, { passive: false, ...oye });
@@ -93,7 +98,7 @@ export function creaEscena(cv, S, calidad = 'normales') {
   function toca(e) { let m = null, md = 26; for (const p of S.planetas) { const [x, y, z] = proy(px(p)), d = Math.hypot(x - e.clientX, y - e.clientY); if (z < 1 && d < md) { md = d; m = p; } } api.alTocar && api.alTocar(m); }
   // Baja la carga en caliente si el dispositivo no llega
   const aligera = () => { if (op.px === 1 && !ren.shadowMap.enabled) return false; op.px = 1; ren.setPixelRatio(1); ren.shadowMap.enabled = false; vp.nubes.apaga(); mide(); for (const e of [vp.escena, ga]) e.traverse((o) => { if (o.material) for (const m of [o.material].flat()) m.needsUpdate = true; if (o.isInstancedMesh && o !== aros) o.count = Math.ceil(o.count * .5); }); return true; };
-  const cierra = () => { acaba(); corta.abort(); for (const e of [vp.escena, ga]) e.traverse((o) => { o.geometry?.dispose?.(); if (o.material) for (const m of [o.material].flat()) { m.map?.dispose?.(); m.dispose?.(); } }); cielo.dispose(); };
+  const cierra = () => { acaba(); levanta(); corta.abort(); for (const e of [vp.escena, ga]) e.traverse((o) => { o.geometry?.dispose?.(); if (o.material) for (const m of [o.material].flat()) { m.map?.dispose?.(); m.dispose?.(); } }); cielo.dispose(); };
   // ---- Batalla en órbita sobre un planeta. Se dibuja con el mismo reloj para quien ataca y para quien defiende
   let lucha = null, turno = 0; const recta = V(0, 1, 0);
   function acaba() { if (!lucha) return; const L = lucha; lucha = null; vp.escena.remove(L.b.grupo); L.b.cierra(); vista.cine = null; Object.assign(vista, L.antes); cam.fov = 38; cam.near = .02; cam.up.copy(recta); cam.updateProjectionMatrix(); vp.orbitas(true); vp.hora(null); vp.teatro(null); }
@@ -105,11 +110,22 @@ export function creaEscena(cv, S, calidad = 'normales') {
     vista.cine = () => { const c = b.camara(L.t); cam.fov = W < H ? Math.min(74, c.fov * 1.45) : c.fov; cam.near = .004; cam.position.copy(c.p.applyMatrix4(b.grupo.matrixWorld)); mira.copy(c.m).applyMatrix4(b.grupo.matrixWorld); cam.up.copy(n); cam.lookAt(mira); cam.updateProjectionMatrix(); };
     b.dibuja(0); return { dura: b.dura, get t() { return L.t; }, pon(t) { L.t = t; L.corre = true; }, para(v) { L.corre = !v; }, aguante: () => b.aguante(L.t), quedan: () => b.quedan(L.t), acaba() { if (lucha === L) acaba(); } };
   }
-  let ultimo = -1, reloj = 0;
-  Object.assign(api, { vista, zoom, aligera, cierra, construye: vp.construye, proy, px, SIT: vp.SIT, cam, nave, pelea, refresca() { ultimo = -1; }, alcance(a) { if (a !== alcance) { alcance = a; ultimo = -1; } }, elige(p) { marca.visible = !!p; if (p) { marca.position.copy(px(p)); marca.scale.setScalar(p.t * 2.6); } }, ve(p) { vista.fx = p; },
+  // ---- Combate en vivo sobre el planeta que se mira. El reloj lo manda la partida; entre latido y latido corre solo y se corrige poco a poco
+  let cerco = null, turnoCerco = 0;
+  function encuadraCine() { const c = cerco.a.camara(cerco.t), k = cerco.a.grupo.scale.x; cam.fov = W < H ? Math.min(78, c.fov * 1.4) : c.fov; cam.near = .004; cam.position.copy(c.p).multiplyScalar(k); cam.up.copy(c.arriba); cam.lookAt(c.m.multiplyScalar(k)); cam.updateProjectionMatrix(); }
+  function pasaCine(v) { if (!cerco || cerco.cine === v) return; cerco.cine = v; vista.cine = v ? encuadraCine : null; if (v) vista.sigue = null; else { cam.fov = 38; cam.near = .02; cam.updateProjectionMatrix(); } }
+  function levanta() { turnoCerco++; if (!cerco) return; pasaCine(false); vp.escena.remove(cerco.a.grupo); cerco.a.cierra(); cerco = null; vp.orbitas(true); }
+  async function asedia(o) {
+    levanta(); const mia = turnoCerco, pedido = performance.now(), [{ creaAsedio }] = await Promise.all([import('./asedio.js'), vp.armas()]); if (mia !== turnoCerco || corta.signal.aborted) return null;
+    const a = creaAsedio(T, { nave, sol: vp.sol.value, guion: o.guion, mio: o.mio, colores: o.colores, semilla: o.semilla, segundos: o.segundos, sitios: o.parcelas.map((s, i) => ({ n: vp.SIT[i], e: s.nv ? s.e : null, nv: s.nv })), fino: calidad === 'ligeros' ? .5 : 1 }); vp.escena.add(a.grupo); vp.orbitas(false); if (W > H && vista.d < 4.5) vista.d = 4.6;
+    const L = cerco = { a, t: o.t + (performance.now() - pedido) / 1000, cine: false, suelta: null }; return { dura: a.dura, get t() { return L.t; }, /** Segundo en el que debería ir según la partida */ pon(t) { const d = t - L.t; L.t = Math.abs(d) > 1.6 ? t : L.t + d * .12; }, cine: (v) => { if (cerco === L) pasaCine(v); }, alSoltar(f) { L.suelta = f; }, aguante: () => a.aguante(L.t), quedan: () => a.quedan(L.t), acaba() { if (cerco === L) levanta(); } };
+  }
+  const ojo = V(); let ultimo = -1, reloj = 0;
+  Object.assign(api, { vista, zoom, aligera, cierra, construye: vp.construye, proy, px, SIT: vp.SIT, cam, nave, pelea, asedia, refresca() { ultimo = -1; }, alcance(a) { if (a !== alcance) { alcance = a; ultimo = -1; } }, elige(p) { marca.visible = !!p; if (p) { marca.position.copy(px(p)); marca.scale.setScalar(p.t * 2.6); } }, ve(p) { vista.fx = p; },
     frame(dt) { if (!quieto) reloj += dt; const f = 1 - Math.exp(-dt * 6); vista.ax += (vista.ox - vista.ax) * f; vista.ay += (vista.oy - vista.ay) * f; if (Math.abs(vista.ax) + Math.abs(vista.ay) > .5) cam.setViewOffset(W, H, vista.ax, vista.ay, W, H); else cam.clearViewOffset(); const vert = W < H ? 1.5 : 1; if (lucha) { if (lucha.corre) lucha.t = Math.min(lucha.b.dura, lucha.t + dt); lucha.b.dibuja(lucha.t); }
+      if (cerco && vista.m === 'planeta') { cerco.t += dt; const k = cerco.a.grupo.scale.x; cerco.a.dibuja(cerco.t, cerco.cine ? cerco.a.camara(cerco.t).p : ojo.copy(cam.position).divideScalar(k)); }
       if (vista.m === 'planeta') { vista.dd += (vista.d - vista.dd) * f * .7; if (vista.sigue) { const p = vista.sigue.g.position, dy = ((Math.atan2(p.x, p.z) - vista.yaw + 9.4248) % 6.2832) - 3.1416; vista.yaw += dy * f; vista.pit += (Math.asin(p.y / p.length()) - vista.pit) * f; } vp.frame(cam, { ...vista, d: vista.dd }, dt, reloj, vert); }
-      else { if (vista.fx) { vista.x += (vista.fx.x - vista.x) * f; vista.y += (vista.fx.y - vista.y) * f; } if (ultimo !== S.cambio) { territorio(); ultimo = S.cambio; } vuelos(dt); const D = vista.D * (W < H ? 1.25 : 1); uG.t.value = reloj; astrosG.userData.tic(reloj); { const q = Math.min(1, Math.max(0, (D - 4.5) / 16)), e = .62 + .42 * q * (2 - q); cam.position.set(vista.x, D * Math.sin(e), vista.y + D * Math.cos(e)); } cam.lookAt(vista.x, 0, vista.y); cam.updateMatrixWorld(); fugazG(cam, dt, 0); if (marca.visible) marca.rotation.y = reloj; cam.updateMatrixWorld(); ren.render(ga, cam); } } });
+      else { if (vista.fx) { vista.x += (vista.fx.x - vista.x) * f; vista.y += (vista.fx.y - vista.y) * f; } if (ultimo !== S.cambio) { territorio(); escaramuzas(); ultimo = S.cambio; } vuelos(dt); ES?.tic(reloj, vista.D, cam.position); const D = vista.D * (W < H ? 1.25 : 1); uG.t.value = reloj; astrosG.userData.tic(reloj); { const q = Math.min(1, Math.max(0, (D - 4.5) / 16)), e = .62 + .42 * q * (2 - q); cam.position.set(vista.x, D * Math.sin(e), vista.y + D * Math.cos(e)); } cam.lookAt(vista.x, 0, vista.y); cam.updateMatrixWorld(); fugazG(cam, dt, 0); if (marca.visible) marca.rotation.y = reloj; cam.updateMatrixWorld(); ren.render(ga, cam); } } });
   return api;
 }
 

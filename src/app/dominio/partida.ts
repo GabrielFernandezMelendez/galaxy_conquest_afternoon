@@ -1,8 +1,9 @@
 import {
-  BOTIN, BOTS, CAZAS, COLORES, COSTE_INFLUENCIA, Coste, DEFENSAS, DIAS_TEMPORADA, EDIFICIOS, Edificio, EMPUJE_INFLUENCIA, ESPERA_VISITA, IdCaza, IdNave, MAX_ACTOS, MAX_ASTILLERO, MAX_INCURSIONES, MAX_OBRAS, MINUTOS_NOCTURNO, MINUTOS_OBRA, MINUTOS_TALLER,
+  BOTIN, BOTS, CAZAS, COLORES, COSTE_INFLUENCIA, Coste, DEFENSAS, DIAS_TEMPORADA, EDIFICIOS, Edificio, EMPUJE_INFLUENCIA, ESPERA_VISITA, GRACIA, IdCaza, IdNave, MAX_ACTOS, MAX_ASTILLERO, MAX_INCURSIONES, MAX_OBRAS, MINUTOS_NOCTURNO, MINUTOS_OBRA, MINUTOS_TALLER,
   NAVES, Nave, NIVEL_MAX, OFICIOS, Oficio, PACTO, PACTOS_ALIANZA, PARCELAS_COLONIA, PLAZAS_HANGAR, PRODUCE, PROTECCION, Recurso, RECURSOS, RINDE_COLONIA, SABERES, Saber, SUBE_INFLUENCIA, SUBIDA, TAMANOS, TIPOS,
 } from './catalogo';
-import { Batalla, CAZA, creaEscuadra, cuantas, Escuadra, junta, pelea, plazas, semilla, Torres } from './combate';
+import { Batalla, CAZA, creaEscuadra, cuantas, Desenlace, Escuadra, junta, pelea, plazas, segundos, semilla, Torres } from './combate';
+import { apunta, ciudadRobot, leeCiudad } from './ciudad';
 import { Acto, Charla, ClaseActo, lee, Pacto, poda } from './diplomacia';
 import { Asentamiento, creaAzar, distancia, generaGalaxia, Planeta, Universo } from './galaxia';
 
@@ -18,12 +19,14 @@ export const claveApodo = (apodo: string): string => apodo.normalize('NFD').repl
 
 export interface Jugador { id: number; plaza: number; uid: string | null; n: string; col: string; natal: Planeta; rel: Relacion; bot: boolean; vacio: boolean; tier: number }
 export interface Reclamo { planeta: number; esp: Oficio; desde: number; conq: boolean }
-export interface VueloGuardado { nave: IdNave; o: number; a: number; mision: Mision; sale: number; llega: number; vuelta: boolean; esp?: Oficio; escuadra?: Escuadra; saludo?: string; pago?: number }
-export interface Vuelo { id: number; de: number; nave: Nave; o: Planeta; a: Planeta; mision: Mision; sale: number; llega: number; vuelta: boolean; esp?: Oficio; oferta?: Relacion; escuadra?: Escuadra; saludo?: string; pago?: number }
-/** `defensa` son las torres de cada planeta, `cazas` las naves que están en casa y `almacen` una cifra redonda de lo que se puede saquear. */
-export interface JugadorRed { uid: string; nick: string; plaza: number; reclamos: Reclamo[]; vuelos: VueloGuardado[]; defensa?: Record<string, Torres>; cazas?: Escuadra; almacen?: number; ritmo?: number[]; batallas?: Batalla[] }
+export interface VueloGuardado { nave: IdNave; o: number; a: number; mision: Mision; sale: number; llega: number; vuelta: boolean; esp?: Oficio; escuadra?: Escuadra; saludo?: string; pago?: number; lucha?: string; ida?: number }
+/** Con `lucha`, la escuadra está peleando sobre `a` hasta `llega`; `ida` guarda lo que tardó el viaje. `quieto` espera a la red antes de resolverse. */
+export interface Vuelo { id: number; de: number; nave: Nave; o: Planeta; a: Planeta; mision: Mision; sale: number; llega: number; vuelta: boolean; esp?: Oficio; oferta?: Relacion; escuadra?: Escuadra; saludo?: string; pago?: number; lucha?: string; ida?: number; quieto?: boolean }
+/** `defensa` son las torres de cada planeta, `cazas` las naves que están en casa `almacen` una cifra redonda de lo que se puede saquear y `mundos` lo construido en cada planeta, para que se pueda ir a ver. */
+export interface JugadorRed { uid: string; nick: string; plaza: number; reclamos: Reclamo[]; vuelos: VueloGuardado[]; defensa?: Record<string, Torres>; cazas?: Escuadra; almacen?: number; ritmo?: number[]; batallas?: Batalla[]; mundos?: Record<string, string> }
 /** Lo que se han dicho dos personas: cada una escribe solo su mitad. */
 export interface Dialogo { a: string; b: string; da?: Acto[]; db?: Acto[] }
+interface Acta { r: Desenlace; dura: number }
 export interface Taller { id: IdCaza; n: number; fin: number }
 interface Respuesta { plaza: number; r: string; t: number }
 /** Acuerdo entre dos personas: `nivel` es lo firmado y `propuesta` lo que `de` ha ofrecido (0 si nada). */
@@ -37,7 +40,7 @@ export interface Oferta { plaza: number; tipo: Relacion; t: number }
 export interface Guardado {
   v: 1; t: number; res: Record<Recurso, number>; tec: string[]; estudio: { id: string; ini: number; fin: number } | null; naves: Record<IdNave, number>; sitios: Sitio[];
   reclamos: Reclamo[]; vuelos: VueloGuardado[]; rel: Record<number, Relacion>; inf: Record<number, number>; ofertas: Oferta[]; pendientes: Oferta[]; pasos: Paso[]; cronica: Noticia[]; proxOferta: number; convencidas?: number;
-  mundos?: Record<number, Sitio[]>; cazas?: Escuadra; astillero?: { id: IdCaza; fin: number }[]; taller?: Taller[]; batallas?: Batalla[]; vistas?: string[]; dicho?: Record<string, Acto[]>; oido?: Record<number, Acto[]>; hechos?: string[]; leido?: Record<string, number>; respuestas?: Respuesta[]; nActo?: number; proxAsalto?: number; amenazas?: (VueloGuardado & { plaza: number })[]; red?: { h: JugadorRed[]; d: Dialogo[] };
+  mundos?: Record<number, Sitio[]>; cazas?: Escuadra; astillero?: { id: IdCaza; fin: number }[]; taller?: Taller[]; batallas?: Batalla[]; asedios?: Batalla[]; vistas?: string[]; dicho?: Record<string, Acto[]>; oido?: Record<number, Acto[]>; hechos?: string[]; leido?: Record<string, number>; respuestas?: Respuesta[]; nActo?: number; proxAsalto?: number; amenazas?: (VueloGuardado & { plaza: number })[]; red?: { h: JugadorRed[]; d: Dialogo[] };
 }
 
 /** Una temporada vista por un jugador. TypeScript puro: ni pantalla, ni red, ni reloj del sistema. El tiempo va en minutos de juego. */
@@ -51,11 +54,15 @@ export class Partida {
   /** Colonias ganadas por influencia en esta temporada. */
   convencidas = 0;
   pasos = new Set<Paso>(); reclamos: Reclamo[] = []; pulso: Planeta | null = null;
-  /** Planeta que se está pisando y en el que se construye. */
+  /** Planeta que se está viendo de cerca. Solo se construye si es mío. */
   mundo!: Planeta; private mundos: Record<number, Sitio[]> = {};
   cazas: Escuadra = {}; astillero: { id: IdCaza; fin: number }[] = []; taller: Taller[] = [];
   /** Mis batallas (las que lanzo y las que me lanzan los robots) y las que otras personas han librado contra mí. */
   batallas: Batalla[] = []; porVer: Batalla[] = [];
+  /** Batallas que se libran ahora mismo en cualquier planeta del universo. */
+  combates: Batalla[] = []; /** Batallas de mentira para las herramientas de prueba. */ ensayos: Batalla[] = [];
+  /** Batallas en las que otra persona me ataca y que aún no han terminado. */
+  private asedios: Batalla[] = []; private readonly actas = new WeakMap<Batalla, Acta>(); private readonly fantasmas = new Map<string, Batalla>(); private claveCombates = ''; private fresco = false; private ficha: JugadorRed | null = null; private readonly abierta: number;
   /** Vecinos con los que he hablado y a los que la red todavía no ha mandado lo último. */
   readonly sucios = new Set<number>();
   private vistas: string[] = []; private dicho: Record<string, Acto[]> = {}; private oido: Record<number, Acto[]> = {}; private hechos = new Set<string>(); private leido: Record<string, number> = {}; private respuestas: Respuesta[] = []; private nActo = 1; private proxAsalto = Infinity; private dialogos: Dialogo[] = [];
@@ -66,7 +73,7 @@ export class Partida {
     const g = generaGalaxia(universo.semilla, universo.tamano);
     this.planetas = g.planetas; this.natales = g.natales; this.agenda = g.agenda; this.radio = g.radio;
     if (guardado) this.carga(guardado); else this.siembraVecinos();
-    this.reparte(); this.mundo = this.natal; if (guardado) this.recuperaAmenazas(guardado);
+    this.abierta = this.t; this.reparte(); this.mundo = this.natal; if (guardado) this.recuperaAmenazas(guardado);
   }
 
   /** Hora del día en el planeta (0 a 24). `amanece` es la hora a la que empezó el universo. */
@@ -85,10 +92,19 @@ export class Partida {
   clasificacion(): { j: Jugador; v: number }[] { const c = new Map<number, number>(); for (const p of this.planetas) if (p.de >= 0) c.set(p.de, (c.get(p.de) ?? 0) + 1); return this.jug.filter((j) => !j.vacio).map((j) => ({ j, v: ((c.get(j.id) ?? 0) / this.planetas.length) * 100 })).sort((a, b) => b.v - a.v || a.j.id - b.j.id); }
   lejos(p: Planeta, de = 0): number { return Math.min(...this.planetas.filter((m) => m.de === de).map((m) => distancia(m, p))); }
   /** Parcelas de un planeta mío: 12 en el natal y 6 en cada colonia. */
-  sitiosDe(p: Planeta): Sitio[] { return p === this.natal ? this.sitios : (this.mundos[p.id] ??= Array.from({ length: PARCELAS_COLONIA }, () => ({ e: null, nv: 0 }))); }
+  sitiosDe(p: Planeta): Sitio[] { return p === this.natal ? this.sitios : p.de !== 0 ? this.ajenos(p) : (this.mundos[p.id] ??= Array.from({ length: PARCELAS_COLONIA }, () => ({ e: null, nv: 0 }))); }
   /** Parcelas del planeta que se está pisando. */
   get parcelas(): Sitio[] { return this.mundo ? this.sitiosDe(this.mundo) : this.sitios; }
-  pisa(p: Planeta): boolean { if (p.de !== 0) return false; this.mundo = p; this.cambio++; return true; }
+  /** Se acerca a cualquier planeta, sea de quien sea. */
+  mira(p: Planeta): void { this.mundo = p; this.cambio++; }
+  /** Aterriza en un planeta mío. */
+  pisa(p: Planeta): boolean { if (p.de !== 0) return false; this.mira(p); return true; }
+  private vistaAjena: { k: string; l: Sitio[] } = { k: '', l: [] };
+  /** Lo construido en el planeta de otro. Las personas lo publican; el de los robots sale de la semilla y del día. */
+  private ajenos(p: Planeta): Sitio[] {
+    const j = p.de > 0 ? this.jug[p.de] : null, h = j && this.humano(j.plaza), txt = h?.mundos?.[p.id] ?? '', k = [p.id, p.de, this.dia, !!h, txt, JSON.stringify(h?.defensa?.[p.id] ?? '')].join(); if (this.vistaAjena.k === k) return this.vistaAjena.l;
+    const n = p.natal ? this.sitios.length : PARCELAS_COLONIA, l = !j ? [] : h?.mundos ? leeCiudad(txt, n) : ciudadRobot(n, this.defensaDe(p), this.dia, creaAzar(semilla(`${this.universo.semilla}.c${p.id}`)), !h); this.vistaAjena = { k, l }; return l;
+  }
   private colonias(): Sitio[] { return Object.values(this.mundos).flat(); }
   private todas(): Sitio[] { return [...this.sitios, ...this.colonias()]; }
   /** Niveles de un edificio. En las colonias rinden la mitad. */
@@ -103,7 +119,7 @@ export class Partida {
   costeEdificio(e: Edificio, nv: number): Coste { const c = EDIFICIOS[e]; return [Math.round(c[0] * SUBIDA.edificio ** nv), Math.round(c[1] * SUBIDA.edificio ** nv)]; }
   obras(): number { return this.todas().filter((s) => s.obra).length; }
   /** Motivo por el que no se puede construir o mejorar en una parcela, o cadena vacía. */
-  pegaObra(i: number, e: Edificio): string { const s = this.parcelas[i]; return s.obra || s.nv >= NIVEL_MAX || (s.e && s.e !== e) ? 'pega.obra' : this.obras() >= MAX_OBRAS ? 'pega.obras' : this.puedePagar(this.costeEdificio(e, s.nv)) ? '' : 'pega.recursos'; }
+  pegaObra(i: number, e: Edificio): string { const s = this.parcelas[i]; return this.mundo.de !== 0 || !s || s.obra || s.nv >= NIVEL_MAX || (s.e && s.e !== e) ? 'pega.obra' : this.obras() >= MAX_OBRAS ? 'pega.obras' : this.puedePagar(this.costeEdificio(e, s.nv)) ? '' : 'pega.recursos'; }
   puedePagar(c: Coste): boolean { return this.res.cosecha >= c[0] && this.res.cristal >= c[1]; }
   /** Lo que producen mis planetas, antes de repartir nada con nadie. */
   ritmoPropio(): Record<Recurso, number> {
@@ -128,7 +144,7 @@ export class Partida {
     if (this.lejos(p) > n.alcance) return 'pega.lejos';
     if (this.libres(n.id) < 1) return 'pega.nave';
     if (m === 'colonia') return p.de >= 0 || p.va || p.reservado ? 'pega.ocupado' : this.puedePagar(this.costeColonia(lento)) ? '' : 'pega.recursos';
-    if (m === 'asalto') { const x = this.pegaAsalto(p); return x || (cuantas(esc) < 1 ? 'pega.escuadra' : plazas(esc) > n.plazas ? 'pega.plazas' : CAZAS.some((c) => (esc[c.id] ?? 0) > this.encasa(c.id)) ? 'pega.cazas' : ''); }
+    if (m === 'asalto') { const x = this.pegaAsalto(p) || (this.defendiendo() ? 'pega.enpelea' : ''); return x || (cuantas(esc) < 1 ? 'pega.escuadra' : plazas(esc) > n.plazas ? 'pega.plazas' : CAZAS.some((c) => (esc[c.id] ?? 0) > this.encasa(c.id)) ? 'pega.cazas' : ''); }
     return m === 'influencia' && this.res.influencia < this.costeInfluencia() ? 'pega.influencia' : '';
   }
   /** Acuerdo de comercio, si se puede proponer ya; si no, 0. Los pactos y la alianza van por la charla. */
@@ -165,7 +181,7 @@ export class Partida {
     const fin = Math.min(hasta, DIAS_TEMPORADA * 1440), vivo = fin - this.t < 120;
     while (this.t < fin) {
       let sig = fin; const ve = (x: number) => { if (x > this.t && x < sig) sig = x; };
-      if (this.estudio) ve(this.estudio.fin); for (const s of this.todas()) if (s.obra) ve(s.obra.fin); if (this.astillero[0]) ve(this.astillero[0].fin); for (const x of this.taller) ve(x.fin); for (const x of this.respuestas) ve(x.t); for (const v of this.vuelos) ve(v.llega); for (const o of this.pendientes) ve(o.t); if (this.agenda[this.proxAgenda]) ve(this.agenda[this.proxAgenda].t);
+      if (this.estudio) ve(this.estudio.fin); for (const s of this.todas()) if (s.obra) ve(s.obra.fin); if (this.astillero[0]) ve(this.astillero[0].fin); for (const x of this.taller) ve(x.fin); for (const x of this.respuestas) ve(x.t); for (const v of this.vuelos) if (!v.quieto) ve(v.llega); for (const b of this.asedios) ve(this.finDe(b)); for (const o of this.pendientes) ve(o.t); if (this.agenda[this.proxAgenda]) ve(this.agenda[this.proxAgenda].t);
       const dt = sig - this.t, d = Math.min(dt, produce), r = this.ritmo(); produce -= d; for (const k in r) this.res[k as Recurso] += r[k as Recurso] * d;
       this.t = sig; this.ocurre(vivo);
     }
@@ -176,10 +192,10 @@ export class Partida {
     for (const s of this.todas()) if (s.obra && s.obra.fin <= this.t) { s.e = s.obra.e; s.nv++; delete s.obra; this.di(s.nv === 1 ? 'n.obra' : 'n.mejora', { edificio: s.e, nv: s.nv }, true); if (s.e === 'hangar' && this.proxAsalto === Infinity) this.proxAsalto = this.t + 1440; this.cambio++; }
     if (this.estudio && this.t >= this.estudio.fin) { this.tec.add(this.estudio.saber.id); this.di('n.saber', { saber: this.estudio.saber.id }, true); this.estudio = null; this.cambio++; }
     if (this.agenda[this.proxAgenda]?.t <= this.t) this.asigna();
-    const ya = this.vuelos.filter((v) => v.llega <= this.t); if (ya.length) { this.vuelos = this.vuelos.filter((v) => v.llega > this.t); ya.forEach((v) => this.llega(v)); this.cambio++; }
+    const ya = this.vuelos.filter((v) => v.llega <= this.t && !v.quieto); if (ya.length) { this.vuelos = this.vuelos.filter((v) => !ya.includes(v)); ya.forEach((v) => this.llega(v)); this.cambio++; }
     for (const o of this.pendientes.filter((x) => x.t <= this.t)) { const j = this.enPlaza(o.plaza); this.pendientes.splice(this.pendientes.indexOf(o), 1); if (!j) continue; if (this.azar() < 0.85) { this.sube(j, 2); this.di('n.trato', { n: j.n, tipo: o.tipo }, true); this.cambio++; } else this.di('n.luego', { n: j.n }, true); }
     for (const x of this.respuestas.filter((y) => y.t <= this.t)) { this.respuestas.splice(this.respuestas.indexOf(x), 1); this.contestaBot(x); }
-    this.atiende();
+    this.atiende(); this.vigila(); this.repasa();
     if (!vivo) { this.proxBot = this.t; return; }
     while (this.proxBot <= this.t) { this.paseoBot(); this.proxBot += (90 / this.jug.length) * (0.6 + this.azar()); }
     if (this.t >= this.proxOferta) { this.proxOferta = this.t + 240 + this.azar() * 480; const c = this.jug.filter((j) => j.bot && j.rel < 4 && distancia(j.natal, this.natal) < 7 && !this.ofertas.some((o) => o.plaza === j.plaza)); if (c.length && this.ofertas.length < 3) { const j = c[Math.floor(this.azar() * c.length)]; this.lanzaBot(j, NAVES[2], this.natal, 'visita', 40, 2); } }
@@ -213,36 +229,93 @@ export class Partida {
   pegaCaza(id: IdCaza): string { const c = CAZA[id]; return !this.plazasHangar() ? 'pega.hangar' : this.plazasUsadas() + c.plazas > this.plazasHangar() ? 'pega.sitio' : this.astillero.length >= MAX_ASTILLERO ? 'pega.astillero' : this.puedePagar(c.coste) ? '' : 'pega.recursos'; }
   fabrica(id: IdCaza): string { const m = this.pegaCaza(id); if (m) return m; const c = CAZA[id]; this.gasta(c.coste); this.astillero.push({ id, fin: (this.astillero.at(-1)?.fin ?? this.t) + c.min }); this.cambio++; return ''; }
   /** Defensa que se encontraría hoy quien atacara un planeta. */
-  defensaDe(p: Planeta): { def: Escuadra; torres: Torres } {
+  defensaDe(p: Planeta, d = this.dia): { def: Escuadra; torres: Torres } {
     if (p.de === 0) return { def: this.escuadraEnCasa(), torres: this.torres(p) }; const j = this.jug[p.de], h = j && this.humanos.find((x) => x.plaza === j.plaza); if (!j) return { def: {}, torres: { l: 0, e: 0, m: 0 } };
     if (h) return { def: h.cazas ?? {}, torres: h.defensa?.[p.id] ?? { l: 0, e: 0, m: 0 } };
     // Los robots se arman poco a poco. Sale de la semilla y del día: todos ven la misma defensa
-    const azar = creaAzar(semilla(`${this.universo.semilla}.${p.id}`)), d = this.dia, k = (p.natal ? 2 : 1) * (0.7 + azar() * 0.6); return { def: creaEscuadra(k * (2 + j.tier * 2 + d * 0.55), azar), torres: { l: Math.floor(k * (azar() + d / 9)), e: Math.floor(k * azar() * (0.4 + d / 14)), m: Math.floor(k * azar() * (d / 11)) } };
+    const azar = creaAzar(semilla(`${this.universo.semilla}.${p.id}`)), k = (p.natal ? 2 : 1) * (0.7 + azar() * 0.6); return { def: creaEscuadra(k * (2 + j.tier * 2 + d * 0.55), azar), torres: { l: Math.floor(k * (azar() + d / 9)), e: Math.floor(k * azar() * (0.4 + d / 14)), m: Math.floor(k * azar() * (d / 11)) } };
   }
   /** Minutos que le quedan de protección a un planeta tras su última batalla. */
-  protegido(p: Planeta): number { let f = 0; for (const b of [...this.batallas, ...this.humanos.flatMap((h) => h.batallas ?? [])]) if (b.planeta === p.id) f = Math.max(f, b.t + PROTECCION - this.t); return f; }
+  protegido(p: Planeta): number { let f = 0; for (const b of this.sabidas()) if (b.planeta === p.id) f = Math.max(f, b.t + PROTECCION - this.t); return f; }
   pegaAsalto(p: Planeta): string { const j = p.de > 0 ? this.jug[p.de] : null; return !j ? 'pega.suya' : j.rel === 4 || this.pactoEn(p) ? 'pega.pacto' : this.protegido(p) > 0 ? 'pega.protegido' : ''; }
   /** Media vuelta: la nave regresa desde donde esté. */
-  retira(id: number): void { const v = this.vuelos.find((x) => x.id === id); if (!v || v.de || v.vuelta) return; const D = v.llega - v.sale, k = (this.t - v.sale) / D; if (v.mision === 'colonia') { v.a.va = false; const c = this.costeColonia(); this.res.cosecha += c[0]; this.res.cristal += c[1]; } if (v.mision === 'influencia') this.res.influencia += v.pago ?? COSTE_INFLUENCIA; [v.o, v.a] = [v.a, v.o]; v.vuelta = true; v.sale = this.t - (1 - k) * D; v.llega = this.t + k * D; this.cambio++; this.di('n.media', { nave: v.nave.id }); }
+  retira(id: number): void { const v = this.vuelos.find((x) => x.id === id); if (!v || v.de || v.vuelta || v.lucha || v.quieto) return; const D = v.llega - v.sale, k = (this.t - v.sale) / D; if (v.mision === 'colonia') { v.a.va = false; const c = this.costeColonia(); this.res.cosecha += c[0]; this.res.cristal += c[1]; } if (v.mision === 'influencia') this.res.influencia += v.pago ?? COSTE_INFLUENCIA; [v.o, v.a] = [v.a, v.o]; v.vuelta = true; v.sale = this.t - (1 - k) * D; v.llega = this.t + k * D; this.cambio++; this.di('n.media', { nave: v.nave.id }); }
+  private humano(plaza: number): JugadorRed | undefined { return this.humanos.find((x) => x.plaza === plaza); }
+  /** Acta de una batalla: el desenlace y los minutos de juego que dura. Se calcula una vez. */
+  acta(b: Batalla): Acta { let a = this.actas.get(b); if (!a) { const r = pelea(b); this.actas.set(b, (a = { r, dura: (segundos(b, r) / 60) * this.universo.ritmo })); } return a; }
+  finDe(b: Batalla): number { return b.t + this.acta(b).dura; }
+  combateEn(p: Planeta): Batalla | undefined { return this.combates.find((b) => b.planeta === p.id); }
+  /** Mientras me atacan, la escuadra está ocupada defendiendo. */
+  defendiendo(): boolean { return this.combates.some((b) => b.contra === this.yo.plaza); }
+  /** Reúne los datos de una batalla en el momento en que llega la escuadra. */
+  private arma(plaza: number, p: Planeta, t: number, atq: Escuadra, ficha: JugadorRed | null = null): Batalla {
+    const o = this.jug[p.de], h = o.id === 0 ? ficha : this.humano(o.plaza), dia = Math.floor(t / 1440) + 1, almacen = h ? (h.almacen ?? 0) : o.id === 0 ? redondo(Math.min(this.res.cosecha, this.res.cristal)) : 200 * (1 + o.tier) * (1 + dia / 4), d = ficha ? { def: ficha.cazas ?? {}, torres: ficha.defensa?.[p.id] ?? { l: 0, e: 0, m: 0 } } : this.defensaDe(p, dia);
+    return { id: idBatalla(plaza, p.id, t), planeta: p.id, t, de: plaza, contra: o.plaza, atq, ...d, botin: Math.round(BOTIN * almacen), v: 2 };
+  }
   private llegaAsalto(v: Vuelo): void {
-    const p = v.a, j = this.jug[v.de]; let queda = v.escuadra ?? {}; const vuelve = () => this.vuelos.push({ ...v, id: this.seq++, o: p, a: v.o, vuelta: true, escuadra: queda, sale: v.llega, llega: v.llega + (v.llega - v.sale) });
-    if (v.de) { if (p.de === 0 && j.rel < 2) { this.sufre({ id: `${j.plaza}.${p.id}.${Math.round(v.llega)}`, planeta: p.id, t: v.llega, de: j.plaza, contra: this.yo.plaza, atq: queda, def: this.escuadraEnCasa(), torres: this.torres(p), botin: Math.round(BOTIN * Math.min(this.res.cosecha, this.res.cristal)) }); } else this.di('n.desiste', { n: j.n }, true); vuelve(); return; }
-    if (this.pegaAsalto(p)) { this.di('n.nada', { planeta: p.n }, true); vuelve(); return; }
-    const o = this.jug[p.de], h = this.humanos.find((x) => x.plaza === o.plaza), almacen = h ? (h.almacen ?? 0) : 200 * (1 + o.tier) * (1 + this.dia / 4), b: Batalla = { id: `${this.yo.plaza}.${p.id}.${Math.round(v.llega)}`, planeta: p.id, t: v.llega, de: this.yo.plaza, contra: o.plaza, atq: queda, ...this.defensaDe(p), botin: Math.round(BOTIN * almacen) }, r = pelea(b);
-    this.anota(b); this.repara(r.bajas[0]); this.rel[o.plaza] = o.bot ? 0 : (Math.min(1, this.rel[o.plaza] ?? 0) as Relacion); o.rel = this.trata(o); queda = junta(queda, r.bajas[0], -1);
-    if (r.gana === 0) { this.res.cosecha += b.botin; this.res.cristal += b.botin; if (!p.natal) { this.reclamos.push({ planeta: p.id, esp: p.esp ?? TIPOS[p.tipo], desde: v.llega, conq: true }); this.asigna(); this.pulso = p; } }
-    this.di(r.gana ? 'n.derrota' : p.natal ? 'n.saqueo' : 'n.victoria', { planeta: p.n, n: o.n, v: b.botin }, true); vuelve();
+    if (v.lucha) { this.acabaAsalto(v); return; } const p = v.a, j = this.jug[v.de], o = p.de >= 0 ? this.jug[p.de] : null, id = idBatalla(j.plaza, p.id, v.llega);
+    // Otra persona me ataca: la batalla empieza en este instante, esté o no conectada
+    if (v.de && !j.bot) { if (p.de === 0 && !this.asaltoVetado(j, p) && !this.vistas.includes(id)) this.asedia(this.arma(j.plaza, p, v.llega, v.escuadra ?? {})); return; }
+    // Contra una persona hay que saber antes qué ha publicado: si volvemos de estar fuera, se espera a la red
+    if (!v.de && o && this.humano(o.plaza) && !this.fresco) { this.vuelos.push({ ...v, quieto: true }); return; }
+    const contada = v.de ? undefined : this.sabida(id); if (!contada && (v.de ? p.de !== 0 || j.rel >= 2 : this.pegaAsalto(p))) { this.di(v.de ? 'n.desiste' : 'n.nada', { n: j.n, planeta: p.n }, true); this.vuelve(v, v.escuadra ?? {}, v.llega, v.llega - v.sale); return; }
+    const b = contada ?? this.arma(j.plaza, p, v.llega, v.escuadra ?? {}); this.anota(b); if (!v.de && o) { this.rel[o.plaza] = o.bot ? 0 : (Math.min(1, this.rel[o.plaza] ?? 0) as Relacion); o.rel = this.trata(o); }
+    this.vuelos.push({ ...v, id: this.seq++, lucha: b.id, ida: v.llega - v.sale, sale: v.llega, llega: this.finDe(b) }); this.di(v.de ? 'n.combate.def' : 'n.combate.atq', { planeta: p.n, n: j.n }, true);
   }
-  /** Me atacan: las naves tocadas van al taller y, si pierdo, se llevan parte del almacén. Una colonia la gana quien ataca; los robots solo saquean. */
+  private vuelve(v: Vuelo, escuadra: Escuadra, sale: number, dura: number): void { const { lucha: _, ida: _i, quieto: _q, ...x } = v; this.vuelos.push({ ...x, id: this.seq++, o: v.a, a: v.o.de === v.de ? v.o : this.jug[v.de].natal, vuelta: true, escuadra, sale, llega: sale + dura }); }
+  /** Termina la batalla de una escuadra mía o de un robot: se reparten las consecuencias y vuelve a casa lo que quede. */
+  private acabaAsalto(v: Vuelo): void {
+    const b = this.batallas.find((x) => x.id === v.lucha), p = v.a, ida = v.ida ?? 60; if (!b) { this.vuelve(v, v.escuadra ?? {}, v.llega, ida); return; }
+    const { r } = this.acta(b), perdido = r.sinRetorno && r.gana === 1; if (v.de) { this.sufre(b); this.vuelve(v, junta(b.atq, r.bajas[0], -1), v.llega, ida); return; }
+    this.muestra(b); if (perdido) this.cazas = junta(this.cazas, b.atq, -1); else this.repara(r.bajas[0]);
+    if (r.gana === 0) { this.res.cosecha += b.botin; this.res.cristal += b.botin; if (!p.natal) { this.reclamos = this.reclamos.filter((x) => x.planeta !== p.id); this.reclamos.push({ planeta: p.id, esp: p.esp ?? TIPOS[p.tipo], desde: v.llega, conq: true }); this.asigna(); this.pulso = p; } }
+    this.di(perdido ? 'n.arrasada' : r.gana ? 'n.derrota' : p.natal ? 'n.saqueo' : 'n.victoria', { planeta: p.n, n: this.enPlaza(b.contra)?.n ?? '', v: b.botin }, true); this.vuelve(v, junta(b.atq, r.bajas[0], -1), v.llega, ida);
+  }
+  /** Me han atacado: las naves tocadas van al taller (o se pierden, si no hubo retirada) y, si pierdo, se llevan parte del almacén. Una colonia la gana quien ataca; los robots solo saquean. */
   private sufre(b: Batalla): void {
-    const r = pelea(b), p = this.planetas[b.planeta], n = this.enPlaza(b.de)?.n ?? ''; this.vistas.push(b.id); if (this.enPlaza(b.de)?.bot) this.anota(b); else this.porVer.push(b); this.repara(r.bajas[1]);
+    const { r } = this.acta(b), p = this.planetas[b.planeta], n = this.enPlaza(b.de)?.n ?? '', perdido = r.sinRetorno && !r.gana; this.vistas.push(b.id); this.muestra(b); if (perdido) this.cazas = junta(this.cazas, b.def, -1); else this.repara(r.bajas[1]);
     if (!r.gana) { this.res.cosecha = Math.max(0, this.res.cosecha - b.botin); this.res.cristal = Math.max(0, this.res.cristal - b.botin); }
-    this.di(r.gana ? 'n.defiendes' : 'n.saqueado', { planeta: p.n, n, v: b.botin }, true); this.cambio++;
+    this.di(r.gana ? 'n.defiendes' : 'n.saqueado', { planeta: p.n, n, v: b.botin }, true); if (perdido && cuantas(b.def)) this.di('n.sinescuadra', { planeta: p.n }, true); this.cambio++;
   }
-  private anota(b: Batalla): void { this.batallas.push(b); if (this.batallas.length > 8) this.batallas.shift(); this.porVer.push(b); if (this.porVer.length > 3) this.porVer.shift(); }
+
+  // ---- Batallas de otras personas. Quien ataca publica la suya; si no está conectado, la calculan los demás con lo que hay publicado
+  private asaltoVetado(j: Jugador, p: Planeta): boolean { return j.rel === 4 || this.pactoEn(p)?.j === j || this.protegido(p) > 0; }
+  /** Asaltos que ya han llegado y de los que quien ataca todavía no ha contado nada. */
+  private llegados(h: JugadorRed): VueloGuardado[] { return h.vuelos.filter((v) => v.mision === 'asalto' && !v.vuelta && !v.lucha && v.llega <= this.t); }
+  private asedia(b: Batalla): void { const i = this.asedios.findIndex((x) => x.id === b.id); if (i < 0) { this.asedios.push(b); if (this.finDe(b) > this.t) this.di('n.combate.def', { planeta: this.planetas[b.planeta].n, n: this.enPlaza(b.de)?.n ?? '' }, true); this.cambio++; } else this.asedios[i] = b; }
+  private vigila(): void {
+    if (this.fresco) for (const h of this.humanos) {
+      const j = this.enPlaza(h.plaza), suyas = (h.batallas ?? []).filter((b) => b.de === h.plaza && b.contra === this.yo.plaza); if (!j) continue;
+      for (const b of suyas) if (!this.vistas.includes(b.id) && this.asedios.find((x) => x.id === b.id) !== b) this.asedia(b);
+      // Llegaron con el juego cerrado: cuenta la defensa que yo tenía publicada entonces
+      for (const v of this.llegados(h)) { const p = this.planetas[v.a], id = idBatalla(h.plaza, v.a, v.llega); if (p.de === 0 && !this.vistas.includes(id) && !this.asedios.some((x) => x.id === id) && !this.asaltoVetado(j, p)) this.asedia(this.arma(h.plaza, p, v.llega, v.escuadra ?? {}, v.llega < this.abierta ? this.ficha : null)); }
+      for (const b of this.asedios.filter((x) => x.de === h.plaza && !suyas.some((y) => y.id === x.id))) {
+        // Si quien ataca está conectado y no lo cuenta, es que dio media vuelta. Si no está, la batalla la publico yo
+        if (!h.vuelos.some((v) => v.mision === 'asalto' && !v.vuelta && v.a === b.planeta)) { this.asedios.splice(this.asedios.indexOf(b), 1); this.batallas = this.batallas.filter((x) => x.id !== b.id); this.cambio++; }
+        else if (this.t > b.t + (GRACIA / 60) * this.universo.ritmo && !this.batallas.some((x) => x.id === b.id)) this.anota(b); }
+    }
+    for (const b of this.asedios.filter((x) => this.finDe(x) <= this.t)) { this.asedios.splice(this.asedios.indexOf(b), 1); this.sufre(b); this.asigna(); }
+  }
+  /** Todas las batallas que se conocen, sin repetir. Si hay dos versiones, vale la de quien ataca. */
+  private sabidas(): Batalla[] {
+    const m = new Map<string, Batalla>(), pon = (b: Batalla) => m.set(b.id, b), vivos = new Set<string>();
+    for (const h of this.humanos) for (const v of this.llegados(h)) { const p = this.planetas[v.a], id = idBatalla(h.plaza, v.a, v.llega); if (p.de <= 0 || this.jug[p.de].plaza === h.plaza) { const f = this.fantasmas.get(id); if (f) { vivos.add(id); pon(f); } continue; } vivos.add(id); let f = this.fantasmas.get(id); if (!f) this.fantasmas.set(id, (f = this.arma(h.plaza, p, v.llega, v.escuadra ?? {}))); pon(f); }
+    for (const id of this.fantasmas.keys()) if (!vivos.has(id)) this.fantasmas.delete(id);
+    const hs = this.humanos, propia = (b: Batalla) => b.de === this.yo.plaza; for (const h of hs) for (const b of h.batallas ?? []) if (b.de !== h.plaza) pon(b); for (const b of [...this.batallas.filter((x) => !propia(x)), ...this.asedios]) pon(b); for (const h of hs) for (const b of h.batallas ?? []) if (b.de === h.plaza) pon(b); for (const b of [...this.batallas.filter(propia), ...this.ensayos]) pon(b); return [...m.values()];
+  }
+  private sabida(id: string): Batalla | undefined { return this.sabidas().find((b) => b.id === id); }
+  /** Pone al día la lista de combates en marcha. Cuando uno acaba, el planeta puede haber cambiado de manos. */
+  private repasa(): void { const l = this.sabidas().filter((b) => b.v && b.t <= this.t && this.finDe(b) > this.t), k = l.map((b) => b.id).join() + '|' + this.ganadas().map((x) => x.planeta).join(); this.combates = l; if (k === this.claveCombates) return; if (k.split('|')[1] !== this.claveCombates.split('|')[1]) this.asigna(); this.claveCombates = k; this.cambio++; }
+  /** Colonias ganadas por alguien que aún no se ha conectado para apuntárselas. */
+  private ganadas(): { planeta: number; esp: Oficio; desde: number; conq: boolean; de: number; u: string }[] {
+    if (!this.humanos.some((h) => this.llegados(h).length)) return []; const l = this.sabidas();
+    return this.humanos.flatMap((h) => this.llegados(h).flatMap((v) => { const b = l.find((x) => x.id === idBatalla(h.plaza, v.a, v.llega)), p = this.planetas[v.a]; return b && !this.acta(b).r.gana && this.finDe(b) <= this.t ? [{ planeta: v.a, esp: p.esp ?? TIPOS[p.tipo], desde: this.finDe(b), conq: true, de: this.indice(h.plaza), u: h.uid }] : []; }));
+  }
+  private muestra(b: Batalla): void { this.porVer.push(b); if (this.porVer.length > 3) this.porVer.shift(); }
+  private anota(b: Batalla): void { this.batallas.push(b); if (this.batallas.length > 10) this.batallas.shift(); }
   private repara(e: Escuadra): void { for (const c of CAZAS) { const n = e[c.id]; if (n) this.taller.push({ id: c.id, n, fin: this.t + MINUTOS_TALLER }); } }
   /** Batallas que me afectan, de la más nueva a la más vieja. */
-  historial(): Batalla[] { const l = [...this.batallas, ...this.humanos.flatMap((h) => h.batallas ?? []).filter((b) => b.contra === this.yo.plaza)]; return [...new Map(l.map((b) => [b.id, b])).values()].sort((a, b) => b.t - a.t); }
+  historial(): Batalla[] { const l = [...this.batallas.filter((b) => !b.v || this.finDe(b) <= this.t), ...this.humanos.flatMap((h) => h.batallas ?? []).filter((b) => b.contra === this.yo.plaza && (!b.v || this.finDe(b) <= this.t))]; return [...new Map(l.map((b) => [b.id, b])).values()].sort((a, b) => b.t - a.t); }
   /** Una colonia ganada se puede devolver a cambio de un pacto: su dueño la recupera y cede una parte. */
   devuelve(p: Planeta, plaza: number): boolean { const j = this.enPlaza(plaza); if (!j || p.de !== 0 || p.natal) return false; this.reclamos = this.reclamos.filter((r) => r.planeta !== p.id); this.acto(j, 'devuelve', { p: p.id, v: PACTO.devuelve }); this.sube(j, 1); this.asigna(); this.aplicaTratos(); this.di('n.devuelta', { planeta: p.n, n: j.n }, true); return true; }
   private asaltaBot(): void {
@@ -253,7 +326,7 @@ export class Partida {
   asalta(j: Jugador, p: Planeta, e: Escuadra, min: number): void { this.lanzaBot(j, NAVES[3], p, 'asalto', min, undefined, e); this.di('n.amenaza', { n: j.n, planeta: p.n }, true); }
   /** Un robot viene de visita. */
   visitaBot(j: Jugador, min = 6): void { this.lanzaBot(j, NAVES[2], this.natal, 'visita', min, 2); }
-  amenazas(): Vuelo[] { return this.vuelos.filter((v) => v.de && v.mision === 'asalto' && !v.vuelta && v.a.de === 0).sort((a, b) => a.llega - b.llega); }
+  amenazas(): Vuelo[] { return this.vuelos.filter((v) => v.de && v.mision === 'asalto' && !v.vuelta && !v.lucha && v.a.de === 0).sort((a, b) => a.llega - b.llega); }
 
   // ---- Charla, visitas y pactos
   /** Solo algunos planetas admiten pacto. Nunca los natales. */
@@ -325,28 +398,29 @@ export class Partida {
     this.jug = lista; this.asigna(); this.aplicaTratos();
   }
   private asigna(): void {
-    while (this.agenda[this.proxAgenda]?.t <= this.t) this.proxAgenda++;
+    while (this.agenda[this.proxAgenda]?.t <= this.t) this.proxAgenda++; const ganadas = this.ganadas();
     const antes = new Set(this.reclamos.filter((r) => this.planetas[r.planeta].de === 0).map((r) => r.planeta));
     for (const p of this.planetas) { p.de = -1; p.natal = p.reservado = false; p.esp = null; p.inf = this.inf[p.id] ? { de: 0, v: this.inf[p.id] } : null; }
     for (const j of this.jug) { j.natal.natal = true; if (j.vacio) j.natal.reservado = true; else j.natal.de = j.id; }
-    const todos = [...this.reclamos.map((r) => ({ ...r, de: 0, u: this.yo.uid })), ...this.humanos.flatMap((h) => h.reclamos.map((r) => ({ ...r, de: this.indice(h.plaza), u: h.uid }))), ...this.agenda.slice(0, this.proxAgenda).filter((a) => this.enPlaza(a.plaza)?.bot).map((a) => ({ planeta: a.planeta, esp: TIPOS[this.planetas[a.planeta].tipo], desde: a.t, conq: false, de: this.indice(a.plaza), u: '~' + a.plaza }))];
+    const todos = [...this.reclamos.map((r) => ({ ...r, de: 0, u: this.yo.uid })), ...this.humanos.flatMap((h) => h.reclamos.map((r) => ({ ...r, de: this.indice(h.plaza), u: h.uid }))), ...this.agenda.slice(0, this.proxAgenda).filter((a) => this.enPlaza(a.plaza)?.bot).map((a) => ({ planeta: a.planeta, esp: TIPOS[this.planetas[a.planeta].tipo], desde: a.t, conq: false, de: this.indice(a.plaza), u: '~' + a.plaza })), ...ganadas];
     todos.sort((a, b) => a.desde - b.desde || (a.u < b.u ? -1 : 1));
     for (const r of todos) { const p = this.planetas[r.planeta]; if (p && !p.natal && r.desde <= this.t + 5 && (r.conq || p.de < 0)) { p.de = r.de; p.esp = r.esp; } }
     for (const id of antes) if (this.planetas[id].de !== 0) this.di('n.perdida', { planeta: this.planetas[id].n, n: this.jug[this.planetas[id].de]?.n ?? '' }, true);
-    this.reclamos = this.reclamos.filter((r) => this.planetas[r.planeta].de === 0); for (const id of Object.keys(this.mundos)) if (this.planetas[+id].de !== 0) delete this.mundos[+id]; if (this.mundo && this.mundo.de !== 0) this.mundo = this.natal; this.cambio++;
+    this.reclamos = this.reclamos.filter((r) => this.planetas[r.planeta].de === 0); for (const id of Object.keys(this.mundos)) if (this.planetas[+id].de !== 0) delete this.mundos[+id]; this.cambio++;
   }
 
   // ---- Red
   /** Lo que ven de mí los demás. */
   publico(): JugadorRed { return { uid: this.yo.uid, nick: this.yo.nick, plaza: this.yo.plaza, reclamos: this.reclamos.map((r) => ({ ...r })), vuelos: this.misVuelos().map((v) => { const { saludo: _, ...x } = guardaVuelo(v); return x; }),
-    defensa: Object.fromEntries(this.mios().map((p) => [p.id, this.torres(p)] as const).filter(([, t]) => t.l + t.e + t.m)), cazas: this.escuadraEnCasa(), almacen: redondo(Math.min(this.res.cosecha, this.res.cristal)), ritmo: RECURSOS.map(((r) => (k: Recurso) => Number(r[k].toPrecision(2)))(this.ritmoPropio())), batallas: this.batallas.slice(-4) }; }
+    defensa: Object.fromEntries(this.mios().map((p) => [p.id, this.torres(p)] as const).filter(([, t]) => t.l + t.e + t.m)), cazas: this.escuadraEnCasa(), almacen: redondo(Math.min(this.res.cosecha, this.res.cristal)), ritmo: RECURSOS.map(((r) => (k: Recurso) => Number(r[k].toPrecision(2)))(this.ritmoPropio())), batallas: this.batallas.slice(-4),
+    mundos: Object.fromEntries(this.mios().map((p) => [p.id, apunta(p === this.natal ? this.sitios : (this.mundos[p.id] ?? []))] as const).filter(([, x]) => x)) }; }
   recibe(humanos: JugadorRed[], tratos: Trato[], dialogos: Dialogo[] = this.dialogos): void {
-    const nuevos = humanos.filter((h) => h.uid !== this.yo.uid && h.plaza < TAMANOS[this.universo.tamano].plazas), sabia = new Set(this.humanos.map((h) => h.uid)); this.humanos = nuevos; this.dialogos = dialogos; this.tratos = tratos.filter((x) => x.a === this.yo.uid || x.b === this.yo.uid);
+    this.ficha ??= humanos.find((h) => h.uid === this.yo.uid) ?? null; this.fresco = true; const nuevos = humanos.filter((h) => h.uid !== this.yo.uid && h.plaza < TAMANOS[this.universo.tamano].plazas), sabia = new Set(this.humanos.map((h) => h.uid)); this.humanos = nuevos; this.dialogos = dialogos; this.tratos = tratos.filter((x) => x.a === this.yo.uid || x.b === this.yo.uid);
     const plazas = new Set(nuevos.map((h) => h.plaza)); this.ofertas = this.ofertas.filter((o) => !plazas.has(o.plaza)); this.pendientes = this.pendientes.filter((o) => !plazas.has(o.plaza));
     this.reparte(); this.vuelos = this.vuelos.filter((v) => v.de === 0 || this.jug[v.de]?.bot);
     for (const h of nuevos) { if (!sabia.has(h.uid)) this.di('n.nuevo', { n: h.nick }, true); for (const v of h.vuelos) if (v.llega > this.t) this.vuelos.push(this.leeVuelo(v, this.indice(h.plaza))); }
-    for (const h of nuevos) for (const b of h.batallas ?? []) if (b.contra === this.yo.plaza && !this.vistas.includes(b.id)) this.sufre(b);
-    this.atiende(); this.cambio++;
+    const quietos = this.vuelos.filter((v) => v.quieto); this.vuelos = this.vuelos.filter((v) => !v.quieto); for (const { quieto: _, ...v } of quietos) this.llegaAsalto(v);
+    this.vigila(); this.repasa(); this.atiende(); this.cambio++;
   }
   private aplicaTratos(): void {
     for (const x of this.tratos) { const j = this.jug.find((y) => y.uid && y.id && (y.uid === x.a || y.uid === x.b)); if (!j) continue; const nv = Math.min(2, x.nivel) as Relacion; if (nv > (this.rel[j.plaza] ?? 0)) { this.di('n.trato', { n: j.n, tipo: nv }, true); this.rel[j.plaza] = nv; } }
@@ -357,11 +431,11 @@ export class Partida {
 
   // ---- Guardado
   guarda(): Guardado { return { v: 1, t: this.t, res: { ...this.res }, tec: [...this.tec], estudio: this.estudio && { id: this.estudio.saber.id, ini: this.estudio.ini, fin: this.estudio.fin }, naves: { ...this.naves }, sitios: this.sitios.map((s) => ({ ...s })), reclamos: this.reclamos, vuelos: this.misVuelos().map(guardaVuelo), rel: this.rel, inf: this.inf, ofertas: this.ofertas, pendientes: this.pendientes, pasos: [...this.pasos], cronica: this.cronica.slice(0, 12), proxOferta: this.proxOferta, convencidas: this.convencidas,
-    mundos: Object.fromEntries(Object.entries(this.mundos).filter(([, l]) => l.some((s) => s.e || s.obra)).map(([k, l]) => [k, l.map((s) => ({ ...s }))])), cazas: { ...this.cazas }, astillero: this.astillero.map((x) => ({ ...x })), taller: this.taller.map((x) => ({ ...x })), batallas: this.batallas.slice(-6), vistas: this.vistas.slice(-40), dicho: { ...this.dicho }, oido: { ...this.oido }, hechos: [...this.hechos].slice(-300), leido: { ...this.leido }, respuestas: this.respuestas.map((x) => ({ ...x })), nActo: this.nActo, ...(this.humanos.length ? { red: { h: this.humanos, d: this.dialogos } } : {}), ...(this.proxAsalto < Infinity ? { proxAsalto: this.proxAsalto } : {}),
+    mundos: Object.fromEntries(Object.entries(this.mundos).filter(([, l]) => l.some((s) => s.e || s.obra)).map(([k, l]) => [k, l.map((s) => ({ ...s }))])), cazas: { ...this.cazas }, astillero: this.astillero.map((x) => ({ ...x })), taller: this.taller.map((x) => ({ ...x })), batallas: this.batallas.slice(-8), asedios: this.asedios, vistas: this.vistas.slice(-40), dicho: { ...this.dicho }, oido: { ...this.oido }, hechos: [...this.hechos].slice(-300), leido: { ...this.leido }, respuestas: this.respuestas.map((x) => ({ ...x })), nActo: this.nActo, ...(this.humanos.length ? { red: { h: this.humanos, d: this.dialogos } } : {}), ...(this.proxAsalto < Infinity ? { proxAsalto: this.proxAsalto } : {}),
     amenazas: this.vuelos.filter((v) => v.de && this.jug[v.de]?.bot && v.mision === 'asalto' && !v.vuelta).map((v) => ({ ...guardaVuelo(v), plaza: this.jug[v.de].plaza })) }; }
   private carga(g: Guardado): void {
     this.t = this.proxBot = g.t; this.res = { ...g.res }; this.tec = new Set(g.tec); this.naves = { ...g.naves }; this.sitios = g.sitios.map((s) => ({ ...s })); this.reclamos = g.reclamos.map((r) => ({ ...r })); this.rel = { ...g.rel }; this.inf = { ...g.inf }; this.ofertas = [...g.ofertas]; this.pendientes = [...g.pendientes]; this.pasos = new Set(g.pasos); this.cronica = [...g.cronica]; this.proxOferta = g.proxOferta; this.convencidas = g.convencidas ?? g.reclamos.filter((r) => r.conq && !g.batallas?.some((b) => b.planeta === r.planeta)).length;
-    this.mundos = Object.fromEntries(Object.entries(g.mundos ?? {}).map(([k, l]) => [k, l.map((s) => ({ ...s }))])); this.cazas = { ...g.cazas }; this.astillero = [...(g.astillero ?? [])]; this.taller = [...(g.taller ?? [])]; this.batallas = [...(g.batallas ?? [])]; this.vistas = [...(g.vistas ?? [])]; this.dicho = { ...g.dicho }; this.oido = { ...g.oido }; this.hechos = new Set(g.hechos); this.leido = { ...g.leido }; this.respuestas = [...(g.respuestas ?? [])]; this.nActo = g.nActo ?? 1; this.proxAsalto = g.proxAsalto ?? Infinity; this.humanos = g.red?.h ?? []; this.dialogos = g.red?.d ?? []; for (const k in this.rel) this.rel[k] = Math.min(2, this.rel[k]) as Relacion;
+    this.mundos = Object.fromEntries(Object.entries(g.mundos ?? {}).map(([k, l]) => [k, l.map((s) => ({ ...s }))])); this.cazas = { ...g.cazas }; this.astillero = [...(g.astillero ?? [])]; this.taller = [...(g.taller ?? [])]; this.batallas = [...(g.batallas ?? [])]; this.asedios = [...(g.asedios ?? [])]; this.vistas = [...(g.vistas ?? [])]; this.dicho = { ...g.dicho }; this.oido = { ...g.oido }; this.hechos = new Set(g.hechos); this.leido = { ...g.leido }; this.respuestas = [...(g.respuestas ?? [])]; this.nActo = g.nActo ?? 1; this.proxAsalto = g.proxAsalto ?? Infinity; this.humanos = g.red?.h ?? []; this.dialogos = g.red?.d ?? []; for (const k in this.rel) this.rel[k] = Math.min(2, this.rel[k]) as Relacion;
     const s = g.estudio && SABERES.find((x) => x.id === g.estudio?.id); this.estudio = s && g.estudio ? { saber: s, ini: g.estudio.ini, fin: g.estudio.fin } : null;
     this.vuelos = g.vuelos.map((v) => this.leeVuelo(v, 0)); for (const v of this.vuelos) if (v.mision === 'colonia' && !v.vuelta) v.a.va = true;
   }
@@ -373,6 +447,8 @@ export class Partida {
   private cumple(x: Paso): void { if (this.pasos.has(x)) return; this.pasos.add(x); const pr = PREMIOS[x]; for (const k in pr) this.res[k as Recurso] += pr[k as Recurso] ?? 0; this.di('n.paso.' + x, {}, true); }
   private di(clave: string, p: Noticia['p'], propia = false): void { const n = { t: this.t, clave, p, propia }; this.cronica.unshift(n); this.cronica.length = Math.min(this.cronica.length, 40); if (propia) this.avisos.push(n); }
 }
-const guardaVuelo = (v: Vuelo): VueloGuardado => ({ nave: v.nave.id, o: v.o.id, a: v.a.id, mision: v.mision, sale: v.sale, llega: v.llega, vuelta: v.vuelta, ...(v.esp ? { esp: v.esp } : {}), ...(v.escuadra ? { escuadra: { ...v.escuadra } } : {}), ...(v.saludo ? { saludo: v.saludo } : {}), ...(v.pago ? { pago: v.pago } : {}) });
+const guardaVuelo = (v: Vuelo): VueloGuardado => ({ nave: v.nave.id, o: v.o.id, a: v.a.id, mision: v.mision, sale: v.sale, llega: v.llega, vuelta: v.vuelta, ...(v.esp ? { esp: v.esp } : {}), ...(v.escuadra ? { escuadra: { ...v.escuadra } } : {}), ...(v.saludo ? { saludo: v.saludo } : {}), ...(v.pago ? { pago: v.pago } : {}), ...(v.lucha ? { lucha: v.lucha, ida: v.ida } : {}) });
+/** La misma en todos los dispositivos: quién ataca, dónde y cuándo llega. */
+const idBatalla = (plaza: number, planeta: number, t: number): string => `${plaza}.${planeta}.${Math.round(t)}`;
 /** Potencia de dos más cercana por debajo: cambia poco, así no se escribe en la red a cada momento. */
 const redondo = (v: number): number => (v < 64 ? 0 : 2 ** Math.floor(Math.log2(v)));

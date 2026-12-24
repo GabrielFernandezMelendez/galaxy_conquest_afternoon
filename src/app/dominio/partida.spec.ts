@@ -1,6 +1,7 @@
 import { NAVES, SABERES, TIPOS } from './catalogo';
 import { creaAzar, generaGalaxia, limpiaCodigo, nuevoCodigo, Universo } from './galaxia';
-import { creaEscuadra, cuantas, junta, pelea, plazas, pronostico } from './combate';
+import { Batalla, creaEscuadra, cuantas, junta, pelea, plazas, pronostico, segundos } from './combate';
+import { apunta, ciudadRobot, leeCiudad } from './ciudad';
 import { Acto, lee, poda } from './diplomacia';
 import { claveApodo, Dialogo, Partida } from './partida';
 
@@ -110,20 +111,54 @@ describe('combate', () => {
   it('gana una colonia robot, manda las bajas al taller y deja el planeta protegido', () => {
     const p = armada(); p.avanza(20 * 1440); const x = p.planetas.filter((q) => q.de > 0 && !q.natal).sort((a, b) => p.lejos(a) - p.lejos(b))[0]; p.cazas = { centella: 30, martillo: 4 }; p.res.cosecha = p.res.cristal = 1e6;
     expect(p.envia(x, 'asalto', NAVES[4], 'cultivo', false, { escuadra: { centella: 40 } })).toBe('pega.cazas'); expect(p.envia(x, 'asalto', NAVES[4], 'cultivo', false, { escuadra: { centella: 30, martillo: 4 } })).toBe(''); expect(p.encasa('centella')).toBe(0);
-    p.avanza(p.t + 1200); expect(x.de).toBe(0); expect(p.porVer).toHaveLength(1); expect(p.protegido(x)).toBeGreaterThan(0); const r = pelea(p.porVer[0]); expect(p.cazas.centella).toBe(30); p.avanza(p.t + 2000); expect(p.encasa('centella')).toBe(30); expect(r.gana).toBe(0);
+    p.avanza(p.misVuelos()[0].llega + 0.01); expect(p.combates).toHaveLength(1); expect(p.misVuelos()[0].lucha).toBe(p.combates[0].id); expect(x.de).not.toBe(0); p.avanza(p.finDe(p.combates[0]) + 0.01); expect(p.combates).toHaveLength(0); expect(x.de).toBe(0); expect(p.porVer).toHaveLength(1); expect(p.protegido(x)).toBeGreaterThan(0); const r = pelea(p.porVer[0]); expect(p.cazas.centella).toBe(30); p.avanza(p.t + 2000); expect(p.encasa('centella')).toBe(30); expect(r.gana).toBe(0);
     // Devolverla a cambio de un pacto
     const dueno = p.jug.find((j) => j.plaza === p.porVer[0].contra); if (!dueno) throw new Error(); expect(p.devuelve(x, dueno.plaza)).toBe(true); expect(x.de).toBe(dueno.id); expect(p.pactosCon(dueno)).toHaveLength(1); expect(p.pegaAsalto(x)).toBe('pega.pacto');
   });
   it('nunca se pierde el planeta natal', () => {
-    const p = armada(), bot = p.jug[1]; p.res.cosecha = p.res.cristal = 1000; p.asalta(bot, p.natal, { martillo: 9 }, 10); const c = p.res.cosecha; p.avanza(p.t + 12); expect(p.natal.de).toBe(0); expect(p.res.cosecha).toBeLessThan(c); expect(p.res.cosecha).toBeGreaterThan(c * 0.8); expect(p.porVer).toHaveLength(1);
+    const p = armada(), bot = p.jug[1]; p.res.cosecha = p.res.cristal = 1000; p.asalta(bot, p.natal, { martillo: 9 }, 10); p.avanza(p.t + 10.01); const c = p.res.cosecha, b = p.combates[0]; p.avanza(p.finDe(b) + 0.01); expect(p.natal.de).toBe(0); expect(p.res.cosecha).toBeLessThan(c); expect(p.res.cosecha).toBeGreaterThan(c * 0.8); expect(p.porVer).toHaveLength(1);
   });
   it('una nave que da media vuelta no pelea', () => {
     const p = armada(); p.avanza(20 * 1440); const x = p.planetas.filter((q) => q.de > 0 && !q.natal)[0]; p.cazas = { centella: 5 }; p.envia(x, 'asalto', NAVES[4], 'cultivo', false, { escuadra: { centella: 5 } }); p.avanza(p.t + 3); p.retira(p.misVuelos()[0].id); p.avanza(p.t + 5); expect(p.misVuelos()).toHaveLength(0); expect(p.porVer).toHaveLength(0); expect(p.encasa('centella')).toBe(5);
   });
-  it('entre personas, los dos ven la misma batalla y la colonia cambia de manos', () => {
-    const a = nueva('a', 0), b = nueva('b', 1), x = b.planetas.find((q) => q.de < 0) ?? b.planetas[0]; for (const p of [a, b]) p.avanza(100); b.reclamos.push({ planeta: x.id, esp: 'cultivo', desde: 50, conq: false }); b.cazas = { centella: 2 }; b.res.cosecha = b.res.cristal = 900;
-    const cruza = () => { const l = JSON.parse(JSON.stringify([a.publico(), b.publico()])); a.recibe(l, []); b.recibe(l, []); }; cruza(); expect(b.planetas[x.id].de).toBe(0); a.cazas = { centella: 9, guardian: 2 }; a.naves.arca = 1; a.pasos.add('nave'); expect(a.envia(a.planetas[x.id], 'asalto', NAVES[4], 'cultivo', false, { escuadra: { centella: 9, guardian: 2 } })).toBe('');
-    for (const p of [a, b]) p.avanza(1500); cruza(); expect(a.planetas[x.id].de).toBe(0); expect(b.jug[b.planetas[x.id].de].uid).toBe('a'); expect(b.porVer[0]).toEqual(a.porVer[0]); expect(b.enTaller('centella')).toBe(2); const c = b.res.cosecha; cruza(); expect(b.res.cosecha).toBe(c);
+  it('un bando se retira al perder el 70 % y, una de cada cuatro veces, no vuelve nadie', () => {
+    let huidas = 0, arrasadas = 0; for (let i = 0; i < 400; i++) {
+      const z = creaAzar(i), b = { id: 'r' + i, atq: creaEscuadra(20 + (i % 20), z), def: creaEscuadra(20 + (i % 17), z), torres: { l: i % 3, e: i % 2, m: i % 2 }, v: 2 as const }, r = pelea(b), k = (1 - r.gana) as 0 | 1, tenia = k ? b.def : b.atq, quedan = junta(tenia, r.bajas[k], -1);
+      if (r.sinRetorno) { arrasadas++; expect(quedan).toEqual({}); } else if (cuantas(quedan)) huidas++; }
+    expect(arrasadas / 400).toBeGreaterThan(0.18); expect(arrasadas / 400).toBeLessThan(0.32); expect(huidas).toBeGreaterThan(150);
+  });
+  it('las batallas antiguas se siguen contando como se libraron', () => { const b: Batalla = { id: 'z', planeta: 1, t: 0, de: 0, contra: 1, atq: { centella: 12 }, def: { centella: 4 }, torres: T0, botin: 0 }; expect(pelea(b).sinRetorno).toBe(false); expect(cuantas(pelea(b).bajas[1])).toBe(4); expect(segundos(b)).toBe(0); });
+  it('dura unos dos minutos de media y más cuanto más fuerzas hay', () => {
+    const dura = (n: number, i: number) => { const z = creaAzar(i * 7 + n); return segundos({ id: 'd' + i, planeta: 0, t: 0, de: 0, contra: 1, atq: creaEscuadra(n, z), def: creaEscuadra(n * (0.5 + z()), z), torres: T0, botin: 0, v: 2 }); }, media = (n: number) => Array.from({ length: 80 }, (_, i) => dura(n, i)).reduce((x, y) => x + y, 0) / 80;
+    expect(media(5)).toBeLessThan(media(40)); const m = (media(5) + media(15) + media(25) + media(40)) / 4; expect(m).toBeGreaterThan(95); expect(m).toBeLessThan(145);
+  });
+  /** Dos personas en el mismo universo, con una colonia de `b` al alcance de `a`. */
+  const duelo = (atq = { centella: 9, guardian: 2 }, def = { centella: 2 }) => {
+    const a = nueva('a', 0), b = nueva('b', 1), x = b.planetas.find((q) => q.de < 0) ?? b.planetas[0]; for (const p of [a, b]) p.avanza(100); b.reclamos.push({ planeta: x.id, esp: 'cultivo', desde: 50, conq: false }); b.cazas = { ...def }; b.res.cosecha = b.res.cristal = 900;
+    const manda = (...l: Partida[]) => { const d = JSON.parse(JSON.stringify([a.publico(), b.publico()])); for (const p of l) p.recibe(d, []); }; manda(a, b); a.cazas = { ...atq }; a.naves.arca = 1; a.pasos.add('nave'); expect(a.envia(a.planetas[x.id], 'asalto', NAVES[4], 'cultivo', false, { escuadra: { ...atq } })).toBe(''); manda(a, b); return { a, b, x: x.id, manda, llega: a.misVuelos()[0].llega };
+  };
+  it('entre personas, la batalla dura un rato y los dos ven la misma', () => {
+    const { a, b, x, manda, llega } = duelo(); for (const p of [a, b]) p.avanza(llega + 0.01); manda(a, b);
+    expect(a.combates).toHaveLength(1); expect(b.combates).toEqual(a.combates); expect(b.planetas[x].de).toBe(0); expect(b.enTaller('centella')).toBe(0); expect(a.encasa('centella')).toBe(0); expect(b.defendiendo()).toBe(true);
+    const fin = a.finDe(a.combates[0]); expect(fin - llega).toBeGreaterThan(0.6); expect(fin - llega).toBeLessThan(4); for (const p of [a, b]) p.avanza(fin + 0.01); manda(a, b);
+    expect(a.combates).toHaveLength(0); expect(a.planetas[x].de).toBe(0); expect(b.jug[b.planetas[x].de].uid).toBe('a'); expect(b.porVer[0]).toEqual(a.porVer[0]); const r = a.acta(a.porVer[0]).r; expect(b.enTaller('centella') + (r.sinRetorno ? 2 : 0)).toBe(r.bajas[1].centella ?? 0); const c = b.res.cosecha; manda(a, b); expect(b.res.cosecha).toBe(c); expect(a.misVuelos()[0].vuelta).toBe(true);
+  });
+  it('si quien ataca no está conectado, la batalla ocurre igual y al volver encuentra el mismo resultado', () => {
+    const { a, b, x, manda, llega } = duelo(), dormida = JSON.parse(JSON.stringify(a.guarda())), c = nueva('c', 2); c.avanza(100); manda(b, c); b.avanza(llega + 0.01); c.avanza(llega + 0.01); expect(b.combates).toHaveLength(1); expect(c.combates).toHaveLength(1); expect(c.combates[0].de).toBe(0);
+    const fin = b.finDe(b.combates[0]); b.avanza(llega + 0.5); expect(b.publico().batallas).toHaveLength(1); b.avanza(fin + 0.01); c.avanza(fin + 0.01); expect(b.jug[b.planetas[x].de].uid).toBe('a'); expect(c.jug[c.planetas[x].de].uid).toBe('a'); b.cazas = { centella: 99 };
+    const fichas = JSON.parse(JSON.stringify([a.publico(), b.publico()])), vuelve = new Partida(U(), { uid: 'a', nick: 'a', plaza: 0 }, dormida); vuelve.avanza(fin + 300); expect(vuelve.planetas[x].de).not.toBe(0); vuelve.recibe(fichas, []); vuelve.avanza(fin + 301);
+    expect(vuelve.planetas[x].de).toBe(0); expect(vuelve.porVer[0]).toEqual(b.porVer[0]); expect(vuelve.batallas).toHaveLength(1);
+  });
+  it('si quien defiende no está conectado, al volver sufre la misma batalla', () => {
+    const { a, b, x, manda, llega } = duelo(), dormida = JSON.parse(JSON.stringify(b.guarda())); a.avanza(llega + 0.01); a.avanza(a.finDe(a.combates[0]) + 0.01); const fichas = JSON.parse(JSON.stringify([a.publico(), b.publico()])), vuelve = new Partida(U(), { uid: 'b', nick: 'b', plaza: 1 }, dormida); vuelve.avanza(a.t + 60); vuelve.recibe(fichas, []);
+    expect(vuelve.jug[vuelve.planetas[x].de].uid).toBe('a'); expect(vuelve.porVer).toHaveLength(1); expect(vuelve.combates).toHaveLength(0); expect(manda).toBeTruthy();
+  });
+  it('si da media vuelta en el último momento, no hay batalla', () => {
+    const { a, b, manda, llega } = duelo(); a.avanza(llega - 0.01); b.avanza(llega - 0.01); a.retira(a.misVuelos()[0].id); b.avanza(llega + 0.01); expect(b.combates).toHaveLength(1); manda(b); expect(b.combates).toHaveLength(0); b.avanza(llega + 60); expect(b.porVer).toHaveLength(0);
+  });
+  it('quien pierde sin retirada se queda sin esas naves', () => {
+    let visto = 0; for (let s = 1; s < 60 && visto < 2; s++) { const { a, llega } = duelo({ centella: 4, guardian: 0 }, { centella: 20 + s }); a.avanza(llega + 0.01); const b = a.combates[0], r = a.acta(b).r; expect(r.gana).toBe(1); a.avanza(a.finDe(b) + 0.01); expect(a.cazas).toEqual(r.sinRetorno ? {} : { centella: 4, guardian: 0 }); visto = r.sinRetorno ? 2 : 1; if (visto === 1 && s > 58) break; }
+    expect(visto).toBeGreaterThan(0);
   });
 });
 
@@ -145,4 +180,16 @@ describe('pactos', () => {
     const p = nueva(); p.avanza(25 * 1440); const x = p.planetas.find((q) => q.de > 0 && p.admite(q)); if (!x) throw new Error(); const j = p.jug[x.de]; p.naves.arca = 1; p.pasos.add('nave'); p.tec.add('n2'); p.res.influencia = 100; expect(p.envia(x, 'visita', NAVES[4], 'cultivo', false, { saludo: 'Hola' })).toBe(''); p.avanza(p.t + 700); expect(j.rel).toBeGreaterThanOrEqual(1); expect(p.charla(j).hilo.some((a) => a.x === 'Hola')).toBe(true); expect(p.sinLeer(j)).toBeGreaterThan(0);
     expect(p.ofrecePacto(j, x, 20)).toBe(''); p.avanza(p.t + 60); expect(p.pactoEn(x)?.x.v).toBe(20); const q = new Partida(U(), { uid: 'a', nick: 'a', plaza: 0 }, JSON.parse(JSON.stringify(p.guarda()))); expect(q.pactoEn(q.planetas[x.id])?.x.v).toBe(20);
   });
+});
+
+describe('planetas de los demás', () => {
+  it('lo construido se apunta y se lee igual', () => { const l = [{ e: 'hogar' as const, nv: 3 }, { e: null, nv: 0 }, { e: 'misiles' as const, nv: 5 }, { e: 'mina' as const, nv: 0, obra: { e: 'mina' as const, ini: 0, fin: 9 } }]; expect(apunta(l)).toBe('h3--x5--'); expect(leeCiudad('h3--x5--', 4)).toEqual([l[0], l[1], l[2], { e: null, nv: 0 }]); expect(leeCiudad('', 2)).toHaveLength(2); });
+  it('se ve la ciudad de otra persona, pero no se puede construir en ella', () => {
+    const a = nueva('a', 0), b = nueva('b', 1); b.res.cosecha = b.res.cristal = 1e5; b.construye(3, 'laser'); b.avanza(5); a.avanza(5); a.recibe(JSON.parse(JSON.stringify([b.publico()])), []); const q = a.planetas[b.natal.id]; expect(a.pisa(q)).toBe(false); a.mira(q); expect(a.parcelas.map((s) => s.e)).toEqual(b.sitios.map((s) => s.e)); expect(a.parcelas[3]).toEqual({ e: 'laser', nv: 1 }); a.res.cosecha = a.res.cristal = 1e5; expect(a.construye(5, 'laser')).toBe(false); expect(a.defensaDe(q).torres.l).toBe(1);
+  });
+  it('la ciudad de un robot enseña justo las torres con las que se defiende, y es la misma para todos', () => {
+    const a = nueva('a', 0), b = nueva('b', 1); for (const p of [a, b]) p.avanza(25 * 1440); for (const q of a.planetas.filter((x) => x.de > 1)) { a.mira(q); const t = a.defensaDe(q).torres, n = (e: string) => a.parcelas.reduce((k, s) => k + (s.e === e ? s.nv : 0), 0); expect([n('laser'), n('escudo'), n('misiles')]).toEqual([t.l, t.e, t.m]); b.mira(b.planetas[q.id]); expect(b.parcelas).toEqual(a.parcelas); }
+    const z = ciudadRobot(6, { def: {}, torres: { l: 7, e: 6, m: 9 } }, 42, creaAzar(1)); expect(z.reduce((k, s) => k + s.nv, 0)).toBeGreaterThanOrEqual(22);
+  });
+  it('un planeta sin dueño está vacío', () => { const a = nueva(); a.mira(libre(a)); expect(a.parcelas).toEqual([]); });
 });

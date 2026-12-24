@@ -32,7 +32,7 @@ export class Mano implements OnDestroy {
     if (this.en()) this.en.set(null);
   }
   private busca(d: string): [number, number, number, number] | null {
-    const p = this.g.p(); if (d.startsWith('@colono ')) { if (p.mundo === p.natal || this.nav.vista() !== 'planeta') return null; d = d.slice(8); }
+    const p = this.g.p(); if (d.startsWith('@colono ')) { if (p.mundo === p.natal || p.mundo.de !== 0 || this.nav.vista() !== 'planeta') return null; d = d.slice(8); }
     if (d.startsWith('@')) { const e = this.nav.escena(), q = this.nav.vista() === 'galaxia' && !this.nav.planeta() ? this.planeta(d) : null; if (!e || !q) return null; const [x, y, z] = e.proy(e.px(q)); if (z > 1 || x < 20 || y < 90 || x > innerWidth - 20 || y > innerHeight - 110) { e.ve(q); return null; } return [x - 24, y - 24, 48, 48]; }
     for (const e of document.querySelectorAll<HTMLElement>(d)) { const r = e.getBoundingClientRect(), caja = e.closest('aside, .desliza, .hoja')?.getBoundingClientRect(); if (caja && r.width && (r.bottom > caja.bottom + 2 || r.top < caja.top || r.left < caja.left || r.right > caja.right + 2)) { e.scrollIntoView({ block: 'center', inline: 'center' }); return null; } if (r.width && r.bottom > 40 && r.top < innerHeight - 10 && r.right > 0 && r.left < innerWidth) return [r.left, r.top, r.width, r.height]; } return null;
   }

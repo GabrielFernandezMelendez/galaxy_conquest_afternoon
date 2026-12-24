@@ -15,6 +15,8 @@ export class Idioma {
   /** Producción: con decimales solo cuando es pequeña. */
   cada(v: number): string { return this.num(v, v < 10 ? 1 : 0); }
   pct(v: number): string { return this.num(v, 1) + (this.actual === 'es' ? ' %' : '%'); }
+  /** Cuenta atrás de un combate: minutos y segundos */
+  reloj(seg: number): string { const s = Math.max(0, Math.round(seg)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
   /** Minutos de juego a tiempo real, que es lo que espera el jugador. */
   dura(min: number, ritmo = this.juego.partida()?.universo.ritmo ?? 1): string { const s = Math.max(0, Math.ceil((min * 60) / ritmo)); if (s < 90) return `${s} s`; const m = Math.ceil(s / 60); if (m < 60) return `${m} min`; if (m < 2880) return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; return `${Math.round(m / 1440)} ${this.actual === 'es' ? 'días' : 'days'}`; }
 }
