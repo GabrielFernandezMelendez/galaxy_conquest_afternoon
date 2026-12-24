@@ -7,6 +7,8 @@ export abstract class Red {
   /** `false` si los universos no salen de este dispositivo. */
   abstract readonly online: boolean;
   abstract uid(): Promise<string>;
+  /** Reserva el apodo para este jugador y suelta el anterior. `false` si ya es de otra persona. */
+  abstract reserva(apodo: string, anterior: string): Promise<boolean>;
   abstract crea(u: Universo): Promise<void>;
   abstract busca(codigo: string): Promise<Universo | null>;
   abstract abiertos(): Promise<Universo[]>;

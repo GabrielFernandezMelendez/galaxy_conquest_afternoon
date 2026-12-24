@@ -1,7 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { HORAS_AUSENTE, RECUERDO_MAX, Recurso, RECURSOS, Tamano } from '../dominio/catalogo';
 import { creaAzar, nuevoCodigo, Universo } from '../dominio/galaxia';
-import { Guardado, Jugador, Noticia, Partida } from '../dominio/partida';
+import { claveApodo, Guardado, Jugador, Noticia, Partida } from '../dominio/partida';
 import { Almacen } from './puertos/almacen';
 import { Cuentas } from './puertos/cuentas';
 import { Red } from './puertos/red';
@@ -9,7 +9,7 @@ import { Sonido } from './puertos/sonido';
 
 export type Idioma = 'es' | 'en';
 export type Graficos = 'ligeros' | 'normales' | 'altos';
-export interface Perfil { apodo: string; idioma: Idioma; musica: number; efectos: number; graficos: Graficos; recuerdo: number; ultimo: string | null; recuerdos: { nombre: string; dominio: number }[] }
+export interface Perfil { apodo: string; apodoFirme: boolean; idioma: Idioma; musica: number; efectos: number; graficos: Graficos; recuerdo: number; ultimo: string | null; recuerdos: { nombre: string; dominio: number }[] }
 interface Ficha { universo: Universo; plaza: number; uid: string; guardado: Guardado; real: number }
 export interface Regreso { minutos: number; ganado: Partial<Record<Recurso, number>> }
 
@@ -17,7 +17,7 @@ export interface Regreso { minutos: number; ganado: Partial<Record<Recurso, numb
 @Injectable({ providedIn: 'root' })
 export class Juego {
   private readonly almacen = inject(Almacen); readonly red = inject(Red); readonly cuentas = inject(Cuentas); readonly sonido = inject(Sonido);
-  readonly perfil = signal<Perfil>({ apodo: '', idioma: navigator.language.startsWith('es') ? 'es' : 'en', musica: 60, efectos: 80, graficos: 'normales', recuerdo: 0, ultimo: null, recuerdos: [], ...this.almacen.lee<Partial<Perfil>>('perfil') });
+  readonly perfil = signal<Perfil>({ apodo: '', apodoFirme: false, idioma: navigator.language.startsWith('es') ? 'es' : 'en', musica: 60, efectos: 80, graficos: 'normales', recuerdo: 0, ultimo: null, recuerdos: [], ...this.almacen.lee<Partial<Perfil>>('perfil') });
   readonly partida = signal<Partida | null>(null); readonly regreso = signal<Regreso | null>(null); readonly cuenta = signal<string | null>(null);
   private readonly tic = signal(0);
   /** La partida, renotificada en cada latido. Leerla en una plantilla la mantiene al día. */
@@ -31,6 +31,11 @@ export class Juego {
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.guarda(true); else this.late(); }); addEventListener('pagehide', () => this.guarda(true));
   }
   ajusta(c: Partial<Perfil>): void { this.perfil.update((p) => ({ ...p, ...c })); this.almacen.escribe('perfil', this.perfil()); this.sonido.volumen(this.perfil().musica / 100, this.perfil().efectos / 100); }
+  /** Comprueba el apodo y, si está libre, lo reserva y lo guarda. */
+  async ponApodo(apodo: string): Promise<'ok' | 'corto' | 'ocupado' | 'error'> {
+    const a = apodo.trim().replace(/\s+/g, ' '), n = this.perfil(); if (claveApodo(a).length < 2) return 'corto'; if (n.apodoFirme && a === n.apodo) return 'ok';
+    try { if (!(await this.red.reserva(a, n.apodoFirme ? n.apodo : ''))) return 'ocupado'; } catch { return 'error'; } this.ajusta({ apodo: a, apodoFirme: true }); return 'ok';
+  }
   refresca(): void { this.tic.update((n) => n + 1); }
   ficha(codigo: string | null): { universo: Universo; dia: number } | null { const f = codigo && this.almacen.lee<Ficha>('partida.' + codigo); return f ? { universo: f.universo, dia: Math.floor((this.ahora(f.universo)) / 1440) + 1 } : null; }
 

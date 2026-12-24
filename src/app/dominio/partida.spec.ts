@@ -1,6 +1,6 @@
 import { NAVES, SABERES, TIPOS } from './catalogo';
 import { creaAzar, generaGalaxia, limpiaCodigo, nuevoCodigo, Universo } from './galaxia';
-import { Partida } from './partida';
+import { claveApodo, Partida } from './partida';
 
 const U = (o: Partial<Universo> = {}): Universo => ({ codigo: 'LUNA-ABCDE', nombre: 'Prueba', tamano: 'pequeno', bots: true, abierto: false, ritmo: 1, semilla: 7, creado: 0, creador: 'a', ...o });
 const nueva = (uid = 'a', plaza = 0, u = U()) => new Partida(u, { uid, nick: uid, plaza }, null, 0, creaAzar(3));
@@ -66,4 +66,8 @@ describe('universo compartido', () => {
     const a = nueva('a', 0), b = nueva('b', 1); a.recibe([b.publico()], [{ a: 'a', b: 'b', nivel: 1, propuesta: 2, de: 'b' }]); expect(a.tratosRecibidos()[0].tipo).toBe(2);
     a.recibe([b.publico()], [{ a: 'a', b: 'b', nivel: 4, propuesta: 4, de: 'b' }]); expect(a.alianza()).toHaveLength(2);
   });
+});
+
+describe('apodos', () => {
+  it('trata como iguales los que solo cambian en mayúsculas, tildes o signos', () => { expect(claveApodo(' Ánima_7 ')).toBe('anima7'); expect(claveApodo('ANIMA 7')).toBe('anima7'); expect(claveApodo('--')).toBe(''); });
 });
