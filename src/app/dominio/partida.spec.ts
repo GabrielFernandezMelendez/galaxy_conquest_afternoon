@@ -54,6 +54,12 @@ describe('partida', () => {
     for (let i = 0; i < 3; i++) { expect(p.envia(x, 'influencia', NAVES[4], 'cultivo')).toBe(''); p.avanza(p.t + 1200); } expect(x.de).toBe(0);
     const h = p.planetas.find((q) => q.de > 0 && q.natal); if (!h) throw new Error(); for (let i = 0; i < 4; i++) { p.envia(h, 'influencia', NAVES[4], 'cultivo'); p.avanza(p.t + 1200); } expect(h.de).not.toBe(0);
   });
+  it('cada colonia convencida dobla el coste de la siguiente misión', () => {
+    const p = nueva(); p.avanza(30 * 1440); const l = p.planetas.filter((q) => q.de > 0 && !q.natal); p.res.influencia = 999; p.naves.arca = 1; p.pasos.add('nave'); expect(p.costeInfluencia()).toBe(20);
+    for (let i = 0; i < 3; i++) { p.envia(l[0], 'influencia', NAVES[4], 'cultivo'); p.avanza(p.t + 1200); } expect(l[0].de).toBe(0); expect(p.costeInfluencia()).toBe(40);
+    const antes = p.res.influencia; p.envia(l[1], 'influencia', NAVES[4], 'cultivo'); expect(p.res.influencia).toBeCloseTo(antes - 40, 5); p.retira(p.misVuelos()[0].id); expect(p.res.influencia).toBeCloseTo(antes, 5);
+    const q = new Partida(U(), { uid: 'a', nick: 'a', plaza: 0 }, JSON.parse(JSON.stringify(p.guarda()))); expect(q.costeInfluencia()).toBe(40);
+  });
   it('termina la temporada el día 42', () => { const p = nueva(); p.avanza(1e6); expect(p.terminada).toBe(true); expect(p.t).toBe(42 * 1440); });
 });
 

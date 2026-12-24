@@ -1,21 +1,36 @@
 name: Publicar en Firebase
+# Al fusionar un PR en la rama principal se publica la web. También se puede lanzar a mano desde la pestaña Actions
 on:
   push:
     branches: [main, base/estructura-inicial]
   workflow_dispatch:
 concurrency:
   group: publicar
-  cancel-in-progress: true
+  cancel-in-progress: false
 permissions:
   contents: read
+env:
+  PROYECTO: galaxy-conquest-afternoon
+  NG_CLI_ANALYTICS: 'false'
 jobs:
   publicar:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      NG_CLI_ANALYTICS: 'false'
-      CUENTA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
     steps:
+      - name: Comprobar el permiso de Firebase
+        env:
+          CUENTA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$CUENTA" ]; then
+            echo "::error title=Falta el permiso de Firebase::Crea el secreto FIREBASE_SERVICE_ACCOUNT. Los pasos están en el README, en «Publicar»."
+            exit 1
+          fi
+          printf '%s' "$CUENTA" > "$RUNNER_TEMP/cuenta.json"
+          if [ "$(jq -r .project_id "$RUNNER_TEMP/cuenta.json")" != "$PROYECTO" ]; then
+            echo "::error title=Clave equivocada::El secreto no es el archivo JSON completo de $PROYECTO."
+            exit 1
+          fi
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/cuenta.json" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -25,12 +40,18 @@ jobs:
       - run: timeout 180 npx ng test --watch=false
       # En algunos entornos ng termina la compilación pero no sale: se da por buena si dejó la web escrita
       - run: timeout 180 npx ng build || test -s dist/galaxy-conquest/browser/index.html
-      - name: Publicar la web
-        if: env.CUENTA != ''
+      # Primero las reglas: una web nueva con reglas viejas no podría guardar
+      - name: Publicar las reglas de la base de datos
         run: |
-          printf '%s' "$CUENTA" > "$RUNNER_TEMP/cuenta.json"
-          GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/cuenta.json" npx -y firebase-tools@16 deploy --only hosting --project galaxy-conquest-afternoon --non-interactive
-          rm -f "$RUNNER_TEMP/cuenta.json"
-      - name: Falta el secreto
-        if: env.CUENTA == ''
-        run: echo "::warning::No se ha publicado. Falta el secreto FIREBASE_SERVICE_ACCOUNT."
+          npm i --no-save --silent firebase-admin@14
+          node herramientas/publica-reglas.mjs
+      - name: Publicar la web
+        run: npx -y firebase-tools@16 deploy --only hosting --project "$PROYECTO" --non-interactive
+      - name: Comprobar que la web nueva responde
+        run: |
+          nueva=$(grep -o 'main-[A-Z0-9]*\.js' dist/galaxy-conquest/browser/index.html | head -1)
+          for i in 1 2 3 4 5 6; do curl -fsS "https://$PROYECTO.web.app/?v=$GITHUB_SHA" | grep -q "$nueva" && echo "Publicada: $nueva" && exit 0; sleep 10; done
+          echo "::error::La web no sirve la versión nueva ($nueva)."; exit 1
+      - name: Borrar la clave
+        if: always()
+        run: rm -f "$RUNNER_TEMP/cuenta.json"
