@@ -5,7 +5,11 @@ import { creaFugaz, vistaPlaneta } from './planeta.js';
 
 // Un lienzo, un renderizador: al cambiar de universo se rehacen las escenas, no el contexto gráfico.
 const renderizadores = new WeakMap();
-const CALIDAD = { ligeros: { px: 1, sombra: 0, plantas: 0.45 }, normales: { px: 1.6, sombra: 1536, plantas: 0.8 }, altos: { px: 2, sombra: 2048, plantas: 1 } };
+const CALIDAD = {
+  ligeros: { px: 1, sombra: 0, plantas: 0.4, cesped: 8000, mapa: 1024, malla: 60, nubes: 8 },
+  normales: { px: 1.6, sombra: 2048, plantas: 0.8, cesped: 30000, mapa: 1536, malla: 96, nubes: 16 },
+  altos: { px: 2, sombra: 3072, plantas: 1, cesped: 52000, mapa: 2048, malla: 120, nubes: 24 },
+};
 
 /** Dibuja una partida. Solo lee de `S`; no decide reglas. */
 export function creaEscena(cv, S, calidad = 'normales') {
@@ -113,7 +117,7 @@ export function creaEscena(cv, S, calidad = 'normales') {
   const proy = (v) => { const p = v.clone().project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; };
   function toca(e) { let m = null, md = 26; for (const p of S.planetas) { const [x, y, z] = proy(px(p)), d = Math.hypot(x - e.clientX, y - e.clientY); if (z < 1 && d < md) { md = d; m = p; } } api.alTocar && api.alTocar(m); }
   // Baja la carga en caliente si el dispositivo no llega
-  const aligera = () => { if (op.px === 1 && !ren.shadowMap.enabled) return false; op.px = 1; ren.setPixelRatio(1); ren.shadowMap.enabled = false; mide(); for (const e of [vp.escena, ga]) e.traverse((o) => { if (o.material) for (const m of [o.material].flat()) m.needsUpdate = true; if (o.isInstancedMesh && o !== bolas && o !== aire && o !== aros) o.count = Math.ceil(o.count * .5); }); return true; };
+  const aligera = () => { if (op.px === 1 && !ren.shadowMap.enabled) return false; op.px = 1; ren.setPixelRatio(1); ren.shadowMap.enabled = false; vp.nubes.apaga(); mide(); for (const e of [vp.escena, ga]) e.traverse((o) => { if (o.material) for (const m of [o.material].flat()) m.needsUpdate = true; if (o.isInstancedMesh && o !== bolas && o !== aire && o !== aros) o.count = Math.ceil(o.count * .5); }); return true; };
   const cierra = () => { corta.abort(); for (const e of [vp.escena, ga]) e.traverse((o) => { o.geometry?.dispose?.(); if (o.material) for (const m of [o.material].flat()) { m.map?.dispose?.(); m.dispose?.(); } }); cielo.dispose(); };
   let ultimo = -1, reloj = 0;
   Object.assign(api, { vista, zoom, aligera, cierra, construye: vp.construye, proy, px, SIT: vp.SIT, cam, nave, refresca() { ultimo = -1; }, alcance(a) { if (a !== alcance) { alcance = a; ultimo = -1; } }, elige(p) { marca.visible = !!p; if (p) { marca.position.copy(px(p)); marca.scale.setScalar(p.t * 2.6); } }, ve(p) { vista.fx = p; },

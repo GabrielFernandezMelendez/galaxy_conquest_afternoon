@@ -21,6 +21,13 @@
 - Probado en la web real con dos jugadores: crear, entrar con código, verse, proponer y aceptar un trato.
 - Límite conocido: las reglas frenan lo más evidente, pero sin servidor propio no se puede evitar del todo que alguien haga trampas con sus recursos.
 
+## Gráficos del planeta
+- Árboles, rocas, helechos y flores: modelos de Quaternius (CC0, poly.pizza). `herramientas/hornea-modelos.mjs` los aligera de 9 MB a 160 KB.
+- Montañas con crestas a varias escalas. El relieve sale de un mapa de normales por píxel y la nieve se posa según altura, pendiente y vaguadas.
+- Césped por sectores: solo se dibuja lo que está cerca, y toma el color del suelo.
+- Nubes volumétricas en el sombreador, que también dan sombra en el suelo.
+- Sombras ajustadas a lo que se ve. En ritmo rápido la luz va doce veces más lenta que el calendario.
+
 ## Reglas de la partida
 - Temporada de 42 días. Se conserva un recuerdo de hasta +20 % de producción.
 - Mientras no juegas se produce durante 12 horas como máximo.

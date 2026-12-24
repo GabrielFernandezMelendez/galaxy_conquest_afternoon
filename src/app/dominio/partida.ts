@@ -51,7 +51,8 @@ export class Partida {
 
   /** Hora del día en el planeta (0 a 24). `amanece` es la hora a la que empezó el universo. */
   amanece = 9;
-  get hora(): number { return (this.t / 60 + this.amanece) % 24; }
+  /** Hora de luz en el planeta. En ritmo rápido un día de temporada dura 48 s: la luz va doce veces más lenta para que el sol no dé vueltas sin parar. */
+  get hora(): number { return (this.t / 60 / (this.universo.ritmo > 1 ? 12 : 1) + this.amanece) % 24; }
 
   // ---- Consultas
   get terminada(): boolean { return this.t >= DIAS_TEMPORADA * 1440; }
