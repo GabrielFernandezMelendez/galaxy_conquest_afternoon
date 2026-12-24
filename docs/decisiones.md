@@ -4,7 +4,7 @@
 - Juego web incremental y cozy ambientado en el espacio, con naves espaciales y foco en el transporte.
 - Se avanza con progreso, conquista por influencia, diplomacia y combate opcional (24/12/2026; antes, sin combate). Con cada vecino se elige ir en paz o a pelear.
 - Dos tamaños: pequeño (12 jugadores, 120 planetas) y grande (60 y 600).
-- Máximo de 3 incursiones a la vez. El alcance depende de la nave.
+- Máximo de 3 incursiones a la vez (4 con el Éxodo). El alcance depende de la nave.
 - Mundo persistente: se guarda la hora de salida y de llegada, no la posición en tiempo real.
 - Reset de servidor cada mes o mes y medio, conservando algunas mejoras.
 - Mientras sea un prototipo, solo plan gratuito de Firebase (Spark). Sin Cloud Functions.
@@ -50,11 +50,22 @@
 - Una batalla ya empezada no se puede parar: está decidida al llegar. Antes sí: quien ataca puede dar media vuelta, y un acuerdo hace que un robot desista.
 - `arsenal.js`: modelos base horneados con `hornea-piezas.mjs ... combate`, con motores, cañones, luces y el color del jugador. Las piezas CC BY 3.0 se acreditan en Ajustes.
 
+## Eras y doctrinas
+- Cuatro eras (24/12/2026). No se compran: se pasa de era al producir lo que pide, todo a la vez. El tronco común es para todos y las mejoras de doctrina cuestan lo mismo en las cuatro.
+- En la era II se elige doctrina, y cada una cierra su contraria: Forja con Concordia y Jardín con Éxodo. Se puede cambiar una vez antes de la era III y se recupera el saber gastado.
+- Las mejoras de las eras II y III van en parejas y solo cabe una. Se puede sumar una segunda doctrina, solo con sus mejoras de la era II y sin su ventaja ni su inconveniente.
+- Cada mejora tiene una chispa: un reto que la abarata un 40 %. Cumplirlo vale para siempre.
+- Las cifras están en `dominio/doctrinas.ts` (`EFECTO`, `PIDE_ERA`, `DOCTRINAS`, `CHISPAS`). Se ajustaron simulando temporadas enteras contra robots, con un jugador automático que entra cinco veces al día: Forja acaba con entre el 28 y el 55 % del mapa, Jardín entre el 28 y el 36, Éxodo entre el 34 y el 38 y Concordia entre el 33 y el 38. La era III llega entre los días 10 y 15 y la IV, entre el 22 y el 34. Falta contrastarlo con personas.
+- Cada colonia ganada peleando deja una guarnición de 3 plazas de hangar. Sin ese freno, la Forja se quedaba con más de la mitad del mapa.
+- Lo que una doctrina cambia en una batalla viaja en su ficha (`temple`): todos los dispositivos llegan al mismo resultado.
+- Las partidas empezadas antes conservan lo aprendido. Su era sale de lo que ya sabían y, al elegir doctrina, se devuelve el saber de lo que no encaja.
+- El árbol es una constelación alrededor del planeta. Por debajo de 1000 px se ve una doctrina cada vez.
+
 ## Visitas, pactos y alianza general
 - `dominio/diplomacia.ts`: la relación entre dos jugadores es una lista de actos. Cada uno escribe solo su mitad en `charlas/{a_b}` y los dos leen el mismo estado.
 - Si nadie contesta a una visita en 12 horas de juego, se la acoge.
 - Admiten pacto dos de cada cinco planetas, según la semilla; nunca los natales. Romper uno se avisa con un día.
-- Con cinco pactos se abre la alianza general: se suma la producción de los dos y cada uno recibe la mitad. Solo una a la vez.
+- Con cinco pactos se abre la alianza general: se suma la producción de los dos y cada uno recibe la mitad. Solo una a la vez, salvo con la Federación de la Concordia, que permite dos.
 
 ## Colonias
 - Se puede aterrizar en ellas. Tienen seis parcelas y sus edificios rinden la mitad que en casa, para que crecer a lo ancho no deje sin sentido el planeta natal.
@@ -63,7 +74,7 @@
 - Bienvenida de cinco pantallas, ocho pasos con premio y una mano que señala dónde tocar (`organismos/mano.ts`). No bloquea nada. La guía completa está en el botón «?» y en Ajustes.
 
 ## Reglas de la partida
-- Construir lleva tiempo: 2, 20, 90, 360 y 1440 minutos de juego según el nivel. Caben dos obras a la vez y el edificio sigue produciendo con su nivel anterior.
+- Construir lleva tiempo: 2, 20, 90, 360 y 1440 minutos de juego según el nivel. Caben dos obras a la vez (tres con la Tercera cuadrilla) y el edificio sigue produciendo con su nivel anterior.
 - Temporada de 42 días. Se conserva un recuerdo de hasta +20 % de producción.
 - Mientras no juegas se produce durante 12 horas como máximo.
 - Ritmo «rápido» (30 veces más deprisa) pensado para probar: la temporada dura día y medio.

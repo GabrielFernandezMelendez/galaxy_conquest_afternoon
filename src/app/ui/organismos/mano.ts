@@ -14,7 +14,7 @@ const RUTA: Record<Paso, [donde: string, texto: string][]> = {
   nave: [['[data-g=lanza]:not(:disabled)', 'ma.lanza'], ['@libre', 'ma.libre'], ['[data-g=nav-galaxia]', 'ma.galaxia']],
   colonia: [['.ran button', 'ma.viaje'], ['[data-g=nav-galaxia]', 'ma.galaxia']],
   pisa: [['@colono [data-g=opcion]:not(:disabled)', 'ma.elige'], ['@colono .pin.v', 'ma.parcela'], ['[data-g=entra]', 'ma.entra'], ['@colonia', 'ma.colonia'], ['[data-g=nav-galaxia]', 'ma.galaxia']],
-  saber: [['.arb .ya', 'ma.saber'], ['.est', 'ma.sinsaber'], ['[data-g=nav-saber]', 'ma.navsaber']],
+  saber: [['[data-g=estudia]:not(:disabled)', 'ma.estudia'], ['[data-g=saber-ya]', 'ma.saber'], ['[data-g=saber]', 'ma.sinsaber'], ['[data-g=nav-saber]', 'ma.navsaber']],
   visita: [['[data-g=lanza]:not(:disabled)', 'ma.visita'], ['@vecino', 'ma.vecino'], ['[data-g=nav-galaxia]', 'ma.galaxia']],
   defensa: [['[data-g=ed-laser]:not(:disabled)', 'ma.laser'], ['[data-g=t-def][aria-pressed=false]', 'ma.def'], ['.pin.v', 'ma.parcela'], ['[data-g=nav-planeta]', 'ma.planeta']],
 };

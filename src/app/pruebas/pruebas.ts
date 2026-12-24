@@ -2,9 +2,10 @@ import { Component, inject, signal } from '@angular/core';
 import { Juego } from '../aplicacion/juego';
 import { RECURSOS, SABERES, TipoPlaneta, TIPOS } from '../dominio/catalogo';
 import { Batalla, creaEscuadra } from '../dominio/combate';
+import { DOCTRINAS, doctrinaDe, Era, IdDoctrina } from '../dominio/doctrinas';
 import type { Partida } from '../dominio/partida';
 import { Navegacion } from '../ui/navegacion';
-import { conecta, FUERZAS, medida, Modo, PRUEBA } from './consola';
+import { conecta, DOCTRINA, FUERZAS, medida, Modo, PRUEBA } from './consola';
 
 /** Panel para probar el juego sin esperar. Se descarga solo en `/?probar=...`, con una partida local. Va en español porque es para quien desarrolla el juego. */
 @Component({ selector: 'gc-pruebas', template: `@if (g.partida() && nav.pagina() === 'juego' && !nav.batalla() && !nav.cine() && (nav.vista() === 'planeta' || nav.vista() === 'galaxia') && nav.sitio() === null && !nav.planeta() && nav.charla() === null) { <section class="vidrio"><button type="button" class="t" (click)="abierto.set(!abierto())">Pruebas {{ abierto() ? '–' : '+' }}</button>@if (abierto()) { @for (b of botones; track b[0]) { <button type="button" class="sec" (click)="haz(b[1])">{{ b[0] }}</button> } <label>Fuerza que ataca <input type="range" min="2" max="60" [value]="ataca()" (input)="ataca.set(+$any($event.target).value)" /></label><label>Fuerza que defiende <input type="range" min="2" max="60" [value]="defiende()" (input)="defiende.set(+$any($event.target).value)" /></label> }</section> }`,
@@ -12,14 +13,14 @@ import { conecta, FUERZAS, medida, Modo, PRUEBA } from './consola';
 export class Pruebas {
   protected readonly g = inject(Juego); protected readonly nav = inject(Navegacion); protected readonly abierto = signal(innerWidth > 760); protected readonly ataca = signal(FUERZAS.ataca); protected readonly defiende = signal(FUERZAS.defiende);
   protected readonly botones: [string, (p: Partida) => void][] = [
-    ['+ Recursos', (p) => this.recursos(p)], ['Terminar obras ya', (p) => this.termina(p)], ['Hangar y escuadra', (p) => { this.hangar(p); this.nav.ve('flota'); }], ['Tres planetas', (p) => this.planetas(p)],
+    ['+ Recursos', (p) => this.recursos(p)], ['Terminar obras y estudio', (p) => this.termina(p)], ['Pasar de era', (p) => this.era(p, p.era + 1)], ['Hangar y escuadra', (p) => { this.hangar(p); this.nav.ve('flota'); }], ['Tres planetas', (p) => this.planetas(p)],
     ['Un robot me ataca', (p) => this.ataque(p)], ['Tres combates en el mapa', (p) => this.guerra(p)],
     ['Un robot me visita', (p) => this.visita(p)],
     ['Batalla entre robots', (p) => this.batalla(p)], ['Pasar un día', () => this.g.adelanta(1440)], ['Salir de la prueba', () => location.assign('/')],
   ];
   constructor() {
     if (PRUEBA) void this.empieza(PRUEBA); const con = (f: (p: Partida) => void) => () => this.haz(f);
-    conecta({ recursos: con((p) => this.recursos(p)), planetas: con((p) => this.planetas(p)), obras: con((p) => this.termina(p)), escuadra: con((p) => { this.hangar(p); this.nav.ve('flota'); }), dia: con(() => this.g.adelanta(1440)), guerra: con((p) => this.guerra(p)), visita: con((p) => this.visita(p)), ataque: (f) => { this.ataca.set(medida(f, this.ataca())); this.haz((p) => this.ataque(p)); }, batalla: (a, d) => { this.ataca.set(medida(a, this.ataca())); this.defiende.set(medida(d, this.defiende())); this.haz((p) => this.batalla(p)); } });
+    conecta({ recursos: con((p) => this.recursos(p)), planetas: con((p) => this.planetas(p)), obras: con((p) => this.termina(p)), escuadra: con((p) => { this.hangar(p); this.nav.ve('flota'); }), dia: con(() => this.g.adelanta(1440)), era: (n) => this.haz((p) => this.era(p, n)), doctrina: (d) => this.haz((p) => this.doctrina(p, d)), guerra: con((p) => this.guerra(p)), visita: con((p) => this.visita(p)), ataque: (f) => { this.ataca.set(medida(f, this.ataca())); this.haz((p) => this.ataque(p)); }, batalla: (a, d) => { this.ataca.set(medida(a, this.ataca())); this.defiende.set(medida(d, this.defiende())); this.haz((p) => this.batalla(p)); } });
   }
   protected haz(f: (p: Partida) => void): void { const p = this.g.partida(); if (p) f(p); this.g.refresca(); }
   // El modo se queda en la dirección: si se recarga la página, la prueba empieza de nuevo
@@ -27,13 +28,17 @@ export class Pruebas {
     for (const k of Object.keys(localStorage)) if (/^gc-pruebas\.(partida|sala)\./.test(k)) localStorage.removeItem(k);
     const tutorial = m === 'tutorial'; this.g.ajusta({ apodo: 'Piloto', apodoFirme: true, bienvenida: !tutorial, titulado: !tutorial }); this.nav.guia.set(tutorial); if (tutorial) this.abierto.set(false);
     await this.g.crea({ nombre: 'Pruebas: ' + m, tamano: 'pequeno', bots: true, abierto: false, ritmo: 30 }); const p = this.g.partida(); if (!p) return; this.nav.va('juego'); this.nav.ve('planeta'); if (tutorial) return;
-    for (const x of SABERES) p.tec.add(x.id); this.recursos(p); if (m === 'planetas') { this.planetas(p); } if (m === 'batalla' || m === 'guerra') { const e = setInterval(() => { if (this.nav.escena()) { clearInterval(e); this.haz((q) => (m === 'batalla' ? this.batalla(q) : this.guerra(q))); } }, 200); } this.g.refresca();
+    this.era(p, 2); this.recursos(p); if (m === 'planetas') { this.planetas(p); } if (m === 'doctrina') { this.doctrina(p, DOCTRINA); } if (m === 'batalla' || m === 'guerra') { const e = setInterval(() => { if (this.nav.escena()) { clearInterval(e); this.haz((q) => (m === 'batalla' ? this.batalla(q) : this.guerra(q))); } }, 200); } this.g.refresca();
   }
   private ataque(p: Partida): void { const j = p.jug.find((x) => x.bot && x.rel < 2); if (j) p.asalta(j, p.mundo, creaEscuadra(this.ataca(), Math.random), 6); }
   private visita(p: Partida): void { const j = p.jug.find((x) => x.bot && !x.rel) ?? p.jug.find((x) => x.bot); if (j) p.visitaBot(j); }
-  private recursos(p: Partida): void { for (const r of RECURSOS) p.res[r] += r === 'influencia' ? 5000 : 1e6; for (const id of ['lanzadera', 'carguero', 'crucero', 'arca'] as const) p.naves[id] = Math.max(1, p.naves[id]); for (const x of SABERES) p.tec.add(x.id); }
-  private termina(p: Partida): void { for (const q of p.mios()) for (const s of p.sitiosDe(q)) if (s.obra) s.obra.fin = p.t + 0.01; for (const c of p.astillero) c.fin = p.t + 0.01; for (const c of p.taller) c.fin = p.t + 0.01; this.g.adelanta(0.1); }
-  private hangar(p: Partida): void { const s = p.sitios.find((x) => x.e === 'hangar') ?? p.sitios.find((x) => !x.e && !x.obra); if (s) Object.assign(s, { e: 'hangar', nv: 5, obra: undefined }); p.cazas = { centella: 12, guardian: 4, martillo: 4, aurora: 3 }; p.cambio++; }
+  private recursos(p: Partida): void { for (const r of RECURSOS) p.res[r] += r === 'influencia' ? 5000 : 1e6; for (const id of ['lanzadera', 'carguero', 'crucero', 'arca'] as const) p.naves[id] = Math.max(1, p.naves[id]); }
+  /** Cambia de era y aprende el tronco común hasta ella. */
+  private era(p: Partida, n: number): void { p.era = Math.min(4, n) as Era; for (const x of SABERES) if (x.era <= p.era && !doctrinaDe(x.id)) p.tec.add(x.id); p.cambio++; }
+  /** Era IV con la doctrina hecha: la primera mejora de cada pareja y el remate. */
+  private doctrina(p: Partida, d: IdDoctrina): void { p.era = 2; p.doctrina = null; p.segunda = null; p.tec.clear(); p.eligeDoctrina(d); this.era(p, 4); for (const k of [0, 2, 4]) p.tec.add(DOCTRINAS[d].saberes[k]); if (d === 'forja') { this.hangar(p); p.cazas.insignia = 1; } this.nav.ve('saber'); }
+  private termina(p: Partida): void { if (p.estudio) p.estudio.fin = p.t + 0.01; for (const q of p.mios()) for (const s of p.sitiosDe(q)) if (s.obra) s.obra.fin = p.t + 0.01; for (const c of p.astillero) c.fin = p.t + 0.01; for (const c of p.taller) c.fin = p.t + 0.01; this.g.adelanta(0.1); }
+  private hangar(p: Partida): void { for (const s of p.sitios.filter((x) => x.e === 'hangar' || (!x.e && !x.obra)).slice(0, 2)) Object.assign(s, { e: 'hangar', nv: 5, obra: undefined }); p.cazas = { ...p.cazas, centella: 12, guardian: 4, martillo: 4, aurora: 3 }; p.cambio++; }
   /** Tres colonias cercanas, cada una de un bioma distinto y distinto también del planeta natal. */
   private planetas(p: Partida): void {
     const tipos = new Set<TipoPlaneta>([p.natal.tipo]), l = p.planetas.filter((q) => q.de < 0 && !q.reservado).sort((a, b) => p.lejos(a) - p.lejos(b)); let n = 0;

@@ -4,7 +4,7 @@ export type TipoPlaneta = 'bosque' | 'oceano' | 'arena' | 'hielo' | 'brasa' | 'b
 export type Oficio = 'cultivo' | 'mineria' | 'ciencia' | 'puerto';
 export type Defensa = 'laser' | 'escudo' | 'misiles' | 'hangar';
 export type Edificio = 'hogar' | 'huerto' | 'mina' | 'lab' | 'puerto' | 'embajada' | Defensa;
-export type IdCaza = 'centella' | 'guardian' | 'martillo' | 'aurora';
+export type IdCaza = 'centella' | 'guardian' | 'martillo' | 'aurora' | 'insignia';
 export type IdNave = 'capsula' | 'lanzadera' | 'carguero' | 'crucero' | 'arca';
 export type Coste = readonly [cosecha: number, cristal: number];
 
@@ -37,14 +37,18 @@ export const OFICIOS: Readonly<Record<Oficio, { recurso: Recurso; valor: number 
 };
 export const RECURSOS: readonly Recurso[] = ['cosecha', 'cristal', 'saber', 'influencia'];
 
-export interface Saber { readonly id: string; readonly rama: number; readonly col: number; readonly coste: number; readonly min: number; readonly req: readonly string[] }
-const s = (id: string, rama: number, col: number, coste: number, min: number, ...req: string[]): Saber => ({ id, rama, col, coste, min, req });
+export interface Saber { readonly id: string; readonly era: 1 | 2 | 3 | 4; readonly coste: number; readonly min: number }
+const s = (id: string, era: 1 | 2 | 3 | 4, coste: number, min: number): Saber => ({ id, era, coste, min });
+/** Mejoras de doctrina: cuestan lo mismo en todas (ver doctrinas.ts). */
+const d = (id: string, era: 2 | 3 | 4): Saber => s(id, era, { 2: 2100, 3: 24000, 4: 220000 }[era], { 2: 600, 3: 2100, 4: 4320 }[era]);
 export const SABERES: readonly Saber[] = [
-  s('h1', 0, 0, 40, 20), s('h2', 0, 1, 270, 120, 'h1'), s('h3', 0, 2, 2100, 600, 'h2'), s('h4', 0, 3, 24000, 2700, 'h3'), s('h5', 0, 4, 220000, 10080, 'h4'),
-  s('v1', 1, 0, 20, 5), s('v2', 1, 1, 180, 90, 'v1'), s('v3', 1, 2, 2400, 750, 'v2'), s('v4', 1, 3, 29000, 3240, 'v3', 'c3'), s('v5', 1, 4, 290000, 12600, 'v4'),
-  s('c1', 2, 0, 60, 30), s('c2', 2, 1, 300, 120, 'c1'), s('c3', 2, 2, 2200, 600, 'c2'), s('c4', 2, 3, 26000, 2700, 'c3'), s('c5', 2, 4, 250000, 11200, 'c4'),
-  s('n1', 3, 0, 40, 15), s('n2', 3, 1, 150, 80, 'n1'), s('n3', 3, 2, 2000, 600, 'n2'), s('n4', 3, 3, 22000, 2700, 'n3'), s('n5', 3, 4, 210000, 9800, 'n4', 'h4'),
+  // Tronco común, abierto para todos
+  s('v1', 1, 20, 5), s('c1', 1, 60, 30), s('n1', 1, 40, 15), s('h1', 1, 40, 20), s('v2', 2, 180, 90), s('c2', 2, 300, 120), s('n2', 2, 150, 80), s('v3', 3, 2400, 750), s('n4', 3, 22000, 2700), s('v4', 4, 29000, 3240),
+  // Forja, Jardín, Éxodo y Concordia
+  d('f1', 2), d('f2', 2), d('f3', 3), d('f4', 3), d('f5', 4), d('h2', 2), d('h3', 2), d('j3', 3), d('h4', 3), d('h5', 4),
+  d('c4', 2), d('x2', 2), d('c3', 3), d('c5', 3), d('v5', 4), d('k1', 2), d('k2', 2), d('n5', 3), d('n3', 3), d('k5', 4),
 ];
+export const saber = (id: string): Saber => SABERES.find((x) => x.id === id) as Saber;
 
 export const DIAS_TEMPORADA = 42;
 export const MAX_INCURSIONES = 3;
@@ -62,17 +66,22 @@ export const COLORES = ['#ff7d5c', '#5cc8c0', '#ffd77a', '#e58fc0', '#8fd07a', '
 export const BOTS = 'Lúa,Teo,Marta,Nico,Iria,Bruno,Kenji,Sabela,Olmo,Noa,Dario,Vega,Pau,Jimena,Xoel,Inés,Rocco,Aiko,Hugo,Carme,Leo,Uxía,Milo,Greta,Aitor,Sira,Enzo,Nerea,Otto,Lía,Izan,Maia,Saúl,Elba,Unai,Zoe,Gael,Alma,Ivo,Candela,Roi,Dafne,Eloy,Mina,Joel,Runa,Telmo,Ona,Axel,Brisa,Cael,Dalia,Efrén,Frida,Gonzalo,Hana,Ibai,Julia,Kai,Yago'.split(',');
 
 // ---- Combate
-export interface Caza { readonly id: IdCaza; readonly plazas: number; readonly fuerza: number; readonly ataque: number; readonly vida: number; readonly coste: Coste; readonly min: number }
+export interface Caza { readonly id: IdCaza; readonly plazas: number; readonly fuerza: number; readonly ataque: number; readonly vida: number; readonly coste: Coste; readonly min: number; readonly saber?: string; readonly unica?: boolean }
 /** Naves de combate. `fuerza` es la cifra que ve el jugador; `ataque` y `vida` son los que usa la batalla. */
 export const CAZAS: readonly Caza[] = [
   { id: 'centella', plazas: 1, fuerza: 10, ataque: 7, vida: 15, coste: [60, 90], min: 8 },
   { id: 'guardian', plazas: 3, fuerza: 30, ataque: 15, vida: 62, coste: [160, 260], min: 25 },
   { id: 'martillo', plazas: 4, fuerza: 45, ataque: 36, vida: 42, coste: [260, 360], min: 40 },
   { id: 'aurora', plazas: 2, fuerza: 20, ataque: 8, vida: 26, coste: [180, 200], min: 20 },
+  // La nave capitana de la Forja: solo una, y mientras aguanta las demás pegan más fuerte
+  { id: 'insignia', plazas: 10, fuerza: 150, ataque: 85, vida: 230, coste: [26000, 34000], min: 720, saber: 'f5', unica: true },
 ];
 /** Por nivel de torre. El escudo no dispara: absorbe daño antes que nadie. */
 export const TORRES = { laser: { fuerza: 25, ataque: 15, vida: 40 }, escudo: { fuerza: 40, ataque: 0, vida: 95 }, misiles: { fuerza: 40, ataque: 26, vida: 45 } } as const;
+export const ANIMO_INSIGNIA = 1.15;
 export const PLAZAS_HANGAR = 10;
+/** Plazas de hangar que ocupa la guarnición de cada colonia ganada peleando. */
+export const GUARNICION = 3;
 export const MAX_ASTILLERO = 5;
 /** Lo que se pierde como mucho en una derrota y lo que tardan en repararse las naves tocadas, en minutos de juego. */
 export const BOTIN = 0.15;

@@ -129,7 +129,7 @@ export function creaEscena(cv, S, calidad = 'normales') {
   return api;
 }
 
-const ZOOM = { capsula: 1.45, lanzadera: 1.35, carguero: 1.15, crucero: 1.3, arca: 1.3, centella: 1.25, guardian: .95, martillo: .92, aurora: 1.05 };
+const ZOOM = { capsula: 1.45, lanzadera: 1.35, carguero: 1.15, crucero: 1.3, arca: 1.3, centella: 1.25, guardian: .95, martillo: .92, aurora: 1.05, insignia: .62 };
 function retrata(nave, ids) {
   const r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(480, 300); const s = new T.Scene(), c = new T.PerspectiveCamera(28, 1.6, .1, 50); c.position.set(5.6, 3.1, 5.4); c.lookAt(0, 0, 0); s.add(new T.HemisphereLight('#e8fbf8', '#8a5a62', 1.7)); const l = new T.DirectionalLight('#fff0d8', 3); l.position.set(3, 6, 4); s.add(l); const fotos = {};
   for (const id of ids) { const g = nave(id); s.add(g); g.scale.setScalar(ZOOM[id]); r.render(s, c); fotos[id] = r.domElement.toDataURL(); s.remove(g); } r.dispose(); r.forceContextLoss(); return fotos;

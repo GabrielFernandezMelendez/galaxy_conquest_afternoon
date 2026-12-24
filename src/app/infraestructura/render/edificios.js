@@ -152,6 +152,6 @@ export function creaEdificios(T, { arbol }) {
     arca(t, col) { t.kit('grande', 0, -.7, 0, 0, [.27, .2, .27], { r: { 0: CREMA, 1: col, 2: MIEL, 3: TINTA } }); t.pon('aro', col, 0, -.18, 0, 1.45, 4, 1.45); t.vidrio('media', '#cdf5ff', 0, .1, 0, .95, .85, .95); t.pon('disco', VERDE, 0, .05, 0, .92, .1, .92); [[0, -.1], [.45, .3], [-.42, .25], [.2, -.5]].forEach(([x, z], i) => t.arbol(x, .12, z, .55 + (i % 2) * .12, ['#7ed492', '#ff9ac2', '#35c4b5', '#ffd166'][i])); for (let i = 0; i < 10; i++) t.pon('bola', VENTANA, Math.cos(i * .628) * 1.45, -.18, Math.sin(i * .628) * 1.45, .08, .08, .08, 0, 0, 0, 2); for (const l of [-1, 1]) t.pon('barra', TINTA, l * .6, -.4, -1.1, .2, .5, .2, 1.5708); },
   };
   // Muchas naves comparten dibujo: se monta una vez por tipo y color. Morro hacia +Z
-  const hechas = new Map(), nave = (id, col = CORAL) => { const k = id + col; if (!hechas.has(k)) { const t = taller(), a = AR.NAVES[id]; (a ?? NAVES[id])(t, col); hechas.set(k, t.cierra(new T.Group(), a ? (id === 'capitana' ? blindaje : casco) : opaco)); } return hechas.get(k).clone(); };
+  const hechas = new Map(), nave = (id, col = CORAL) => { const k = id + col; if (!hechas.has(k)) { const t = taller(), a = AR.NAVES[id]; (a ?? NAVES[id])(t, col); hechas.set(k, t.cierra(new T.Group(), a ? (id === 'capitana' || id === 'insignia' ? blindaje : casco) : opaco)); } return hechas.get(k).clone(); };
   return { armas, listo: (tipo) => armado || !AR.DEFENSAS[tipo], edificio, obra, vehiculo, nave, uL, uT, opaco, cristal, TIPOS: Object.keys(DIB) };
 }

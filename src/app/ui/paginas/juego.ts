@@ -6,9 +6,10 @@ import { AsedioVista } from '../organismos/asedio';
 import { BatallaVista } from '../organismos/batalla';
 import { CharlaVista } from '../organismos/charla';
 import { Hud } from '../organismos/hud';
-import { Flota, Liga, SaberVista, Vecinos } from '../organismos/menus';
+import { Flota, Liga, Vecinos } from '../organismos/menus';
 import { Mano } from '../organismos/mano';
 import { Panel } from '../organismos/panel';
+import { SaberVista } from '../organismos/saber';
 import { TarjetaEmbarque } from '../organismos/tarjeta-embarque';
 import { Tutorial } from '../organismos/tutorial';
 import { Navegacion } from '../navegacion';
@@ -22,5 +23,5 @@ import { Idioma, TPipe } from '../idiomas/idioma';
   styles: `.velo { position: fixed; inset: 0; z-index: 9; display: grid; place-items: center; padding: 20px; background: rgb(3 10 28 / 0.5); } .velo section { width: min(100%, 360px); padding: 24px; border-radius: 30px; display: grid; gap: 14px; text-align: center; } ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } li { display: flex; align-items: center; justify-content: center; gap: 9px; font: 600 20px var(--marca); }` })
 export class JuegoPagina {
   protected readonly g = inject(Juego); protected readonly nav = inject(Navegacion); protected readonly i = inject(Idioma); protected readonly recursos = RECURSOS;
-  constructor() { effect(() => { this.g.p(); untracked(() => { const l = this.g.vaciaAvisos(); for (const n of l) this.nav.avisa(this.i.noticia(n)); if (l.length) this.g.sonido.suena(l.some((n) => /paso|colonia|conquista|trato|saber|victoria|defiendes|pacto|general/.test(n.clave)) ? 'logro' : l.some((n) => n.clave === 'n.amenaza' || n.clave === 'n.combate.def') ? 'alarma' : 'aviso'); }); }); }
+  constructor() { effect(() => { this.g.p(); untracked(() => { const l = this.g.vaciaAvisos(); for (const n of l) this.nav.avisa(this.i.noticia(n)); if (l.length) this.g.sonido.suena(l.some((n) => /paso|colonia|conquista|trato|saber|victoria|defiendes|pacto|general|era|doctrina|segunda|chispa/.test(n.clave)) ? 'logro' : l.some((n) => n.clave === 'n.amenaza' || n.clave === 'n.combate.def') ? 'alarma' : 'aviso'); }); }); }
 }

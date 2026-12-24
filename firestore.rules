@@ -36,7 +36,7 @@ service cloud.firestore {
       match /jugadores/{uid} {
         allow read: if dentro();
         allow create, update: if soy(uid)
-          && request.resource.data.keys().hasOnly(['nick', 'plaza', 'reclamos', 'vuelos', 'visto', 'defensa', 'cazas', 'almacen', 'ritmo', 'batallas', 'mundos'])
+          && request.resource.data.keys().hasOnly(['nick', 'plaza', 'reclamos', 'vuelos', 'visto', 'defensa', 'cazas', 'almacen', 'ritmo', 'batallas', 'mundos', 'temple', 'extra'])
           && request.resource.data.nick is string && request.resource.data.nick.size() <= 16
           && request.resource.data.plaza is int
           && get(/databases/$(database)/documents/universos/$(codigo)/plazas/$(string(request.resource.data.plaza))).data.uid == uid
@@ -46,7 +46,9 @@ service cloud.firestore {
           && request.resource.data.get('ritmo', []) is list && request.resource.data.get('ritmo', []).size() <= 4
           && request.resource.data.get('defensa', {}) is map && request.resource.data.get('defensa', {}).size() <= 121
           && request.resource.data.get('mundos', {}) is map && request.resource.data.get('mundos', {}).size() <= 121
-          && request.resource.data.get('cazas', {}) is map && request.resource.data.get('cazas', {}).size() <= 4
+          && request.resource.data.get('cazas', {}) is map && request.resource.data.get('cazas', {}).size() <= 5
+          && request.resource.data.get('temple', []) is list && request.resource.data.get('temple', []).size() <= 3
+          && request.resource.data.get('extra', 0) is int && request.resource.data.get('extra', 0) >= 0 && request.resource.data.get('extra', 0) <= 9
           && request.resource.data.get('almacen', 0) is number
           && request.resource.data.visto == request.time;
         allow delete: if false;

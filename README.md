@@ -21,17 +21,18 @@ En la web publicada, abre la consola del navegador (F12) y escribe un comando:
 
 | Comando | Qué hace |
 | --- | --- |
-| `gc.recursos()` | Un millón de cada recurso y todo aprendido, a ritmo rápido |
+| `gc.recursos()` | Un millón de cada recurso, en la era II y sin doctrina elegida, a ritmo rápido |
+| `gc.doctrina('forja')` | Era IV con esa doctrina aprendida. También `jardin`, `exodo` y `concordia` |
 | `gc.planetas()` | Tres colonias de biomas distintos para visitar y construir |
 | `gc.batalla()` | Combate en vivo entre dos robots. Con fuerzas a elegir: `gc.batalla(40, 20)` |
 | `gc.guerra()` | Tres combates a la vez, para ver la señal en la galaxia |
 | `gc.tutorial()` | Partida nueva con el tutorial |
-| `gc.obras()`, `gc.escuadra()`, `gc.ataque()`, `gc.visita()`, `gc.dia()` | Con la partida de prueba abierta |
+| `gc.era(3)`, `gc.obras()`, `gc.escuadra()`, `gc.ataque()`, `gc.visita()`, `gc.dia()` | Con la partida de prueba abierta |
 | `gc.salir()` | Vuelve a tu partida |
 | `gc.ayuda()` | Lista de comandos |
 
 Abren una partida local en `/?probar=...` con su propio guardado. No tocan la partida real ni los universos compartidos, así que no sirven para hacer trampas.
-Con el repositorio en local, `npm run probar:recursos`, `probar:planetas`, `probar:batalla` y `probar:tutorial` hacen lo mismo.
+Con el repositorio en local, `npm run probar:recursos`, `probar:planetas`, `probar:batalla`, `probar:doctrina` y `probar:tutorial` hacen lo mismo.
 
 ## En línea
 
