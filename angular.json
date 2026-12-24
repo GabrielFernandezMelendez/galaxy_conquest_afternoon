@@ -88,21 +88,6 @@
                 },
                 "fonts": false
               }
-            },
-            "pruebas": {
-              "optimization": false,
-              "extractLicenses": false,
-              "sourceMap": true,
-              "fileReplacements": [
-                {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.pruebas.ts"
-                },
-                {
-                  "replace": "src/app/pruebas/pruebas.ts",
-                  "with": "src/app/pruebas/pruebas.activas.ts"
-                }
-              ]
             }
           },
           "defaultConfiguration": "production"
@@ -115,9 +100,6 @@
             },
             "development": {
               "buildTarget": "galaxy-conquest:build:development"
-            },
-            "pruebas": {
-              "buildTarget": "galaxy-conquest:build:pruebas"
             },
             "testers": {
               "buildTarget": "galaxy-conquest:build:testers"

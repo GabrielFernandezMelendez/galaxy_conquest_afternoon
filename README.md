@@ -17,16 +17,20 @@ Para probar dos jugadores en un mismo ordenador, abre la versión de testers en 
 
 ## Probar sin esperar
 
-Abren el juego en `http://localhost:4310`, sin internet y con un panel de pruebas. No tocan la partida publicada, y nada de esto llega a la web.
+En la web publicada, abre la consola del navegador (F12) y escribe un comando:
 
-| Comando | Qué abre |
+| Comando | Qué hace |
 | --- | --- |
-| `npm run probar:recursos` | Planeta natal con un millón de cada recurso y todo aprendido, a ritmo rápido |
-| `npm run probar:planetas` | Lo mismo, con tres colonias de biomas distintos para visitar y construir |
-| `npm run probar:batalla` | Una batalla en órbita entre dos robots |
-| `npm run probar:tutorial` | Partida nueva con el tutorial desde el principio |
+| `gc.recursos()` | Un millón de cada recurso y todo aprendido, a ritmo rápido |
+| `gc.planetas()` | Tres colonias de biomas distintos para visitar y construir |
+| `gc.batalla()` | Batalla entre dos robots. Con fuerzas a elegir: `gc.batalla(40, 20)` |
+| `gc.tutorial()` | Partida nueva con el tutorial |
+| `gc.obras()`, `gc.escuadra()`, `gc.ataque()`, `gc.visita()`, `gc.dia()` | Con la partida de prueba abierta |
+| `gc.salir()` | Vuelve a tu partida |
+| `gc.ayuda()` | Lista de comandos |
 
-Recargar la página empieza la prueba de nuevo.
+Abren una partida local en `/?probar=...` con su propio guardado. No tocan la partida real ni los universos compartidos, así que no sirven para hacer trampas.
+Con el repositorio en local, `npm run probar:recursos`, `probar:planetas`, `probar:batalla` y `probar:tutorial` hacen lo mismo.
 
 ## En línea
 
@@ -45,7 +49,7 @@ Proyecto de Firebase `galaxy-conquest-afternoon`, plan gratuito. Firestore está
 | `src/app/dominio` | Reglas del juego en TypeScript puro. Sin Angular, Three.js ni Firebase |
 | `src/app/aplicacion` | Casos de uso y puertos |
 | `src/app/infraestructura` | Adaptadores: almacén local, red local, Firebase, sonido y render 3D |
-| `src/app/pruebas` | Panel de `probar:*`. En la web publicada se sustituye por uno vacío |
+| `src/app/pruebas` | Comandos `gc.*` de la consola y panel de pruebas, que solo se descarga en `/?probar=...` |
 | `src/app/ui` | Atomic design: átomos, moléculas, organismos, plantillas y páginas. Textos en `ui/idiomas` (español e inglés) |
 
 Las dependencias van siempre hacia el dominio. Las decisiones están en [docs/decisiones.md](docs/decisiones.md).
