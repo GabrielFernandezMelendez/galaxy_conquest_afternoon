@@ -69,7 +69,7 @@ export function vistaPlaneta({ T, S, op, alisa, ren, mat, pon, G, C, V, nave, ci
       tie*=.86+.28*fr;float roca=max(smoothstep(.052,.085,hb+(fr-.5)*.035),smoothstep(.9,.76,pen+(fr-.5)*.14)*smoothstep(.02,.045,hb));
       float est=.5+.5*sin((h+fr*.018)*620.),veta=smoothstep(.45,.75,fb(d0*vec3(70.,150.,70.)+5.));vec3 pie=mix(ro*.62,ro*1.12,smoothstep(.25,.8,fr*.6+ff*.4));pie=mix(pie,ro*1.35,est*.16);pie=mix(pie,ro*.5,veta*.35);pie*=1.-.45*clamp(nn.w,0.,1.)+.22*clamp(-nn.w,0.,1.);
       tie=mix(tie,pie,roca);
-      float nieve=smoothstep(.074,.1,h+(fr-.5)*.045+clamp(nn.w,-.4,1.)*.03)*smoothstep(.42,.66,pen+(ff-.5)*.2+(fr-.5)*.2+smoothstep(.09,.19,h)*.3+clamp(nn.w,0.,1.)*.2);
+      float nieve=smoothstep(.058,.088,h+(fr-.5)*.045+clamp(nn.w,-.4,1.)*.03)*smoothstep(.34,.58,pen+(ff-.5)*.2+(fr-.5)*.2+smoothstep(.09,.19,h)*.3+clamp(nn.w,0.,1.)*.2);
       vec3 nv=mix(cu*vec3(.8,.87,.98),cu*1.04,smoothstep(.2,.75,fr*.45+ff*.55));tie=mix(tie,nv,nieve);tie*=.95+.1*gr;
       float ola=.5+.5*sin(h*900.+uT*1.1+k.a*9.);vec3 agua=mix(m0,m1,smoothstep(-.055,-.003,h));agua=mix(agua,mix(vec3(1.),m1,.25),smoothstep(-.0085,-.001,h)*(.3+.5*ola)*(1.-lava));
       float seco=smoothstep(-.0007,.0007,h);diffuseColor.rgb=mix(agua,tie,seco);
