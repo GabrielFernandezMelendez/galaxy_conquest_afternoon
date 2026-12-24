@@ -16,8 +16,8 @@ const mats = (t) => (c, m) => { const k = Object.keys(t).find((x) => m.name.incl
 const COMBATE = {
   caza: ['8G2xUSbSQT', Q], doble: ['9teac58P9uv', mats({ mat8: 4, mat23: 2, mat24: 5, mat25: 5 })], ala: ['ud8Y8uanwm', mats({ '.003': 0, '.004': 4, '.005': 3 })],
   sensor: ['diV_lzJhYgF', mats({ mat23: 3, mat17: 2, mat22: 1, mat15: 0, mat16: 6, mat5: 5 }), 0, 4200], capitana: ['d0P6-jqeIzK', mats({ mat17: 2, mat4: 5, mat12: 4, mat14: 4, mat21: 0, mat19: 1, mat15: 0, mat16: 6, mat13: 4, mat23: 3, mat1: 3 }), 0, 9000, Math.PI],
-  torreta: ['hThPXDCbwl', mats({ Black: 2, Orange: 4, LightGrey: 0, Grey: 6 })], canon: ['mNJ6poH7Cp', mats({ Black: 2, Orange: 4, LightGrey: 0, Grey: 6 })], misiles: ['RqnAj5N9fL', mats({ RedHead: 5, YellowGuns: 4, Yellow: 1, GrayGuns: 3, Gray: 0, Black: 2 })],
-  pilar: ['UzYErR2YTd', mats({ BlueStorage: 5, Blue: 4, Gray: 0 })], pista: ['847e', K], deposito: ['7d4f', K], tejado: ['69e7', K],
+  torreta: ['hThPXDCbwl', mats({ Black: 2, Orange: 4, LightGrey: 0, Grey: 6 })], misiles: ['RqnAj5N9fL', mats({ RedHead: 5, YellowGuns: 4, Yellow: 1, GrayGuns: 3, Gray: 0, Black: 2 })],
+  pilar: ['UzYErR2YTd', mats({ BlueStorage: 5, Blue: 4, Gray: 0 })], pista: ['847e', K],
 };
 const PIEZAS = LOTE === 'combate' ? COMBATE : {
   grande: ['f8e0', Q], domo: ['5ef5', Q], antena: ['f11f', Q], radar: ['ac21', Q], panel: ['2ef8', Q], paneles: ['897e', Q], rizos: ['385b', Q],

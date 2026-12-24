@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { NAVES } from '../../dominio/catalogo';
+import { CAZAS, NAVES } from '../../dominio/catalogo';
 import { creaMundos } from './mundos.js';
 import { creaFugaz, vistaPlaneta } from './planeta.js';
 
@@ -85,7 +85,7 @@ export function creaEscena(cv, S, calidad = 'normales') {
   cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); dedos.set(e.pointerId, e); if (dedos.size === 1) mov = 0; pin = 0; }, oye);
   cv.addEventListener('pointermove', (e) => { const a = dedos.get(e.pointerId); if (!a) return; const dx = e.clientX - a.clientX, dy = e.clientY - a.clientY; dedos.set(e.pointerId, e); mov += Math.abs(dx) + Math.abs(dy);
     if (dedos.size === 2) { const [p, q] = [...dedos.values()], d = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY); if (pin) zoom(pin / d); pin = d; return; }
-    if (vista.m === 'planeta') { vista.sigue = null; const k = .0004 + .0046 * Math.min(1, Math.max(0, (vista.d - 1.1) / 2.7)); vista.yaw -= dx * k; vista.pit = Math.max(-1.15, Math.min(1.25, vista.pit + dy * k)); } else { const k = vista.D * .0011 * 900 / H; vista.x -= dx * k; vista.y -= dy * k * 1.2; vista.fx = null; lim(); } }, oye);
+    if (lucha) return; if (vista.m === 'planeta') { vista.sigue = null; const k = .0004 + .0046 * Math.min(1, Math.max(0, (vista.d - 1.1) / 2.7)); vista.yaw -= dx * k; vista.pit = Math.max(-1.15, Math.min(1.25, vista.pit + dy * k)); } else { const k = vista.D * .0011 * 900 / H; vista.x -= dx * k; vista.y -= dy * k * 1.2; vista.fx = null; lim(); } }, oye);
   const suelta = (e) => { if (e.type === 'pointerup' && mov < 7 && dedos.size === 1 && vista.m === 'galaxia') toca(e); dedos.delete(e.pointerId); pin = 0; }; cv.addEventListener('pointerup', suelta, oye); cv.addEventListener('pointercancel', suelta, oye);
   const lim = () => { vista.x = Math.max(-S.radio - 1, Math.min(S.radio + 1, vista.x)); vista.y = Math.max(-S.radio - 1, Math.min(S.radio + 1, vista.y)); }, zoom = (k) => { if (vista.m === 'planeta') vista.d = Math.max(1.13, Math.min(7.5, 1 + (vista.d - 1) * k)); else vista.D = Math.max(4.5, Math.min(40 * Math.max(.5, FR), vista.D * k)); };
   cv.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * .001)); }, { passive: false, ...oye });
@@ -93,18 +93,33 @@ export function creaEscena(cv, S, calidad = 'normales') {
   function toca(e) { let m = null, md = 26; for (const p of S.planetas) { const [x, y, z] = proy(px(p)), d = Math.hypot(x - e.clientX, y - e.clientY); if (z < 1 && d < md) { md = d; m = p; } } api.alTocar && api.alTocar(m); }
   // Baja la carga en caliente si el dispositivo no llega
   const aligera = () => { if (op.px === 1 && !ren.shadowMap.enabled) return false; op.px = 1; ren.setPixelRatio(1); ren.shadowMap.enabled = false; vp.nubes.apaga(); mide(); for (const e of [vp.escena, ga]) e.traverse((o) => { if (o.material) for (const m of [o.material].flat()) m.needsUpdate = true; if (o.isInstancedMesh && o !== aros) o.count = Math.ceil(o.count * .5); }); return true; };
-  const cierra = () => { corta.abort(); for (const e of [vp.escena, ga]) e.traverse((o) => { o.geometry?.dispose?.(); if (o.material) for (const m of [o.material].flat()) { m.map?.dispose?.(); m.dispose?.(); } }); cielo.dispose(); };
+  const cierra = () => { acaba(); corta.abort(); for (const e of [vp.escena, ga]) e.traverse((o) => { o.geometry?.dispose?.(); if (o.material) for (const m of [o.material].flat()) { m.map?.dispose?.(); m.dispose?.(); } }); cielo.dispose(); };
+  // ---- Batalla en órbita sobre un planeta. Se dibuja con el mismo reloj para quien ataca y para quien defiende
+  let lucha = null, turno = 0; const recta = V(0, 1, 0);
+  function acaba() { if (!lucha) return; const L = lucha; lucha = null; vp.escena.remove(L.b.grupo); L.b.cierra(); vista.cine = null; Object.assign(vista, L.antes); cam.fov = 38; cam.near = .02; cam.up.copy(recta); cam.updateProjectionMatrix(); vp.orbitas(true); vp.hora(null); vp.teatro(null); }
+  async function pelea(o) {
+    acaba(); const mia = ++turno, [{ creaBatalla }] = await Promise.all([import('./batalla.js'), vp.armas()]); if (mia !== turno || corta.signal.aborted) return null;
+    if (o.teatro) vp.teatro(o.teatro); vp.hora(10.5); vp.orbitas(false); const yaw = .05, pit = .42, antes = { m: vista.m, yaw: vista.yaw, pit: vista.pit, d: vista.d, dd: vista.dd, ox: 0, oy: 0, ax: 0, ay: 0, sigue: null }; Object.assign(vista, { m: 'planeta', yaw, pit, d: 3.2, dd: 3.2, ox: 0, oy: 0, ax: 0, ay: 0, sigue: null });
+    vp.frame(cam, { ...vista, cine: null }, 1.5, reloj, 1); const n = V(Math.sin(yaw) * Math.cos(pit), Math.sin(pit), Math.cos(yaw) * Math.cos(pit)), q = new T.Quaternion().setFromUnitVectors(recta, n), k = .0125, b = creaBatalla(T, { nave, sol: vp.sol.value.clone().applyQuaternion(q.clone().invert()), guion: o.guion, mio: o.mio, colores: o.colores, semilla: o.semilla, fino: calidad === 'ligeros' ? .5 : 1 });
+    b.grupo.position.copy(n).multiplyScalar(1 + 25 * k); b.grupo.quaternion.copy(q); b.grupo.scale.setScalar(k); vp.escena.add(b.grupo); b.grupo.updateMatrixWorld(true); const mira = V(), L = lucha = { b, t: 0, antes, corre: true };
+    vista.cine = () => { const c = b.camara(L.t); cam.fov = W < H ? Math.min(74, c.fov * 1.45) : c.fov; cam.near = .004; cam.position.copy(c.p.applyMatrix4(b.grupo.matrixWorld)); mira.copy(c.m).applyMatrix4(b.grupo.matrixWorld); cam.up.copy(n); cam.lookAt(mira); cam.updateProjectionMatrix(); };
+    b.dibuja(0); return { dura: b.dura, get t() { return L.t; }, pon(t) { L.t = t; L.corre = true; }, para(v) { L.corre = !v; }, aguante: () => b.aguante(L.t), quedan: () => b.quedan(L.t), acaba() { if (lucha === L) acaba(); } };
+  }
   let ultimo = -1, reloj = 0;
-  Object.assign(api, { vista, zoom, aligera, cierra, construye: vp.construye, proy, px, SIT: vp.SIT, cam, nave, refresca() { ultimo = -1; }, alcance(a) { if (a !== alcance) { alcance = a; ultimo = -1; } }, elige(p) { marca.visible = !!p; if (p) { marca.position.copy(px(p)); marca.scale.setScalar(p.t * 2.6); } }, ve(p) { vista.fx = p; },
-    frame(dt) { if (!quieto) reloj += dt; const f = 1 - Math.exp(-dt * 6); vista.ax += (vista.ox - vista.ax) * f; vista.ay += (vista.oy - vista.ay) * f; if (Math.abs(vista.ax) + Math.abs(vista.ay) > .5) cam.setViewOffset(W, H, vista.ax, vista.ay, W, H); else cam.clearViewOffset(); const vert = W < H ? 1.5 : 1;
+  Object.assign(api, { vista, zoom, aligera, cierra, construye: vp.construye, proy, px, SIT: vp.SIT, cam, nave, pelea, refresca() { ultimo = -1; }, alcance(a) { if (a !== alcance) { alcance = a; ultimo = -1; } }, elige(p) { marca.visible = !!p; if (p) { marca.position.copy(px(p)); marca.scale.setScalar(p.t * 2.6); } }, ve(p) { vista.fx = p; },
+    frame(dt) { if (!quieto) reloj += dt; const f = 1 - Math.exp(-dt * 6); vista.ax += (vista.ox - vista.ax) * f; vista.ay += (vista.oy - vista.ay) * f; if (Math.abs(vista.ax) + Math.abs(vista.ay) > .5) cam.setViewOffset(W, H, vista.ax, vista.ay, W, H); else cam.clearViewOffset(); const vert = W < H ? 1.5 : 1; if (lucha) { if (lucha.corre) lucha.t = Math.min(lucha.b.dura, lucha.t + dt); lucha.b.dibuja(lucha.t); }
       if (vista.m === 'planeta') { vista.dd += (vista.d - vista.dd) * f * .7; if (vista.sigue) { const p = vista.sigue.g.position, dy = ((Math.atan2(p.x, p.z) - vista.yaw + 9.4248) % 6.2832) - 3.1416; vista.yaw += dy * f; vista.pit += (Math.asin(p.y / p.length()) - vista.pit) * f; } vp.frame(cam, { ...vista, d: vista.dd }, dt, reloj, vert); }
       else { if (vista.fx) { vista.x += (vista.fx.x - vista.x) * f; vista.y += (vista.fx.y - vista.y) * f; } if (ultimo !== S.cambio) { territorio(); ultimo = S.cambio; } vuelos(dt); const D = vista.D * (W < H ? 1.25 : 1); uG.t.value = reloj; astrosG.userData.tic(reloj); { const q = Math.min(1, Math.max(0, (D - 4.5) / 16)), e = .62 + .42 * q * (2 - q); cam.position.set(vista.x, D * Math.sin(e), vista.y + D * Math.cos(e)); } cam.lookAt(vista.x, 0, vista.y); cam.updateMatrixWorld(); fugazG(cam, dt, 0); if (marca.visible) marca.rotation.y = reloj; cam.updateMatrixWorld(); ren.render(ga, cam); } } });
   return api;
 }
 
-let fotos = null;
-/** Retratos de las naves para el hangar: el mismo modelo que vuela por el mapa. */
-export function retratos(nave) {
-  if (fotos) return fotos; const r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(480, 300); const s = new T.Scene(), c = new T.PerspectiveCamera(28, 1.6, .1, 50); c.position.set(5.6, 3.1, 5.4); c.lookAt(0, 0, 0); s.add(new T.HemisphereLight('#e8fbf8', '#8a5a62', 1.7)); const l = new T.DirectionalLight('#fff0d8', 3); l.position.set(3, 6, 4); s.add(l); fotos = {};
-  for (const n of NAVES) { const g = nave(n.id); s.add(g); g.scale.setScalar({ capsula: 1.45, lanzadera: 1.35, carguero: 1.15, crucero: 1.3, arca: 1.3 }[n.id]); r.render(s, c); fotos[n.id] = r.domElement.toDataURL(); s.remove(g); } r.dispose(); r.forceContextLoss(); return fotos;
+const ZOOM = { capsula: 1.45, lanzadera: 1.35, carguero: 1.15, crucero: 1.3, arca: 1.3, centella: 1.25, guardian: .95, martillo: .92, aurora: 1.05 };
+function retrata(nave, ids) {
+  const r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(480, 300); const s = new T.Scene(), c = new T.PerspectiveCamera(28, 1.6, .1, 50); c.position.set(5.6, 3.1, 5.4); c.lookAt(0, 0, 0); s.add(new T.HemisphereLight('#e8fbf8', '#8a5a62', 1.7)); const l = new T.DirectionalLight('#fff0d8', 3); l.position.set(3, 6, 4); s.add(l); const fotos = {};
+  for (const id of ids) { const g = nave(id); s.add(g); g.scale.setScalar(ZOOM[id]); r.render(s, c); fotos[id] = r.domElement.toDataURL(); s.remove(g); } r.dispose(); r.forceContextLoss(); return fotos;
 }
+let fotos = null, fotosCaza = null;
+/** Retratos de las naves para el hangar: el mismo modelo que vuela por el mapa. */
+export const retratos = (nave) => (fotos ??= retrata(nave, NAVES.map((n) => n.id)));
+/** Lo mismo con las naves de combate, que se descargan la primera vez que hacen falta. */
+export const retratosCaza = (e) => (fotosCaza ??= e.vp.armas().then(() => retrata(e.nave, CAZAS.map((n) => n.id))));

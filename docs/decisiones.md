@@ -2,7 +2,7 @@
 
 ## Acordado
 - Juego web incremental y cozy ambientado en el espacio, con naves espaciales y foco en el transporte.
-- Sin combate. Se avanza con progreso, conquista por influencia y diplomacia.
+- Se avanza con progreso, conquista por influencia, diplomacia y combate opcional (24/12/2026; antes, sin combate). Con cada vecino se elige ir en paz o a pelear.
 - Dos tamaños: pequeño (12 jugadores, 120 planetas) y grande (60 y 600).
 - Máximo de 3 incursiones a la vez. El alcance depende de la nave.
 - Mundo persistente: se guarda la hora de salida y de llegada, no la posición en tiempo real.
@@ -35,10 +35,27 @@
 - Las naves del mapa usan un reloj propio que corre entre los pasos de medio segundo de la partida.
 - Al terminar una obra, el edificio brota con un rebote. Solo se rehace la parcela que cambia.
 
-## Combate (propuesta en `feat/combate-propuesta`)
-- `arsenal.js`: naves y defensas. Modelos base horneados con `hornea-piezas.mjs ... combate`; encima llevan motores, cañones, luces y el color del jugador. El casco tiene planchas dibujadas en el sombreador.
-- `batalla.js`: la pelea es una función del tiempo. El mismo segundo da la misma imagen, así se puede repetir y se ve igual en los dos dispositivos.
-- Créditos obligatorios (CC BY 3.0, poly.pizza): mastjie (8G2xUSbSQT), Aaron Clifford (9teac58P9uv), akushal_hin (ud8Y8uanwm), Danni Bittman (diV_lzJhYgF), Jacques Fourie (d0P6-jqeIzK) y Zsky (RqnAj5N9fL, UzYErR2YTd). La torre láser es de Quaternius (CC0). Hay que mostrarlos en Ajustes antes de publicar.
+## Combate
+- `dominio/combate.ts` decide la batalla con una función pura: las mismas escuadras y el mismo identificador dan siempre el mismo resultado. Quien ataca guarda la ficha de la batalla en su documento; los demás la repiten y ven lo mismo.
+- `render/batalla.js` la representa: el mismo segundo da la misma imagen. Las caídas salen en el orden que marcó el dominio.
+- La resuelve el dispositivo de quien ataca al llegar la nave, con la defensa que el otro tenga publicada. Si está desconectado, se resuelve cuando vuelva a entrar.
+- El planeta natal no se pierde: como mucho, un 15 % del almacén. Las naves tocadas van 40 minutos al taller. Un planeta queda protegido un día tras cada batalla.
+- Los robots solo atacan a quien tiene hangar, desde el segundo día, y nunca se quedan con una colonia.
+- Las piezas de combate (640 KB) y la batalla se descargan solo al construir una defensa o al ver una pelea.
+- Una batalla ya empezada no se puede parar: está decidida al llegar. Antes sí: quien ataca puede dar media vuelta, y un acuerdo hace que un robot desista.
+- `arsenal.js`: modelos base horneados con `hornea-piezas.mjs ... combate`, con motores, cañones, luces y el color del jugador. Las piezas CC BY 3.0 se acreditan en Ajustes.
+
+## Visitas, pactos y alianza general
+- `dominio/diplomacia.ts`: la relación entre dos jugadores es una lista de actos. Cada uno escribe solo su mitad en `charlas/{a_b}` y los dos leen el mismo estado.
+- Si nadie contesta a una visita en 12 horas de juego, se la acoge.
+- Admiten pacto dos de cada cinco planetas, según la semilla; nunca los natales. Romper uno se avisa con un día.
+- Con cinco pactos se abre la alianza general: se suma la producción de los dos y cada uno recibe la mitad. Solo una a la vez.
+
+## Colonias
+- Se puede aterrizar en ellas. Tienen seis parcelas y sus edificios rinden la mitad que en casa, para que crecer a lo ancho no deje sin sentido el planeta natal.
+
+## Tutorial
+- Bienvenida de cinco pantallas, ocho pasos con premio y una mano que señala dónde tocar (`organismos/mano.ts`). No bloquea nada. La guía completa está en el botón «?» y en Ajustes.
 
 ## Reglas de la partida
 - Construir lleva tiempo: 2, 20, 90, 360 y 1440 minutos de juego según el nivel. Caben dos obras a la vez y el edificio sigue produciendo con su nivel anterior.

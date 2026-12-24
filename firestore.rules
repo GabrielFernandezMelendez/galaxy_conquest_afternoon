@@ -36,12 +36,17 @@ service cloud.firestore {
       match /jugadores/{uid} {
         allow read: if dentro();
         allow create, update: if soy(uid)
-          && request.resource.data.keys().hasOnly(['nick', 'plaza', 'reclamos', 'vuelos', 'visto'])
+          && request.resource.data.keys().hasOnly(['nick', 'plaza', 'reclamos', 'vuelos', 'visto', 'defensa', 'cazas', 'almacen', 'ritmo', 'batallas'])
           && request.resource.data.nick is string && request.resource.data.nick.size() <= 16
           && request.resource.data.plaza is int
           && get(/databases/$(database)/documents/universos/$(codigo)/plazas/$(string(request.resource.data.plaza))).data.uid == uid
           && request.resource.data.reclamos is list && request.resource.data.reclamos.size() <= 120
           && request.resource.data.vuelos is list && request.resource.data.vuelos.size() <= 3
+          && request.resource.data.get('batallas', []) is list && request.resource.data.get('batallas', []).size() <= 4
+          && request.resource.data.get('ritmo', []) is list && request.resource.data.get('ritmo', []).size() <= 4
+          && request.resource.data.get('defensa', {}) is map && request.resource.data.get('defensa', {}).size() <= 121
+          && request.resource.data.get('cazas', {}) is map && request.resource.data.get('cazas', {}).size() <= 4
+          && request.resource.data.get('almacen', 0) is number
           && request.resource.data.visto == request.time;
         allow delete: if false;
       }
@@ -64,6 +69,20 @@ service cloud.firestore {
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nivel']) && request.auth.uid != resource.data.de && request.resource.data.nivel == resource.data.propuesta)
           // Rechazar
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['propuesta']) && request.auth.uid != resource.data.de && request.resource.data.propuesta == resource.data.nivel));
+        allow delete: if false;
+      }
+
+      // Charlas entre dos: solo las leen ellos y cada uno escribe únicamente su mitad
+      match /charlas/{par} {
+        function nueva() { return request.resource.data; }
+        function mitad() { return request.auth.uid == nueva().a ? 'da' : 'db'; }
+        allow read: if dentro() && request.auth.uid in resource.data.partes;
+        allow create: if dentro() && nueva().keys().hasOnly(['a', 'b', 'partes', mitad()])
+          && nueva().partes == [nueva().a, nueva().b] && request.auth.uid in nueva().partes
+          && par == nueva().a + '_' + nueva().b && nueva()[mitad()] is list && nueva()[mitad()].size() <= 80;
+        allow update: if dentro() && request.auth.uid in resource.data.partes
+          && nueva().diff(resource.data).affectedKeys().hasOnly([mitad()])
+          && nueva()[mitad()] is list && nueva()[mitad()].size() <= 80;
         allow delete: if false;
       }
     }

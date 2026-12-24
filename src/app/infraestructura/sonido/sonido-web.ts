@@ -2,7 +2,7 @@ import { Efecto, Sonido } from '../../aplicacion/puertos/sonido';
 
 // Música y efectos sintetizados: sin archivos que descargar ni licencias que gestionar.
 const ACORDES = [[220, 277.18, 329.63, 415.3], [174.61, 220, 261.63, 329.63], [196, 246.94, 293.66, 369.99], [164.81, 207.65, 246.94, 311.13]], PENTA = [440, 493.88, 554.37, 659.25, 739.99, 880];
-const TONOS: Record<Efecto, [nota: number, retraso: number, dura: number][]> = { toque: [[660, 0, 0.07]], obra: [[392, 0, 0.12], [523, 0.08, 0.16]], despega: [[196, 0, 0.5], [294, 0.12, 0.5], [440, 0.26, 0.6]], logro: [[523, 0, 0.18], [659, 0.1, 0.18], [784, 0.2, 0.2], [1047, 0.32, 0.5]], aviso: [[784, 0, 0.12], [1047, 0.1, 0.25]], no: [[220, 0, 0.12], [185, 0.09, 0.18]] };
+const TONOS: Record<Efecto, [nota: number, retraso: number, dura: number][]> = { toque: [[660, 0, 0.07]], obra: [[392, 0, 0.12], [523, 0.08, 0.16]], despega: [[196, 0, 0.5], [294, 0.12, 0.5], [440, 0.26, 0.6]], logro: [[523, 0, 0.18], [659, 0.1, 0.18], [784, 0.2, 0.2], [1047, 0.32, 0.5]], aviso: [[784, 0, 0.12], [1047, 0.1, 0.25]], no: [[220, 0, 0.12], [185, 0.09, 0.18]], boom: [[82, 0, 0.5], [61, 0.04, 0.7], [123, 0, 0.16]], alarma: [[587, 0, 0.22], [440, 0.24, 0.22], [587, 0.48, 0.3]] };
 
 export class SonidoWeb extends Sonido {
   private c: AudioContext | null = null; private mus: GainNode | null = null; private efe: GainNode | null = null; private vm = 0.6; private ve = 0.8; private paso = 0;

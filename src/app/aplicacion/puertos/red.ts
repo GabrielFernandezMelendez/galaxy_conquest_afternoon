@@ -1,7 +1,8 @@
 import type { Universo } from '../../dominio/galaxia';
-import type { JugadorRed, Relacion, Trato } from '../../dominio/partida';
+import type { Acto } from '../../dominio/diplomacia';
+import type { Dialogo, JugadorRed, Relacion, Trato } from '../../dominio/partida';
 
-export interface EstadoRed { jugadores: JugadorRed[]; tratos: Trato[] }
+export interface EstadoRed { jugadores: JugadorRed[]; tratos: Trato[]; dialogos: Dialogo[] }
 /** Universos compartidos. Cada jugador escribe solo lo suyo; el dominio combina los datos de todos. */
 export abstract class Red {
   /** `false` si los universos no salen de este dispositivo. */
@@ -19,5 +20,7 @@ export abstract class Red {
   abstract publica(codigo: string, j: JugadorRed): Promise<void>;
   abstract propone(codigo: string, de: string, a: string, tipo: Relacion): Promise<void>;
   abstract contesta(codigo: string, yo: string, otro: string, si: boolean): Promise<void>;
+  /** Escribe mi mitad de la charla con otra persona. */
+  abstract habla(codigo: string, yo: string, otro: string, actos: Acto[]): Promise<void>;
 }
 export const claveTrato = (a: string, b: string): string => [a, b].sort().join('_');

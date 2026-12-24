@@ -1,5 +1,4 @@
 import { PIEZAS } from './piezas.js';
-import { COMBATE } from './piezas-combate.js';
 import { creaArsenal } from './arsenal.js';
 
 // Edificios, vehículos y mobiliario. Se montan con piezas de los packs (repintadas con nuestra paleta) y formas propias torneadas.
@@ -20,7 +19,9 @@ export function creaEdificios(T, { arbol }) {
   const cristal = new T.MeshPhysicalMaterial({ vertexColors: true, transparent: true, opacity: .3, roughness: .06, metalness: 0, depthWrite: false, side: T.DoubleSide, emissive: '#9fe9ff', emissiveIntensity: .07 });
 
   // ---- Piezas de los packs
-  const kit = {}; for (const [k, p] of Object.entries({ ...PIEZAS, ...COMBATE })) { const P = new Int16Array(bytes(p.p)), N = new Int8Array(bytes(p.N)); kit[k] = { n: p.n, d: p.d, pos: Float32Array.from(P, (v) => v / 32767 * p.m), nor: Float32Array.from(N, (v) => v / 127), rol: new Uint8Array(bytes(p.r)), oc: new Uint8Array(bytes(p.o)), idx: new Uint16Array(bytes(p.i)) }; }
+  const kit = {}, abre = (piezas) => { for (const [k, p] of Object.entries(piezas)) { const P = new Int16Array(bytes(p.p)), N = new Int8Array(bytes(p.N)); kit[k] = { n: p.n, d: p.d, pos: Float32Array.from(P, (v) => v / 32767 * p.m), nor: Float32Array.from(N, (v) => v / 127), rol: new Uint8Array(bytes(p.r)), oc: new Uint8Array(bytes(p.o)), idx: new Uint16Array(bytes(p.i)) }; } }; abre(PIEZAS);
+  // Las piezas de combate pesan: solo se descargan al construir una defensa o al ver una batalla
+  let armado = false, armando = null; const armas = () => (armando ??= import('./piezas-combate.js').then((m) => { abre(m.COMBATE); armado = true; }));
   const ROLES = [CREMA, HUESO, TINTA, '#20304f', CORAL, MENTA, '#c9d2dd'];
 
   // ---- Formas propias
@@ -137,7 +138,7 @@ export function creaEdificios(T, { arbol }) {
     for (let i = 0; i < 3; i++) t.kit('cajon', 3.4 + i * 1.6, 0, 6.6 - (i % 2) * .7, i, 2.2, { r: { 4: [MENTA, CORAL, MIEL][i] } }); for (let i = 0; i < 5; i++) t.pon('barra', MADERA, -3 + (i % 3) * .42, .22 + Math.floor(i / 3) * .4, 6.4, .2, 3.4, .2, 0, 0, 1.5708); for (const x of [-7.4, 0, 7.4]) { t.pon('cono', CORAL, x, 0, 7.6, .4, .95, .4); t.pon('bola', NEON, x, 1.05, 7.6, .16, .16, .16, 0, 0, 0, 2); } t.cierra(g);
     const p = taller(), pl = new T.Group(); p.pon(bloque(1.3, 1.2, 1.3, .2), MIEL, 0, .5, 0); p.pon(bloque(.5, .45, 9.4, .1), CORAL, 0, 1.3, 3.6); p.pon(bloque(1, .9, 1.4, .15), TINTA, 0, 1.2, -1.9); p.pon('barra', TINTA, 0, -.6, 7, .04, 3.6, .04); p.pon(bloque(1.7, .35, 1.2, .1), CREMA, 0, -2.5, 7); p.pon('bola', NEON, 0, 1.75, 8, .2, .2, .2, 0, 0, 0, 2); p.cierra(pl); pl.position.set(-6.6, 11.1, -6.2); pl.scale.setScalar(.95); g.add(pl); g.userData.pluma = pl; return g; }
   /** Dibuja un edificio de nivel `n` dentro del grupo `g` */
-  function edificio(g, tipo, n) { const t = taller(), d = AR.DEFENSAS[tipo]; (d ?? DIB[tipo])(t, n); return t.cierra(g, d ? blindaje : opaco); }
+  function edificio(g, tipo, n) { const t = taller(), d = AR.DEFENSAS[tipo]; if (d && !armado) return obra(g, true); (d ?? DIB[tipo])(t, n); return t.cierra(g, d ? blindaje : opaco); }
   const VEHICULOS = {
     rover(t, col) { t.kit('rover', 0, 0, 0, 0, .55, { r: { 0: col, 1: CREMA, 2: HUESO, 3: TINTA, 4: MIEL } }); }, largo(t, col) { t.kit('roverlargo', 0, 0, 0, 0, .55, { r: { 0: col, 1: CREMA, 2: HUESO, 3: TINTA, 4: MIEL } }); }, bola(t, col) { t.kit('roverbola', 0, 0, 0, 0, .5, { r: { 0: col, 1: CREMA, 2: HUESO, 3: TINTA } }); }, camion(t, col) { t.kit('camion', 0, 0, 0, 0, 3.4, { r: { 0: col, 6: CREMA, 4: MIEL } }); },
   };
@@ -152,5 +153,5 @@ export function creaEdificios(T, { arbol }) {
   };
   // Muchas naves comparten dibujo: se monta una vez por tipo y color. Morro hacia +Z
   const hechas = new Map(), nave = (id, col = CORAL) => { const k = id + col; if (!hechas.has(k)) { const t = taller(), a = AR.NAVES[id]; (a ?? NAVES[id])(t, col); hechas.set(k, t.cierra(new T.Group(), a ? (id === 'capitana' ? blindaje : casco) : opaco)); } return hechas.get(k).clone(); };
-  return { edificio, obra, vehiculo, nave, uL, uT, opaco, cristal, TIPOS: Object.keys(DIB) };
+  return { armas, listo: (tipo) => armado || !AR.DEFENSAS[tipo], edificio, obra, vehiculo, nave, uL, uT, opaco, cristal, TIPOS: Object.keys(DIB) };
 }

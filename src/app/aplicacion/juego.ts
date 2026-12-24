@@ -9,7 +9,7 @@ import { Sonido } from './puertos/sonido';
 
 export type Idioma = 'es' | 'en';
 export type Graficos = 'ligeros' | 'normales' | 'altos';
-export interface Perfil { apodo: string; apodoFirme: boolean; idioma: Idioma; musica: number; efectos: number; graficos: Graficos; recuerdo: number; ultimo: string | null; recuerdos: { nombre: string; dominio: number }[] }
+export interface Perfil { apodo: string; apodoFirme: boolean; idioma: Idioma; musica: number; efectos: number; graficos: Graficos; recuerdo: number; ultimo: string | null; recuerdos: { nombre: string; dominio: number }[]; bienvenida?: boolean; titulado?: boolean }
 interface Ficha { universo: Universo; plaza: number; uid: string; guardado: Guardado; real: number }
 export interface Regreso { minutos: number; ganado: Partial<Record<Recurso, number>> }
 
@@ -76,9 +76,13 @@ export class Juego {
     if (f) { const antes = { ...p.res }, fuera = this.ahora(u) - p.t; p.avanza(this.ahora(u), HORAS_AUSENTE * 60 * u.ritmo); const min = (Date.now() - f.real) / 60000; if (min > 3 && fuera > 0) this.regreso.set({ minutos: min, ganado: Object.fromEntries(RECURSOS.map((r) => [r, Math.max(0, p.res[r] - antes[r])])) }); }
     else p.avanza(this.ahora(u), 0);
     this.partida.set(p); this.publicado = ''; this.ajusta({ ultimo: u.codigo }); this.guarda(true);
-    this.baja = this.red.escucha(u.codigo, (e) => { p.recibe(e.jugadores, e.tratos); this.refresca(); }); this.latido = window.setInterval(() => this.late(), 500);
+    this.baja = this.red.escucha(u.codigo, (e) => { p.recibe(e.jugadores, e.tratos, e.dialogos); this.refresca(); }); this.latido = window.setInterval(() => this.late(), 500);
   }
-  private late(): void { const p = this.partida(); if (!p) return; p.avanza(this.ahora(p.universo)); this.refresca(); this.publica(p); if (Date.now() - this.ultimoGuardado > 10000) this.guarda(); }
+  private late(): void { const p = this.partida(); if (!p) return; p.avanza(this.ahora(p.universo)); this.refresca(); this.publica(p); this.habla(p); if (Date.now() - this.ultimoGuardado > 10000) this.guarda(); }
+  /** Manda lo nuevo de cada charla. Si falla la conexión, se queda pendiente para el siguiente latido. */
+  private habla(p: Partida): void { for (const plaza of [...p.sucios]) { p.sucios.delete(plaza); const j = p.jug.find((x) => x.plaza === plaza); if (j && !j.bot && j.uid) this.red.habla(p.universo.codigo, this.uid, j.uid, p.misActos(j)).catch(() => { setTimeout(() => p.sucios.add(plaza), 5000); }); } }
+  /** Adelanta el reloj del universo. Solo se usa en las herramientas de prueba. */
+  adelanta(min: number): void { const p = this.partida(); if (!p) return; p.universo.creado -= (min / p.universo.ritmo) * 60000; this.late(); }
   private publica(p: Partida): void { const j = p.publico(), t = JSON.stringify(j); if (t === this.publicado) return; const antes = this.publicado; this.publicado = t; this.red.publica(p.universo.codigo, j).catch(() => { this.publicado = antes; }); }
   guarda(nube = false): void {
     const p = this.partida(); if (!p) return; this.ultimoGuardado = Date.now(); const f: Ficha = { universo: p.universo, plaza: p.yo.plaza, uid: this.uid, guardado: p.guarda(), real: Date.now() }; this.almacen.escribe('partida.' + p.universo.codigo, f);
