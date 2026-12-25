@@ -50,8 +50,13 @@ jobs:
       - name: Comprobar que la web nueva responde
         run: |
           nueva=$(grep -o 'main-[A-Z0-9]*\.js' dist/galaxy-conquest/browser/index.html | head -1)
-          for i in 1 2 3 4 5 6; do curl -fsS "https://$PROYECTO.web.app/?v=$GITHUB_SHA" | grep -q "$nueva" && echo "Publicada: $nueva" && exit 0; sleep 10; done
+          for i in 1 2 3 4 5 6; do curl -fsS "https://$PROYECTO.web.app/?v=$GITHUB_SHA" | grep -q "$nueva" && echo "::notice title=Publicado::Versión $(jq -r .version package.json)" && exit 0; sleep 10; done
           echo "::error::La web no sirve la versión nueva ($nueva)."; exit 1
+      # Si el navegador guarda la portada, después de publicar se seguiría viendo la versión anterior
+      - name: Comprobar que la portada no se queda en caché
+        run: |
+          cache=$(curl -fsSI "https://$PROYECTO.web.app/" | tr -d '\r' | grep -i '^cache-control:' || true); echo "$cache"
+          case "$cache" in *no-cache*) ;; *) echo "::warning::La portada se guarda en caché ($cache).";; esac
       - name: Borrar la clave
         if: always()
         run: rm -f "$RUNNER_TEMP/cuenta.json"

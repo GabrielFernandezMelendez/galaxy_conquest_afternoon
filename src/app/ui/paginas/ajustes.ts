@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { version } from '../../../../package.json';
 import { Juego } from '../../aplicacion/juego';
 import { Deslizador } from '../moleculas/deslizador';
 import { Selector } from '../moleculas/selector';
@@ -20,8 +21,9 @@ const CREDITOS: [autor: string, id: string, uso: string][] = [['mastjie', '8G2xU
   <button type="button" class="sec" (click)="nav.va('ayuda')">{{ 'ay.abre' | t }}</button>
   <div class="dato pila s"><div><b>{{ 'aj.cero' | t }}</b><small>{{ (seguro() ? 'aj.cero.seguro' : 'aj.cero.d') | t }}</small></div>@if (seguro()) { <div class="dosb"><button type="button" class="sec" (click)="seguro.set(false)">{{ 'aj.cero.no' | t }}</button><button type="button" class="go s" data-g="cero" (click)="cero()">{{ 'aj.cero.si' | t }}</button></div> } @else { <button type="button" class="sec" (click)="seguro.set(true)">{{ 'aj.cero' | t }}</button> }</div>
   <details class="dato"><summary>{{ 'aj.creditos' | t }}</summary><p>{{ 'aj.creditos.d' | t }}</p><ul>@for (c of creditos; track c[1]) { <li>{{ c[0] }}: <a [href]="'https://poly.pizza/m/' + c[1]" target="_blank" rel="noopener">{{ c[2] | t }}</a></li> }</ul></details>
-  @if (g.partida()) { <button type="button" class="sec" (click)="g.sale(); nav.va('inicio')">{{ 'aj.salir' | t }}</button> }</gc-hoja>`, styles: `.dosb { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .dosb .go { min-height: 48px; } summary { cursor: pointer; font: 600 17px/1.2 var(--marca); min-height: 28px; } details p { margin: 6px 0; font-size: 14px; } li { font-size: 14px; padding: 3px 0; } a { color: var(--cian); }` })
-export class Ajustes { protected readonly g = inject(Juego); protected readonly nav = inject(Navegacion); private readonly i = inject(Idioma); protected readonly creditos = CREDITOS; protected readonly hhmm = hhmm; protected readonly minutos = MINUTOS_TUTORIAL; protected readonly graficos = computed(() => ['ligeros', 'normales', 'altos'].map((v) => ({ v, n: this.i.t('gr.' + v) })));
+  @if (g.partida()) { <button type="button" class="sec" (click)="g.sale(); nav.va('inicio')">{{ 'aj.salir' | t }}</button> }
+  <p class="version">{{ 'aj.version' | t: { v: version } }}</p></gc-hoja>`, styles: `.version { text-align: center; font-size: 14px; color: var(--tinta-2); font-variant-numeric: tabular-nums; } .dosb { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .dosb .go { min-height: 48px; } summary { cursor: pointer; font: 600 17px/1.2 var(--marca); min-height: 28px; } details p { margin: 6px 0; font-size: 14px; } li { font-size: 14px; padding: 3px 0; } a { color: var(--cian); }` })
+export class Ajustes { protected readonly g = inject(Juego); protected readonly nav = inject(Navegacion); private readonly i = inject(Idioma); protected readonly creditos = CREDITOS; /** Sale de package.json. Sube en cada PR: así se sabe de un vistazo qué hay publicado. */ protected readonly version = version; protected readonly hhmm = hhmm; protected readonly minutos = MINUTOS_TUTORIAL; protected readonly graficos = computed(() => ['ligeros', 'normales', 'altos'].map((v) => ({ v, n: this.i.t('gr.' + v) })));
   /** Primer toque: pregunta. Segundo: borra. */ protected readonly seguro = signal(false);
   protected cero(): void { this.g.deCero(); this.nav.reinicia(); }
 }

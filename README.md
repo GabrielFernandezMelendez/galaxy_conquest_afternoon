@@ -46,6 +46,8 @@ Proyecto de Firebase `galaxy-conquest-afternoon`, plan gratuito. Firestore está
 
 Al fusionar un PR en `base/estructura-inicial`, `.github/workflows/publicar.yml` pasa las pruebas, publica las reglas de Firestore y la web, y comprueba que la versión nueva responde. El resultado se ve en la pestaña **Actions** de GitHub.
 
+Para saber qué hay publicado, mira el número al final de **Ajustes**. Sale de `version` en `package.json` y hay que subirlo en cada PR: `npm version patch --no-git-tag-version`.
+
 Hace falta darle permiso una sola vez:
 
 1. En [Firebase, cuentas de servicio](https://console.firebase.google.com/project/galaxy-conquest-afternoon/settings/serviceaccounts/adminsdk), pulsa **Generar nueva clave privada**. Se descarga un archivo `.json`.
