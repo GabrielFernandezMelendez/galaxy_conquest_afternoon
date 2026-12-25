@@ -6,7 +6,7 @@ import type { Planeta } from '../dominio/galaxia';
 import { Escena, retratosCaza } from '../infraestructura/render/escena.js';
 import { NAVES } from '../dominio/catalogo';
 
-export type Pagina = 'inicio' | 'crear' | 'unirse' | 'ajustes' | 'cuenta' | 'ayuda' | 'descanso' | 'juego';
+export type Pagina = 'inicio' | 'crear' | 'unirse' | 'ajustes' | 'cuenta' | 'ayuda' | 'descanso' | 'tutorial' | 'juego';
 export type Vista = 'planeta' | 'galaxia' | 'flota' | 'saber' | 'vecinos' | 'liga';
 /** Lo que se ve de los encargos: la ficha de quien pide algo, la lista, la fiesta por cumplir los tres o el adorno que se está colocando. */
 export type HojaEncargos = { v: 'uno'; i: number } | { v: 'lista' } | { v: 'fiesta' } | { v: 'mueve'; id: IdAdorno };
@@ -15,17 +15,18 @@ export type HojaEncargos = { v: 'uno'; i: number } | { v: 'lista' } | { v: 'fies
 export class Navegacion {
   private readonly juego = inject(Juego);
   readonly pagina = signal<Pagina>('inicio'); readonly vista = signal<Vista>('planeta'); readonly escena = signal<Escena | null>(null); readonly codigo = signal('');
-  readonly sitio = signal<number | null>(null); readonly planeta = signal<Planeta | null>(null); readonly tarjeta = signal(false); readonly batalla = signal<Batalla | null>(null); /** Plaza del vecino con el que se habla. */ readonly charla = signal<number | null>(null); /** La mano del tutorial. */ readonly guia = signal(true); readonly fotosCaza = signal<Record<string, string>>({}); readonly mensajes = signal<{ id: number; txt: string }[]>([]);
+  readonly sitio = signal<number | null>(null); readonly planeta = signal<Planeta | null>(null); readonly tarjeta = signal(false); readonly batalla = signal<Batalla | null>(null); /** Plaza del vecino con el que se habla. */ readonly charla = signal<number | null>(null); /** La mano de los primeros pasos. */ readonly guia = signal(true); readonly fotosCaza = signal<Record<string, string>>({}); readonly mensajes = signal<{ id: number; txt: string }[]>([]);
   readonly encargos = signal<HojaEncargos | null>(null);
+  /** Combate que se ha visto acabar, mientras se enseña su resultado. */ readonly visto = signal<Batalla | null>(null);
   /** Cámara de cine en el combate que se está viendo. */ readonly cine = signal(false);
   /** Combate en marcha en el planeta que se tiene delante, o `null`. */
   readonly combate = computed<Batalla | null>(() => { const p = this.juego.p(); return p && this.pagina() === 'juego' && this.vista() === 'planeta' && !this.batalla() ? (p.combateEn(p.mundo) ?? null) : null; });
   private antes: Pagina = 'inicio'; private seq = 0;
-  va(p: Pagina): void { const fuera = ['ajustes', 'cuenta', 'ayuda', 'descanso']; if (fuera.includes(p) && !fuera.includes(this.pagina())) this.antes = this.pagina(); this.pagina.set(p); this.juego.sonido.suena('toque'); }
+  va(p: Pagina): void { const fuera = ['ajustes', 'cuenta', 'ayuda', 'descanso', 'tutorial']; if (fuera.includes(p) && !fuera.includes(this.pagina())) this.antes = this.pagina(); this.pagina.set(p); this.juego.sonido.suena('toque'); }
   /** Vuelve al inicio como si se abriera la web por primera vez. */
   reinicia(): void { this.cierra(); this.tarjeta.set(false); this.charla.set(null); this.batalla.set(null); this.cine.set(false); this.guia.set(true); this.antes = 'inicio'; this.va('inicio'); this.vista.set('planeta'); }
   vuelve(): void { this.pagina.set(this.antes); }
-  ve(v: Vista): void { this.cierra(); this.tarjeta.set(false); this.charla.set(null); this.vista.set(v); const e = this.escena(); if (e) { e.vista.sigue = null; if (v === 'planeta' || v === 'galaxia') e.vista.m = v; } this.juego.sonido.suena('toque'); }
+  ve(v: Vista): void { this.cierra(); this.tarjeta.set(false); this.charla.set(null); this.visto.set(null); this.vista.set(v); const e = this.escena(); if (e) { e.vista.sigue = null; if (v === 'planeta' || v === 'galaxia') e.vista.m = v; } this.juego.sonido.suena('toque'); }
   cierra(): void { this.sitio.set(null); this.planeta.set(null); this.encargos.set(null); const e = this.escena(); e?.elige(null); e?.alcance(0); }
   abreSitio(i: number): void { this.planeta.set(null); this.encargos.set(null); this.sitio.set(i); this.juego.sonido.suena('toque'); }
   abrePlaneta(p: Planeta | null): void { if (!p) return this.cierra(); this.sitio.set(null); this.planeta.set(p); this.escena()?.elige(p); this.escena()?.ve(p); this.juego.sonido.suena('toque'); }

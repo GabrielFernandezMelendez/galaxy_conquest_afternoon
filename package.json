@@ -13,7 +13,8 @@
     "probar:planetas": "node herramientas/probar.mjs planetas",
     "probar:batalla": "node herramientas/probar.mjs batalla",
     "probar:doctrina": "node herramientas/probar.mjs doctrina",
-    "probar:tutorial": "node herramientas/probar.mjs tutorial"
+    "probar:tutorial": "node herramientas/probar.mjs tutorial",
+    "probar:pasos": "node herramientas/probar.mjs pasos"
   },
   "private": true,
   "packageManager": "npm@10.9.9",

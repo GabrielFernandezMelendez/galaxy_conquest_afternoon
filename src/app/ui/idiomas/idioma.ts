@@ -1,5 +1,6 @@
 import { inject, Injectable, Pipe, PipeTransform } from '@angular/core';
 import { Juego } from '../../aplicacion/juego';
+import type { Coste } from '../../dominio/catalogo';
 import type { Noticia } from '../../dominio/partida';
 import { en } from './en';
 import { Clave, es } from './es';
@@ -11,6 +12,11 @@ export class Idioma {
   get actual(): 'es' | 'en' { return this.juego.perfil().idioma; }
   t(clave: string, d: Datos = {}): string { const m = (this.actual === 'es' ? es : en)[clave as Clave] ?? clave; return m.replace(/\{(\w+)\}/g, (_, k: string) => String(d[k] ?? '')); }
   noticia(n: Noticia): string { const p: Datos = { ...n.p }; if (p['edificio']) p['edificio'] = this.t('ed.' + p['edificio']); if (p['habitante']) p['habitante'] = this.t('ha.' + p['habitante']); if (p['nave']) p['nave'] = this.t('na.' + p['nave']); if (p['caza']) p['caza'] = this.t('ca.' + p['caza']); if (p['saber']) p['saber'] = this.t('s.' + p['saber']); if (p['doctrina']) p['doctrina'] = this.t('do.' + p['doctrina']); if (p['tipo']) p['tipo'] = this.t('rel.' + p['tipo']).toLowerCase(); return this.t(n.clave, p); }
+  /** Qué falta para pagar algo y cuándo se tendrá. Cadena vacía si ya se puede. */
+  falta(c: Coste): string {
+    const x = this.juego.p().falta(c); if (!x.cosecha && !x.cristal) return '';
+    return `${this.t(x.cosecha && x.cristal ? 'fa.dos' : x.cosecha ? 'fa.cosecha' : 'fa.cristal', { a: this.num(x.cosecha), b: this.num(x.cristal) })} ${x.min < Infinity ? this.t('fa.cuando', { t: this.dura(x.min) }) : this.t('fa.nunca')}`;
+  }
   num(v: number, dec = 0): string { const l = this.actual === 'es' ? 'es-ES' : 'en-GB'; for (const [k, s] of [[1e6, 'M'], [1e4, 'k']] as const) if (v >= k) return (v / (s === 'M' ? 1e6 : 1e3)).toLocaleString(l, { maximumFractionDigits: 1 }) + s; return (dec ? v : Math.floor(v)).toLocaleString(l, { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
   /** Producción: con decimales solo cuando es pequeña. */
   cada(v: number): string { return this.num(v, v < 10 ? 1 : 0); }
