@@ -84,6 +84,14 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 ## Tutorial
 - Bienvenida de cinco pantallas, ocho pasos con premio y una mano que señala dónde tocar (`organismos/mano.ts`). No bloquea nada. La guía completa está en el botón «?» y en Ajustes.
 
+## Encargos
+- Cada día de temporada, tres de los cinco habitantes con nombre (Tila, Mei, Cosmo, Odo y Pía) piden algo. Salen de la semilla, la plaza, el día y lo que se puede hacer hoy: nunca se pide algo imposible (`dominio/encargos.ts`).
+- Se puede cambiar uno al día. Lo que quede cumplido sin recoger se cobra solo al cambiar de día.
+- Los premios equivalen a 45 minutos de producción, con un mínimo. En la simulación, cumplir los tres cada día cambia el mapa final entre 0 y 1 puntos.
+- Con los tres recogidos se gana un adorno. Hay doce, no dan ventaja, se colocan donde se quiera y se conservan entre temporadas (van en el perfil y en cada partida). Los amigos los ven al visitarte.
+- Si en un planeta nuevo el sitio elegido cae en agua o en una parcela, el adorno se dibuja en el hueco seco más cercano.
+- Los encargos aparecen al acabar o saltar el tutorial.
+
 ## Reglas de la partida
 - Construir lleva tiempo: 2, 20, 90, 360 y 1440 minutos de juego según el nivel. Caben dos obras a la vez (tres con la Tercera cuadrilla) y el edificio sigue produciendo con su nivel anterior.
 - Temporada de 42 días. Se conserva un recuerdo de hasta +20 % de producción.

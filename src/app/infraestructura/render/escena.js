@@ -1,5 +1,7 @@
 import * as T from 'three';
 import { CAZAS, NAVES } from '../../dominio/catalogo';
+import { ADORNOS } from '../../dominio/encargos';
+import { creaAdornos } from './adornos.js';
 import { creaEscaramuzas } from './escaramuza.js';
 import { creaCristal } from './cristal.js';
 import { creaMundos } from './mundos.js';
@@ -103,10 +105,12 @@ export function creaEscena(cv, S, calidad = 'normales') {
   cv.addEventListener('pointermove', (e) => { const a = dedos.get(e.pointerId); if (!a) return; const dx = e.clientX - a.clientX, dy = e.clientY - a.clientY; dedos.set(e.pointerId, e); mov += Math.abs(dx) + Math.abs(dy);
     if (dedos.size === 2) { const [p, q] = [...dedos.values()], d = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY); if (pin) zoom(pin / d); pin = d; frena(); return; }
     if (lucha) return; if (cerco?.cine) { if (mov > 16) cerco.suelta?.(); return; } vista.sigue = vista.fx = null; arrastra(dx, dy); const pasa = Math.max(1, e.timeStamp - tiro.t), w = 1 - Math.exp(-pasa / 35); tiro.t = e.timeStamp; tiro.x += (dx / pasa * 1000 - tiro.x) * w; tiro.y += (dy / pasa * 1000 - tiro.y) * w; }, oye);
-  const suelta = (e) => { if (e.type === 'pointerup' && mov < 7 && dedos.size === 1 && vista.m === 'galaxia') toca(e); dedos.delete(e.pointerId); pin = 0; const v = Math.hypot(tiro.x, tiro.y); if (quieto || dedos.size || e.type !== 'pointerup' || mov < 7 || e.timeStamp - tiro.t > 70 || v < 40) frena(); else { const q = Math.min(.85, 2400 / v); tiro.x *= q; tiro.y *= q; } }; cv.addEventListener('pointerup', suelta, oye); cv.addEventListener('pointercancel', suelta, oye);
+  const suelta = (e) => { if (e.type === 'pointerup' && mov < 7 && dedos.size === 1) { if (vista.m === 'galaxia') toca(e); else if (api.alPisar) { const n = pisada(e); if (n) api.alPisar(n); } } dedos.delete(e.pointerId); pin = 0; const v = Math.hypot(tiro.x, tiro.y); if (quieto || dedos.size || e.type !== 'pointerup' || mov < 7 || e.timeStamp - tiro.t > 70 || v < 40) frena(); else { const q = Math.min(.85, 2400 / v); tiro.x *= q; tiro.y *= q; } }; cv.addEventListener('pointerup', suelta, oye); cv.addEventListener('pointercancel', suelta, oye);
   const lim = () => { vista.x = Math.max(-S.radio - 1, Math.min(S.radio + 1, vista.x)); vista.y = Math.max(-S.radio - 1, Math.min(S.radio + 1, vista.y)); }, zoom = (k) => { if (vista.m === 'planeta') vista.d = Math.max(1.13, Math.min(7.5, 1 + (vista.d - 1) * k)); else vista.D = Math.max(4.5, Math.min(40 * Math.max(.5, FR), vista.D * k)); };
   cv.addEventListener('wheel', (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * .001)); }, { passive: false, ...oye });
   const proy = (v) => { const p = v.clone().project(cam); return [(p.x + 1) / 2 * W, (1 - p.y) / 2 * H, p.z]; };
+  /** Punto del planeta que hay bajo el dedo, como dirección desde el centro */
+  function pisada(e) { const o = cam.position, d = V(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2, .5).unproject(cam).sub(o).normalize(), b = o.dot(d), h = b * b - o.dot(o) + 1.04 ** 2; return h < 0 ? null : o.clone().addScaledVector(d, -b - Math.sqrt(h)).normalize(); }
   function toca(e) { let m = null, md = 26; for (const p of S.planetas) { const [x, y, z] = proy(px(p)), d = Math.hypot(x - e.clientX, y - e.clientY); if (z < 1 && d < md) { md = d; m = p; } } api.alTocar && api.alTocar(m); }
   /** Resolución de dibujo respecto a la de su calidad: 1 es la entera */
   const resolucion = (f) => { const p = Math.max(1, Math.min(devicePixelRatio, op.px) * f); if (p === ren.getPixelRatio()) return false; ren.setPixelRatio(p); uR.value = p; return true; };
@@ -146,12 +150,14 @@ export function creaEscena(cv, S, calidad = 'normales') {
 }
 
 const ZOOM = { capsula: 1.45, lanzadera: 1.35, carguero: 1.15, crucero: 1.3, arca: 1.3, centella: 1.25, guardian: .95, martillo: .92, aurora: 1.05, insignia: .62 };
-function retrata(nave, ids) {
-  const r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(480, 300); const s = new T.Scene(), c = new T.PerspectiveCamera(28, 1.6, .1, 50); c.position.set(5.6, 3.1, 5.4); c.lookAt(0, 0, 0); s.add(new T.HemisphereLight('#e8fbf8', '#8a5a62', 1.7)); const l = new T.DirectionalLight('#fff0d8', 3); l.position.set(3, 6, 4); s.add(l); const fotos = {};
-  for (const id of ids) { const g = nave(id); s.add(g); g.scale.setScalar(ZOOM[id]); r.render(s, c); fotos[id] = r.domElement.toDataURL(); s.remove(g); } r.dispose(); r.forceContextLoss(); return fotos;
+function retrata(nave, ids, alto = false) {
+  const r = new T.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setSize(480, 300); const s = new T.Scene(), c = new T.PerspectiveCamera(28, 1.6, .1, 50); if (alto) { c.position.set(6.6, 4.6, 11.5); c.lookAt(0, 1.75, 0); } else { c.position.set(5.6, 3.1, 5.4); c.lookAt(0, 0, 0); } s.add(new T.HemisphereLight('#e8fbf8', '#8a5a62', 1.7)); const l = new T.DirectionalLight('#fff0d8', 3); l.position.set(3, 6, 4); s.add(l); const fotos = {};
+  for (const id of ids) { const g = nave(id); s.add(g); if (alto) { const b = new T.Box3().setFromObject(g), t = b.getSize(new T.Vector3()), k = 5.3 / Math.max(t.y, t.x * .64, t.z * .64); g.scale.setScalar(k); b.getCenter(g.position).multiplyScalar(-k).y += 1.75; } else g.scale.setScalar(ZOOM[id]); r.render(s, c); fotos[id] = r.domElement.toDataURL(); s.remove(g); } r.dispose(); r.forceContextLoss(); return fotos;
 }
-let fotos = null, fotosCaza = null;
+let fotos = null, fotosCaza = null, fotosAdornos = null;
 /** Retratos de las naves para el hangar: el mismo modelo que vuela por el mapa. */
 export const retratos = (nave) => (fotos ??= retrata(nave, NAVES.map((n) => n.id)));
+/** Los adornos, para la vitrina de los encargos. */
+export const retratosAdornos = () => (fotosAdornos ??= retrata(creaAdornos(T).haz, ADORNOS, true));
 /** Lo mismo con las naves de combate, que se descargan la primera vez que hacen falta. */
 export const retratosCaza = (e) => (fotosCaza ??= e.vp.armas().then(() => retrata(e.nave, CAZAS.map((n) => n.id))));
