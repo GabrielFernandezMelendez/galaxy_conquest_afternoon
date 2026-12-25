@@ -7,7 +7,7 @@ const nueva = (semilla: number, plaza = 0, tamano: 'pequeno' | 'grande' = 'peque
 const cerca = (p: Partida, vale: (de: number) => boolean) => p.planetas.filter((x) => vale(x.de) && !x.va && !x.reservado).sort((a, b) => p.lejos(a) - p.lejos(b))[0];
 
 describe('primeros pasos', () => {
-  // Al ritmo tranquilo, quedarse sin recursos en el segundo paso eran cincuenta minutos de espera
+  // Al ritmo tranquilo, quedarse sin recursos en el segundo paso era una hora de espera
   it('se pueden hacer seguidos: el premio de cada uno paga el siguiente y siempre se llega a un vecino', () => {
     for (let semilla = 1; semilla <= 60; semilla++) {
       const p = nueva(semilla * 7919, semilla % 6, semilla % 4 ? 'pequeno' : 'grande'), donde = `semilla ${semilla}`;

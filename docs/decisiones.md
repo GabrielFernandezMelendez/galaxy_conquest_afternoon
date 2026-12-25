@@ -91,7 +91,7 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 
 ## Primeros pasos
 - Lista de ocho metas con premio y una mano que señala dónde tocar, en cada universo nuevo. No bloquea nada y se puede ocultar. Al acabar llegan los encargos y 10 luceros.
-- El premio de cada paso, con lo que sobra, paga el siguiente. Antes el segundo pedía 155 y 217 cuando quedaban 110 y 110: casi una hora de espera en el ritmo tranquilo. Lo comprueba `dominio/primeros-pasos.spec.ts` con 60 galaxias.
+- El premio de cada paso, con lo que sobra, paga el siguiente. Antes el segundo pedía 155 y 217 cuando quedaban 110 y 110: una hora de espera en el ritmo tranquilo. Lo comprueba `dominio/primeros-pasos.spec.ts` con 60 galaxias.
 - Al construir en la primera colonia se regala una lanzadera. En los universos pequeños, la cápsula solo llegaba a un vecino en el 12 % de las partidas.
 - Cuando no alcanza para algo, la ficha dice qué falta y cuándo se tendrá.
 
