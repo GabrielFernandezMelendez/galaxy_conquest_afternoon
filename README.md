@@ -26,13 +26,15 @@ En la web publicada, abre la consola del navegador (F12) y escribe un comando:
 | `gc.planetas()` | Tres colonias de biomas distintos para visitar y construir |
 | `gc.batalla()` | Combate en vivo entre dos robots. Con fuerzas a elegir: `gc.batalla(40, 20)` |
 | `gc.guerra()` | Tres combates a la vez, para ver la señal en la galaxia |
-| `gc.tutorial()` | Partida nueva con el tutorial |
+| `gc.tutorial()` | Como la primera vez: pregunta por el tutorial guiado |
+| `gc.pasos()` | Partida nueva con los primeros pasos |
+| `gc.luceros()` | Cincuenta luceros más (en una partida de prueba) |
 | `gc.era(3)`, `gc.obras()`, `gc.escuadra()`, `gc.ataque()`, `gc.visita()`, `gc.dia()` | Con la partida de prueba abierta |
 | `gc.salir()` | Vuelve a tu partida |
 | `gc.ayuda()` | Lista de comandos |
 
 Abren una partida local en `/?probar=...` con su propio guardado. No tocan la partida real ni los universos compartidos, así que no sirven para hacer trampas.
-Con el repositorio en local, `npm run probar:recursos`, `probar:planetas`, `probar:batalla`, `probar:doctrina` y `probar:tutorial` hacen lo mismo.
+Con el repositorio en local, `npm run probar:recursos`, `probar:planetas`, `probar:batalla`, `probar:doctrina`, `probar:tutorial` y `probar:pasos` hacen lo mismo.
 
 ## En línea
 

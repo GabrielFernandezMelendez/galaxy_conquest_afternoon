@@ -9,18 +9,19 @@ import { Hud } from '../organismos/hud';
 import { Flota, Liga, Vecinos } from '../organismos/menus';
 import { Mano } from '../organismos/mano';
 import { Panel } from '../organismos/panel';
+import { PrimerosPasos } from '../organismos/primeros-pasos';
 import { SaberVista } from '../organismos/saber';
 import { TarjetaEmbarque } from '../organismos/tarjeta-embarque';
-import { Tutorial } from '../organismos/tutorial';
+import { Guia } from '../guia/guia';
 import { Navegacion } from '../navegacion';
 import { Idioma } from '../idiomas/idioma';
 
-@Component({ selector: 'gc-juego', imports: [AsedioVista, BatallaVista, CharlaVista, Diario, Encargos, Flota, Mano, Hud, Liga, Panel, SaberVista, TarjetaEmbarque, Tutorial, Vecinos], template: `@if (nav.batalla()) { <gc-batalla /> } @else { @if (nav.vista() === 'planeta') { <gc-asedio /> } @if (!nav.cine()) { <gc-hud />
-  @switch (nav.vista()) { @case ('flota') { <gc-flota /> } @case ('saber') { <gc-saber /> } @case ('vecinos') { <gc-vecinos /> } @case ('liga') { <gc-liga /> } @default { @if (nav.sitio() !== null || nav.planeta()) { <gc-panel /> } @else if ((!g.perfil().bienvenida || !g.perfil().titulado) && !nav.combate()) { @if (nav.charla() === null) { <gc-tutorial /> } } @else if (nav.vista() === 'planeta' && !nav.combate() && nav.charla() === null) { <gc-encargos /> } } }
-  @if (nav.charla() !== null) { <gc-charla /> } @if (nav.guia() && !g.perfil().titulado) { <gc-mano /> }
+@Component({ selector: 'gc-juego', imports: [AsedioVista, BatallaVista, CharlaVista, Diario, Encargos, Flota, Mano, Hud, Liga, Panel, PrimerosPasos, SaberVista, TarjetaEmbarque, Vecinos], template: `@if (nav.batalla()) { <gc-batalla /> } @else { @if (nav.vista() === 'planeta') { <gc-asedio /> } @if (!nav.cine()) { <gc-hud />
+  @switch (nav.vista()) { @case ('flota') { <gc-flota /> } @case ('saber') { <gc-saber /> } @case ('vecinos') { <gc-vecinos /> } @case ('liga') { <gc-liga /> } @default { @if (nav.sitio() !== null || nav.planeta()) { <gc-panel /> } @else if (g.p().guia && !nav.combate()) { @if (nav.charla() === null) { <gc-pasos /> } } @else if ((!g.practica() || guia.capitulo()?.id === 'dia') && nav.vista() === 'planeta' && !nav.combate() && nav.charla() === null) { <gc-encargos /> } } }
+  @if (nav.charla() !== null) { <gc-charla /> } @if (nav.guia() && g.p().guia) { <gc-mano /> }
   @if (nav.tarjeta()) { <gc-tarjeta /> }
   @if (g.regreso()) { <gc-diario /> } } }` })
 export class JuegoPagina {
-  protected readonly g = inject(Juego); protected readonly nav = inject(Navegacion); private readonly i = inject(Idioma);
-  constructor() { effect(() => { this.g.p(); untracked(() => { const l = this.g.vaciaAvisos(); if (this.g.regreso()) return; for (const n of l) this.nav.avisa(this.i.noticia(n)); if (l.length) this.g.sonido.suena(l.some((n) => /paso|encargo|colonia|conquista|trato|saber|victoria|defiendes|pacto|general|era|doctrina|segunda|chispa/.test(n.clave)) ? 'logro' : l.some((n) => n.clave === 'n.amenaza' || n.clave === 'n.combate.def') ? 'alarma' : 'aviso'); }); }); }
+  protected readonly g = inject(Juego); protected readonly nav = inject(Navegacion); protected readonly guia = inject(Guia); private readonly i = inject(Idioma);
+  constructor() { effect(() => { this.g.p(); untracked(() => { const l = this.g.vaciaAvisos(); if (this.g.regreso() || this.g.practica()) return; for (const n of l) this.nav.avisa(this.i.noticia(n)); if (l.length) this.g.sonido.suena(l.some((n) => /paso|encargo|colonia|conquista|trato|saber|victoria|defiendes|pacto|general|era|doctrina|segunda|chispa/.test(n.clave)) ? 'logro' : l.some((n) => n.clave === 'n.amenaza' || n.clave === 'n.combate.def') ? 'alarma' : 'aviso'); }); }); }
 }

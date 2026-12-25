@@ -81,8 +81,27 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 ## Colonias
 - Se puede aterrizar en ellas. Tienen seis parcelas y sus edificios rinden la mitad que en casa, para que crecer a lo ancho no deje sin sentido el planeta natal.
 
-## Tutorial
-- Bienvenida de cinco pantallas, ocho pasos con premio y una mano que señala dónde tocar (`organismos/mano.ts`). No bloquea nada. La guía completa está en el botón «?» y en Ajustes.
+## Tutorial guiado
+- Va aparte de las partidas: ocho capítulos (planeta, construir, viajar, saber, vecinos, combate, cada día y temporada) con Cosmo de guía y unos 8 minutos en total (`ui/guia/capitulos.ts` es el guion y `ui/guia/guia.ts`, el motor).
+- Se juega en una partida de prácticas (`Juego.ensaya`): no se guarda, no usa la red y sus luceros son prestados. Al salir se vuelve a la partida que había. Siempre es la misma galaxia (semilla 3424), con un planeta helado libre al lado y un vecino que admite pactos a dos saltos.
+- Cada capítulo coloca la partida en su punto de partida (`Partida.monta`), así que se pueden hacer sueltos o repetir. En la práctica nada tarda más de unos segundos (`Partida.apura`) y los robots no actúan por su cuenta.
+- Se ilumina lo que hay que tocar y el resto de la pantalla no responde. Si lo señalado no aparece en seis segundos, la pantalla se libera y sale «Saltar este paso».
+- La primera vez que se abre el juego se pregunta si se quiere hacer, con la duración. Luego está en Ajustes y en la guía. Lo saltado no cuenta como visto; al completar los ocho se ganan 20 luceros, una sola vez.
+- La duración sale de leer con calma (200 palabras por minuto), 2,5 segundos por toque y las esperas. Si cambia el guion, hay que actualizar `dura`.
+
+## Primeros pasos
+- Lista de ocho metas con premio y una mano que señala dónde tocar, en cada universo nuevo. No bloquea nada y se puede ocultar. Al acabar llegan los encargos y 10 luceros.
+- El premio de cada paso, con lo que sobra, paga el siguiente. Antes el segundo pedía 155 y 217 cuando quedaban 110 y 110: una hora de espera en el ritmo tranquilo. Lo comprueba `dominio/primeros-pasos.spec.ts` con 60 galaxias.
+- Al construir en la primera colonia se regala una lanzadera. En los universos pequeños, la cápsula solo llegaba a un vecino en el 12 % de las partidas.
+- Cuando no alcanza para algo, la ficha dice qué falta y cuándo se tendrá.
+
+## Luceros
+- Moneda para terminar una obra al momento. Se llaman así para no confundirlos con el cristal, que ya es un recurso.
+- Solo aceleran obras. No sirven para viajes, estudios ni combates: si algún día se venden, pagar no debe ganar partidas.
+- Precio: un lucero por cada 10 minutos que falten en el ritmo tranquilo, o por cada hora de juego en el rápido (`dominio/luceros.ts`).
+- Se ganan con los tres encargos del día (5), los primeros pasos de un universo (10) y el tutorial (20, una vez).
+- El monedero es de quien juega, no de la partida: vale en todos los universos y viaja con la cuenta.
+- **Antes de venderlos o darlos por ver anuncios hace falta un servidor.** Hoy el saldo se guarda en el dispositivo y se podría cambiar a mano.
 
 ## Encargos
 - Cada día de temporada, tres de los cinco habitantes con nombre (Tila, Mei, Cosmo, Odo y Pía) piden algo. Salen de la semilla, la plaza, el día y lo que se puede hacer hoy: nunca se pide algo imposible (`dominio/encargos.ts`).
@@ -90,7 +109,7 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - Los premios equivalen a 45 minutos de producción, con un mínimo. En la simulación, cumplir los tres cada día cambia el mapa final entre 0 y 1 puntos.
 - Con los tres recogidos se gana un adorno. Hay doce, no dan ventaja, se colocan donde se quiera y se conservan entre temporadas (van en el perfil y en cada partida). Los amigos los ven al visitarte.
 - Si en un planeta nuevo el sitio elegido cae en agua o en una parcela, el adorno se dibuja en el hueco seco más cercano.
-- Los encargos aparecen al acabar o saltar el tutorial.
+- Los encargos aparecen al acabar u ocultar los primeros pasos.
 
 ## Horas de descanso
 - Ocho horas reales al día en las que nadie puede pelear contigo, tampoco los robots. De serie, de 23:00 a 07:00; la hora se elige en Ajustes. En el ritmo rápido también son ocho horas reales (`dominio/descanso.ts`).
@@ -112,7 +131,7 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - Ritmo «rápido» (30 veces más deprisa) pensado para probar: la temporada dura día y medio.
 
 ## Reinicio general
-- `EDICION` (en `dominio/catalogo.ts`) marca la versión de las partidas. Al subirla, cada dispositivo borra sus partidas la próxima vez que abre la web y empieza con el tutorial; se conservan el apodo y los ajustes. Los universos y copias en la nube de ediciones anteriores se ignoran, pero no se borran de Firestore.
+- `EDICION` (en `dominio/catalogo.ts`) marca la versión de las partidas. Al subirla, cada dispositivo borra sus partidas la próxima vez que abre la web y empieza como el primer día; se conservan el apodo y los ajustes. Los universos y copias en la nube de ediciones anteriores se ignoran, pero no se borran de Firestore.
 - Edición 2 (24/12/2026): combates en directo, eras y doctrinas. Todavía no había testers.
 - En Ajustes, «Empezar de cero» hace lo mismo en un solo dispositivo.
 
