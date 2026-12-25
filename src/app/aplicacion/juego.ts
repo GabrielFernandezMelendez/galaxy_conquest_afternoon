@@ -10,9 +10,13 @@ import { Sonido } from './puertos/sonido';
 
 export type Idioma = 'es' | 'en';
 export type Graficos = 'ligeros' | 'normales' | 'altos';
-export interface Perfil { apodo: string; apodoFirme: boolean; idioma: Idioma; musica: number; efectos: number; graficos: Graficos; recuerdo: number; ultimo: string | null; recuerdos: { nombre: string; dominio: number }[]; bienvenida?: boolean; titulado?: boolean; edicion?: number; /** Adornos ganados en cualquier temporada, con su sitio. */ adornos?: readonly Adorno[] }
+export interface Perfil { apodo: string; apodoFirme: boolean; idioma: Idioma; musica: number; efectos: number; graficos: Graficos; recuerdo: number; ultimo: string | null; recuerdos: { nombre: string; dominio: number }[]; bienvenida?: boolean; titulado?: boolean; edicion?: number; /** Adornos ganados en cualquier temporada, con su sitio. */ adornos?: readonly Adorno[]; /** Minuto del día, en hora local, en que empieza el descanso. */ descanso?: number }
 interface Ficha { universo: Universo; plaza: number; uid: string; guardado: Guardado; real: number; edicion?: number }
-export interface Regreso { minutos: number; ganado: Partial<Record<Recurso, number>> }
+/** Lo que se cuenta al volver. `desde`: minuto de juego en que se cerró la partida. */
+export interface Regreso { minutos: number; ganado: Partial<Record<Recurso, number>>; desde: number }
+/** Minutos del día entre la hora de quien juega y la UTC, que es la que se comparte. */
+const aUtc = (m: number): number => (((m + new Date().getTimezoneOffset()) % 1440) + 1440) % 1440;
+export const DESCANSO_INICIAL = 23 * 60;
 
 /** Casos de uso: une la partida con el reloj, el guardado y la red. La interfaz solo habla con esta clase. */
 @Injectable({ providedIn: 'root' })
@@ -80,13 +84,24 @@ export class Juego {
   private ahora(u: Universo): number { return Math.max(0, ((Date.now() - u.creado) / 60000) * u.ritmo); }
   private abre(u: Universo, plaza: number, f: Ficha | null): void {
     clearInterval(this.latido); this.baja?.(); const p = new Partida(u, { uid: this.uid, nick: this.perfil().apodo || 'Nova', plaza }, f?.guardado ?? null, this.perfil().recuerdo);
+    // Si ha cambiado la hora oficial o la zona de quien juega, el descanso se mueve con él
+    if (!p.descanso) p.descanso = { m: aUtc(this.descanso()), desde: 0 }; else if (p.descanso.m !== aUtc(this.descanso())) this.mueveDescanso(p);
     { const ya = new Set(p.adornos.map((a) => a.id)); p.adornos = [...p.adornos, ...(this.perfil().adornos ?? []).filter((a) => !ya.has(a.id))]; }
     if (u.ritmo === 1) { const d = new Date(u.creado); p.amanece = d.getHours() + d.getMinutes() / 60; }
-    if (f) { const antes = { ...p.res }, fuera = this.ahora(u) - p.t; p.avanza(this.ahora(u), HORAS_AUSENTE * 60 * u.ritmo); const min = (Date.now() - f.real) / 60000; if (min > 3 && fuera > 0) this.regreso.set({ minutos: min, ganado: Object.fromEntries(RECURSOS.map((r) => [r, Math.max(0, p.res[r] - antes[r])])) }); }
+    if (f) { const antes = { ...p.res }, fuera = this.ahora(u) - p.t, desde = p.t; p.avanza(this.ahora(u), HORAS_AUSENTE * 60 * u.ritmo); const min = (Date.now() - f.real) / 60000; if (min > 3 && fuera > 0) this.regreso.set({ minutos: min, ganado: Object.fromEntries(RECURSOS.map((r) => [r, Math.max(0, p.res[r] - antes[r])])), desde }); }
     else p.avanza(this.ahora(u), 0);
     this.partida.set(p); this.publicado = ''; this.ajusta({ ultimo: u.codigo }); this.guarda(true);
     this.baja = this.red.escucha(u.codigo, (e) => { p.recibe(e.jugadores, e.tratos, e.dialogos); this.refresca(); }); this.latido = window.setInterval(() => this.late(), 500);
   }
+  /** Hora local, en minutos, a la que empieza el descanso. */
+  descanso(): number { return this.perfil().descanso ?? DESCANSO_INICIAL; }
+  /** Cambia el descanso. El de hoy no se toca: vale a partir de la próxima medianoche. */
+  ponDescanso(m: number): void { this.ajusta({ descanso: m }); const p = this.partida(); if (p) { this.mueveDescanso(p); this.late(); } }
+  private mueveDescanso(p: Partida): void { const d = new Date(); d.setHours(24, 0, 0, 0); p.ponDescanso(aUtc(this.descanso()), ((d.getTime() - p.universo.creado) / 60000) * p.universo.ritmo); }
+  /** Acaba el descanso de hoy antes de tiempo. */
+  despierta(): void { this.partida()?.despierta(); this.sonido.suena('aviso'); this.late(); }
+  /** Hace como si el juego hubiera estado cerrado. Solo se usa en las herramientas de prueba. */
+  ausenta(min: number): void { const p = this.partida(); if (!p) return; const antes = { ...p.res }, desde = p.t; p.universo.creado -= min * 60000; p.avanza(this.ahora(p.universo), HORAS_AUSENTE * 60 * p.universo.ritmo); this.regreso.set({ minutos: min, desde, ganado: Object.fromEntries(RECURSOS.map((r) => [r, Math.max(0, p.res[r] - antes[r])])) }); this.late(); }
   private late(): void { const p = this.partida(); if (!p) return; p.avanza(this.ahora(p.universo)); if (p.adornos !== this.perfil().adornos && p.adornos.length) this.ajusta({ adornos: p.adornos }); this.refresca(); this.publica(p); this.habla(p); if (Date.now() - this.ultimoGuardado > 10000) this.guarda(); }
   /** Manda lo nuevo de cada charla. Si falla la conexión, se queda pendiente para el siguiente latido. */
   private habla(p: Partida): void { for (const plaza of [...p.sucios]) { p.sucios.delete(plaza); const j = p.jug.find((x) => x.plaza === plaza); if (j && !j.bot && j.uid) this.red.habla(p.universo.codigo, this.uid, j.uid, p.misActos(j)).catch(() => { setTimeout(() => p.sucios.add(plaza), 5000); }); } }

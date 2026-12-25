@@ -17,7 +17,7 @@ export const cual = (v: unknown): IdDoctrina => { const x = String(v ?? '').norm
 export const DOCTRINA = cual(url.get('cual'));
 
 /** Lo que solo se puede hacer con la partida de prueba abierta. Lo pone el panel al arrancar. */
-export interface Mandos { recursos(): void; planetas(): void; batalla(ataca?: number, defiende?: number): void; obras(): void; escuadra(): void; dia(): void; era(n: number): void; doctrina(d: IdDoctrina): void; guerra(): void; ataque(fuerza?: number): void; visita(): void; encargos(): void; adornos(): void }
+export interface Mandos { recursos(): void; planetas(): void; batalla(ataca?: number, defiende?: number): void; obras(): void; escuadra(): void; dia(): void; era(n: number): void; doctrina(d: IdDoctrina): void; guerra(): void; ataque(fuerza?: number): void; visita(): void; encargos(): void; adornos(): void; diario(): void; descanso(): void; siesta(): void }
 let mandos: Mandos | null = null;
 export const conecta = (m: Mandos): void => { mandos = m; };
 
@@ -25,7 +25,7 @@ const abre = (m: Modo, extra = ''): string => { location.assign(`/?probar=${m}${
 const dentro = (f: (m: Mandos) => void, hecho: string): string => { if (!mandos) return 'Esto necesita una partida de prueba. Escribe antes gc.recursos()'; f(mandos); return hecho; };
 const AYUDA: [string, string][] = [
   ['gc.recursos()', 'Un millón de cada recurso, en la era II y sin doctrina elegida'], ['gc.doctrina("forja")', 'Era IV con esa doctrina aprendida. También jardin, exodo y concordia'], ['gc.era(3)', 'Pasa a la era que digas, de la 1 a la 4'], ['gc.planetas()', 'Tres colonias de biomas distintos'], ['gc.batalla()', 'Combate en vivo entre dos robots. Con fuerzas: gc.batalla(40, 20)'], ['gc.guerra()', 'Tres combates a la vez en la galaxia'], ['gc.tutorial()', 'Partida nueva con el tutorial'],
-  ['gc.obras()', 'Termina las obras y lo que estés estudiando'], ['gc.escuadra()', 'Hangar y naves de combate'], ['gc.ataque()', 'Un robot sale a pelear contra ti'], ['gc.visita()', 'Un robot viene de visita'], ['gc.encargos()', 'Cumple los tres encargos de hoy, a falta de recogerlos'], ['gc.adornos()', 'Los doce adornos'], ['gc.dia()', 'Pasa un día de temporada'], ['gc.salir()', 'Vuelve a tu partida'],
+  ['gc.obras()', 'Termina las obras y lo que estés estudiando'], ['gc.escuadra()', 'Hangar y naves de combate'], ['gc.ataque()', 'Un robot sale a pelear contra ti'], ['gc.visita()', 'Un robot viene de visita'], ['gc.encargos()', 'Cumple los tres encargos de hoy, a falta de recogerlos'], ['gc.adornos()', 'Los doce adornos'], ['gc.diario()', 'Como si volvieras tras ocho horas fuera'], ['gc.descanso()', 'Tu descanso empieza ahora mismo'], ['gc.siesta()', 'Descansan los robots: ataca a uno y verás la espera'], ['gc.dia()', 'Pasa un día de temporada'], ['gc.salir()', 'Vuelve a tu partida'],
 ];
 const gc = {
   recursos: () => (mandos ? dentro((m) => m.recursos(), 'Recursos añadidos') : abre('recursos')),
@@ -33,7 +33,7 @@ const gc = {
   batalla: (ataca?: number, defiende?: number) => (mandos ? dentro((m) => m.batalla(ataca, defiende), 'Empieza la batalla') : abre('batalla', `&ataca=${medida(ataca, 26)}&defiende=${medida(defiende, 20)}`)),
   doctrina: (d?: string) => (mandos ? dentro((m) => m.doctrina(cual(d)), `Doctrina: ${cual(d)}`) : abre('doctrina', `&cual=${cual(d)}`)), era: (n?: number) => dentro((m) => m.era(Math.min(4, Math.max(1, Math.round(Number(n) || 2)))), 'Era cambiada'),
   tutorial: () => abre('tutorial'),
-  obras: () => dentro((m) => m.obras(), 'Obras y estudio terminados'), escuadra: () => dentro((m) => m.escuadra(), 'Escuadra lista'), dia: () => dentro((m) => m.dia(), 'Ha pasado un día'), guerra: () => (mandos ? dentro((m) => m.guerra(), 'Tres combates en marcha') : abre('guerra')), ataque: (f?: number) => dentro((m) => m.ataque(f), 'Un robot va de camino'), visita: () => dentro((m) => m.visita(), 'Un robot viene de visita'), encargos: () => dentro((m) => m.encargos(), 'Encargos cumplidos'), adornos: () => dentro((m) => m.adornos(), 'Doce adornos en tu planeta'),
+  obras: () => dentro((m) => m.obras(), 'Obras y estudio terminados'), escuadra: () => dentro((m) => m.escuadra(), 'Escuadra lista'), dia: () => dentro((m) => m.dia(), 'Ha pasado un día'), guerra: () => (mandos ? dentro((m) => m.guerra(), 'Tres combates en marcha') : abre('guerra')), ataque: (f?: number) => dentro((m) => m.ataque(f), 'Un robot va de camino'), visita: () => dentro((m) => m.visita(), 'Un robot viene de visita'), diario: () => dentro((m) => m.diario(), 'Mira el diario'), descanso: () => dentro((m) => m.descanso(), 'Descansando'), siesta: () => dentro((m) => m.siesta(), 'Los robots descansan'), encargos: () => dentro((m) => m.encargos(), 'Encargos cumplidos'), adornos: () => dentro((m) => m.adornos(), 'Doce adornos en tu planeta'),
   salir: () => { location.assign('/'); return 'Volviendo a tu partida'; },
   ayuda: () => { console.table(Object.fromEntries(AYUDA.map(([k, v]) => [k, { 'Qué hace': v }]))); return PRUEBA ? 'Estás en una partida de prueba' : 'Estás en tu partida'; },
 };
