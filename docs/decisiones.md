@@ -99,6 +99,12 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - Mientras se mira una expedición a pantalla completa, la escena 3D no se dibuja.
 - Consola: `gc.expedicion()`.
 
+## Novedades
+- La lista está en `ui/novedades/parches.ts`, de lo más nuevo a lo más antiguo, y sus textos en los idiomas (`nv.*`). Se abre desde el inicio y desde Ajustes.
+- Cada PR que sube la versión añade su novedad. Si falta, falla una prueba.
+- Las estampas son la misma pieza que los destinos de las expediciones (`moleculas/estampa.ts`). Las imágenes son fotos del propio juego, en `public/novedades`.
+- El perfil guarda la última novedad vista. Si hay alguna sin ver, sale un punto en el inicio y en Ajustes. A quien llega por primera vez no se le avisa de nada.
+
 ## Colonias
 - Se puede aterrizar en ellas. Tienen seis parcelas y sus edificios rinden la mitad que en casa, para que crecer a lo ancho no deje sin sentido el planeta natal.
 

@@ -49,3 +49,5 @@ small { font-size: 13px; color: var(--tinta-2); }
 .desliza, .vidrio { scrollbar-width: thin; scrollbar-color: var(--filo) transparent; }
 @media (max-width: 760px) { .dos { grid-template-columns: minmax(0, 1fr); } .fila { grid-template-columns: 44px 1fr; } .fila .bt { grid-column: 1 / -1; } .fila .bt > * { flex: 1; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+/* Punto de «hay algo sin ver» */
+.nov { display: inline-block; width: 10px; height: 10px; margin-left: 8px; border-radius: 50%; background: var(--coral); box-shadow: 0 0 10px var(--coral); }

@@ -7,7 +7,7 @@ import type { Planeta } from '../dominio/galaxia';
 import { Escena, retratosCaza } from '../infraestructura/render/escena.js';
 import { NAVES } from '../dominio/catalogo';
 
-export type Pagina = 'inicio' | 'crear' | 'unirse' | 'ajustes' | 'cuenta' | 'ayuda' | 'descanso' | 'tutorial' | 'juego';
+export type Pagina = 'inicio' | 'crear' | 'unirse' | 'ajustes' | 'cuenta' | 'ayuda' | 'descanso' | 'tutorial' | 'novedades' | 'juego';
 export type Vista = 'planeta' | 'galaxia' | 'flota' | 'saber' | 'vecinos' | 'liga';
 export type HojaFlota = 'tra' | 'esc' | 'rut' | 'exp';
 /** Expedición a pantalla completa: prepararla, seguirla o ver qué han traído. */
@@ -31,7 +31,7 @@ export class Navegacion {
   /** Combate en marcha en el planeta que se tiene delante, o `null`. */
   readonly combate = computed<Batalla | null>(() => { const p = this.juego.p(); return p && this.pagina() === 'juego' && this.vista() === 'planeta' && !this.batalla() ? (p.combateEn(p.mundo) ?? null) : null; });
   private antes: Pagina = 'inicio'; private seq = 0;
-  va(p: Pagina): void { const fuera = ['ajustes', 'cuenta', 'ayuda', 'descanso', 'tutorial']; if (fuera.includes(p) && !fuera.includes(this.pagina())) this.antes = this.pagina(); this.pagina.set(p); this.juego.sonido.suena('toque'); }
+  va(p: Pagina): void { const fuera = ['ajustes', 'cuenta', 'ayuda', 'descanso', 'tutorial', 'novedades']; if (fuera.includes(p) && !fuera.includes(this.pagina())) this.antes = this.pagina(); this.pagina.set(p); this.juego.sonido.suena('toque'); }
   /** Vuelve al inicio como si se abriera la web por primera vez. */
   reinicia(): void { this.cierra(); this.tarjeta.set(false); this.charla.set(null); this.batalla.set(null); this.cine.set(false); this.guia.set(true); this.antes = 'inicio'; this.va('inicio'); this.vista.set('planeta'); }
   vuelve(): void { this.pagina.set(this.antes); }
