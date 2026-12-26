@@ -89,6 +89,16 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - Las rutas no se publican: cada jugador ve las suyas.
 - Consola: `gc.rutas()` y `gc.cambio()`.
 
+## Expediciones
+- Todo está en `dominio/expediciones.ts`. Dos habitantes salen del mapa en una nave que no sea la cápsula. Solo hay una expedición a la vez, no gasta incursión, y la nave y los dos siempre vuelven.
+- Tres destinos: Anillo de Escarcha (2 h de juego), Mar del Murmullo (8 h) y Estación Dormida (20 h). Lo que traen equivale a 12, 40 y 80 minutos de lo que produces, menos del 11 % de lo que se gana mientras están fuera. Se fija al salir.
+- A mitad de camino pasa algo y se elige: arriesgarse (sale bien 6 de cada 10 veces, y una más por cada habitante apto; ×1,4 si sale bien y ×0,5 si no) o ir a lo seguro. Sin respuesta antes de volver, van a lo seguro: nadie pierde por no estar.
+- El dado y el hallazgo se echan al salir. Recargar la página no cambia el resultado.
+- Los nueve hallazgos son recuerdos para la vitrina. No dan ventaja y se conservan entre temporadas. Con los tres de un sitio, en su lugar vienen 3 luceros.
+- Quien está de viaje no pide encargos ni se le ve por el planeta.
+- Mientras se mira una expedición a pantalla completa, la escena 3D no se dibuja.
+- Consola: `gc.expedicion()`.
+
 ## Colonias
 - Se puede aterrizar en ellas. Tienen seis parcelas y sus edificios rinden la mitad que en casa, para que crecer a lo ancho no deje sin sentido el planeta natal.
 

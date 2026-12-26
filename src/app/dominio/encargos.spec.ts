@@ -5,7 +5,7 @@ import { Partida } from './partida';
 
 const U = (o: Partial<Universo> = {}): Universo => ({ codigo: 'LUNA-ABCDE', nombre: 'Prueba', tamano: 'pequeno', bots: true, abierto: false, ritmo: 1, semilla: 7, creado: 0, creador: 'a', ...o });
 const nueva = (u = U()) => { const p = new Partida(u, { uid: 'a', nick: 'a', plaza: 0 }, null, 0, creaAzar(3)); p.avanza(1); return p; };
-const S = (o: Partial<Situacion> = {}): Situacion => ({ niveles: { hogar: 1, huerto: 1, mina: 1, puerto: 1 }, hueco: true, biomas: ['hielo', 'arena'], colonia: [90, 70], vecino: true, conocido: true, nave: [60, 40], caza: [60, 90], estudio: true, incursiones: 3, coste: () => [10, 10], alcanza: () => true, ritmo: { cosecha: 4, cristal: 3, saber: 1, influencia: 0.1 }, ...o });
+const S = (o: Partial<Situacion> = {}): Situacion => ({ niveles: { hogar: 1, huerto: 1, mina: 1, puerto: 1 }, hueco: true, biomas: ['hielo', 'arena'], colonia: [90, 70], vecino: true, conocido: true, nave: [60, 40], caza: [60, 90], estudio: true, fuera: [], incursiones: 3, coste: () => [10, 10], alcanza: () => true, ritmo: { cosecha: 4, cristal: 3, saber: 1, influencia: 0.1 }, ...o });
 const cumple = (p: Partida, i: number) => { p.encargos[i].va = p.encargos[i].pide; };
 
 describe('encargos', () => {

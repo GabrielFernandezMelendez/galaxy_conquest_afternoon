@@ -33,7 +33,7 @@ export interface Situacion {
   /** Nivel más bajo de cada edificio del planeta natal que ahora mismo no está en obras. */ niveles: Partial<Record<Edificio, number>>; /** Queda alguna parcela libre en el natal. */ hueco: boolean;
   /** Tipos de planeta libre a los que se llega. */ biomas: readonly TipoPlaneta[]; colonia: Coste; /** Hay un vecino al alcance. */ vecino: boolean; /** Conoce ya a alguien con quien hablar. */ conocido: boolean;
   /** Coste de la nave de transporte más barata que puede hacer. */ nave: Coste; caza: Coste | null; /** Puede empezar a estudiar algo antes de que acabe el día. */ estudio: boolean; incursiones: number;
-  coste(e: Edificio, nv: number): Coste; /** ¿Se podrá pagar hoy, con lo que hay y lo que se produce? */ alcanza(c: Coste): boolean; /** Producción por minuto. */ ritmo: Readonly<Record<Recurso, number>>;
+  /** Habitantes que están de expedición y hoy no piden nada. */ fuera: readonly IdVecino[]; coste(e: Edificio, nv: number): Coste; /** ¿Se podrá pagar hoy, con lo que hay y lo que se produce? */ alcanza(c: Coste): boolean; /** Producción por minuto. */ ritmo: Readonly<Record<Recurso, number>>;
 }
 type Pedido = Pick<Encargo, 'de' | 'tarea' | 'que' | 'nv' | 'pide'> & { da: Recurso[] };
 
@@ -43,7 +43,7 @@ export const cumplido = (x: Encargo): boolean => x.va >= x.pide;
 export const cuenta = (x: Encargo, s: Suceso): boolean => !x.cobrado && !cumplido(x) && x.tarea === s.tarea && (!x.que || x.que === s.que) && (s.nv ?? 0) >= (x.nv ?? 0);
 
 /** Dos cifras y ceros: 183 pasa a 180 y 4 721 a 4 700. */
-const limpia = (v: number): number => { const k = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, v))) - 1); return Math.round(v / k) * k; };
+export const limpia = (v: number): number => { const k = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, v))) - 1); return Math.round(v / k) * k; };
 const EDIFICIO: readonly [IdVecino, Edificio, Recurso][] = [['tila', 'hogar', 'cristal'], ['mei', 'huerto', 'cristal'], ['odo', 'mina', 'cosecha'], ['pia', 'lab', 'saber'], ['cosmo', 'puerto', 'cosecha'], ['pia', 'embajada', 'influencia']];
 const TOPE_NIVEL = 4;
 
@@ -58,7 +58,7 @@ function posibles(s: Situacion): Pedido[] {
 }
 /** Elige `n` encargos, cada uno de un habitante distinto. `evita` son los que no conviene repetir y `ocupados` quienes ya piden algo. */
 export function reparte(azar: Azar, s: Situacion, n = ENCARGOS_DIA, evita: ReadonlySet<string> = new Set(), ocupados: readonly IdVecino[] = []): Encargo[] {
-  const todos = posibles(s), usados = new Set<IdVecino>(ocupados), r: Encargo[] = [];
+  const todos = posibles(s).filter((x) => !s.fuera.includes(x.de)), usados = new Set<IdVecino>(ocupados), r: Encargo[] = [];
   while (r.length < n) {
     const libres = todos.filter((x) => !usados.has(x.de)), nuevos = libres.filter((x) => !evita.has(clave(x))), quien = [...new Set((nuevos.length ? nuevos : ocupados.length ? [] : libres).map((x) => x.de))]; if (!quien.length) break;
     // Primero quién y luego qué: así todos los habitantes piden cosas con la misma frecuencia

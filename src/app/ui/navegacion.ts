@@ -2,13 +2,16 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Juego } from '../aplicacion/juego';
 import type { Batalla } from '../dominio/combate';
 import type { IdAdorno } from '../dominio/encargos';
+import type { IdDestino } from '../dominio/expediciones';
 import type { Planeta } from '../dominio/galaxia';
 import { Escena, retratosCaza } from '../infraestructura/render/escena.js';
 import { NAVES } from '../dominio/catalogo';
 
 export type Pagina = 'inicio' | 'crear' | 'unirse' | 'ajustes' | 'cuenta' | 'ayuda' | 'descanso' | 'tutorial' | 'juego';
 export type Vista = 'planeta' | 'galaxia' | 'flota' | 'saber' | 'vecinos' | 'liga';
-export type HojaFlota = 'tra' | 'esc' | 'rut';
+export type HojaFlota = 'tra' | 'esc' | 'rut' | 'exp';
+/** Expedición a pantalla completa: prepararla, seguirla o ver qué han traído. */
+export type HojaExpedicion = { v: 'prepara'; d: IdDestino } | { v: 'camino' } | { v: 'vuelta' };
 /** Lo que se ve de los encargos: la ficha de quien pide algo, la lista, la fiesta por cumplir los tres o el adorno que se está colocando. */
 export type HojaEncargos = { v: 'uno'; i: number } | { v: 'lista' } | { v: 'fiesta' } | { v: 'mueve'; id: IdAdorno };
 /** Qué se ve en pantalla. La escena 3D sigue a estas señales. */
@@ -21,6 +24,8 @@ export class Navegacion {
   /** Pestaña con la que se abre la flota y, si se viene de un planeta, con quién abrir la ruta. */ readonly flota = signal<HojaFlota | null>(null); readonly ruta = signal<Planeta | null>(null);
   /** Abre las rutas. Con planeta, va directa a abrir una con él. */
   rutas(p: Planeta | null = null): void { this.flota.set('rut'); this.ruta.set(p); this.ve('flota'); }
+  readonly expedicion = signal<HojaExpedicion | null>(null);
+  expediciones(): void { this.flota.set('exp'); this.ve('flota'); }
   /** Combate que se ha visto acabar, mientras se enseña su resultado. */ readonly visto = signal<Batalla | null>(null);
   /** Cámara de cine en el combate que se está viendo. */ readonly cine = signal(false);
   /** Combate en marcha en el planeta que se tiene delante, o `null`. */
@@ -31,7 +36,7 @@ export class Navegacion {
   reinicia(): void { this.cierra(); this.tarjeta.set(false); this.charla.set(null); this.batalla.set(null); this.cine.set(false); this.guia.set(true); this.antes = 'inicio'; this.va('inicio'); this.vista.set('planeta'); }
   vuelve(): void { this.pagina.set(this.antes); }
   ve(v: Vista): void { this.cierra(); this.tarjeta.set(false); this.charla.set(null); this.visto.set(null); this.vista.set(v); const e = this.escena(); if (e) { e.vista.sigue = null; if (v === 'planeta' || v === 'galaxia') e.vista.m = v; } this.juego.sonido.suena('toque'); }
-  cierra(): void { this.sitio.set(null); this.planeta.set(null); this.encargos.set(null); const e = this.escena(); e?.elige(null); e?.alcance(0); }
+  cierra(): void { this.expedicion.set(null); this.sitio.set(null); this.planeta.set(null); this.encargos.set(null); const e = this.escena(); e?.elige(null); e?.alcance(0); }
   abreSitio(i: number): void { this.planeta.set(null); this.encargos.set(null); this.sitio.set(i); this.juego.sonido.suena('toque'); }
   abrePlaneta(p: Planeta | null): void { if (!p) return this.cierra(); this.sitio.set(null); this.planeta.set(p); this.escena()?.elige(p); this.escena()?.ve(p); this.juego.sonido.suena('toque'); }
   /** Aterriza en uno de mis planetas para verlo y construir. */
