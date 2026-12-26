@@ -8,6 +8,7 @@ import { NAVES } from '../dominio/catalogo';
 
 export type Pagina = 'inicio' | 'crear' | 'unirse' | 'ajustes' | 'cuenta' | 'ayuda' | 'descanso' | 'tutorial' | 'juego';
 export type Vista = 'planeta' | 'galaxia' | 'flota' | 'saber' | 'vecinos' | 'liga';
+export type HojaFlota = 'tra' | 'esc' | 'rut';
 /** Lo que se ve de los encargos: la ficha de quien pide algo, la lista, la fiesta por cumplir los tres o el adorno que se está colocando. */
 export type HojaEncargos = { v: 'uno'; i: number } | { v: 'lista' } | { v: 'fiesta' } | { v: 'mueve'; id: IdAdorno };
 /** Qué se ve en pantalla. La escena 3D sigue a estas señales. */
@@ -17,6 +18,9 @@ export class Navegacion {
   readonly pagina = signal<Pagina>('inicio'); readonly vista = signal<Vista>('planeta'); readonly escena = signal<Escena | null>(null); readonly codigo = signal('');
   readonly sitio = signal<number | null>(null); readonly planeta = signal<Planeta | null>(null); readonly tarjeta = signal(false); readonly batalla = signal<Batalla | null>(null); /** Plaza del vecino con el que se habla. */ readonly charla = signal<number | null>(null); /** La mano de los primeros pasos. */ readonly guia = signal(true); readonly fotosCaza = signal<Record<string, string>>({}); readonly mensajes = signal<{ id: number; txt: string }[]>([]);
   readonly encargos = signal<HojaEncargos | null>(null);
+  /** Pestaña con la que se abre la flota y, si se viene de un planeta, con quién abrir la ruta. */ readonly flota = signal<HojaFlota | null>(null); readonly ruta = signal<Planeta | null>(null);
+  /** Abre las rutas. Con planeta, va directa a abrir una con él. */
+  rutas(p: Planeta | null = null): void { this.flota.set('rut'); this.ruta.set(p); this.ve('flota'); }
   /** Combate que se ha visto acabar, mientras se enseña su resultado. */ readonly visto = signal<Batalla | null>(null);
   /** Cámara de cine en el combate que se está viendo. */ readonly cine = signal(false);
   /** Combate en marcha en el planeta que se tiene delante, o `null`. */

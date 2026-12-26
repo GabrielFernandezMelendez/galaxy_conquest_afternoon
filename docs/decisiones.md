@@ -79,6 +79,16 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - Admiten pacto dos de cada cinco planetas, según la semilla; nunca los natales. Romper uno se avisa con un día.
 - Con cinco pactos se abre la alianza general: se suma la producción de los dos y cada uno recibe la mitad. Solo una a la vez, salvo con la Federación de la Concordia, que permite dos.
 
+## Rutas y mercado
+- Todo está en `dominio/rutas.ts`. El mercado cambia recursos, pero no los crea: un robot nunca paga más de lo justo (`VALE`, sacado de lo que rinde una colonia de cada oficio). Cada día una mercancía se busca poco (80 %), otra normal (90 %) y otra mucho (100 %).
+- Una ruta es una nave que va y viene sola entre un planeta mío y el de un vecino con el que comercio. No gasta incursiones, pero la nave queda ocupada. Caben tantas como el nivel del espaciopuerto, hasta tres. La bodega cuenta a la ida y a la vuelta.
+- Cada viaje se lleva como mucho la mitad del almacén y, si no llega a media bodega, espera. Así no deja a nadie sin recursos para construir.
+- Los cambios entre vecinos van por la charla, con el acto `cambio`. Quien ofrece aparta lo suyo al ofrecerlo y quien acepta paga al aceptar: cada uno solo toca su almacén, así que funciona sin servidor. Sin respuesta en 12 horas de juego, lo ofrecido vuelve. Si la aceptación llega tarde, vale igual.
+- Un cambio no se aleja más de un 20 % de lo justo. Evita que una segunda cuenta regale sus recursos a la primera. Una oferta de fuera que no lo cumple se ignora.
+- La influencia no se vende. Las eras piden producción por minuto, así que comprar no adelanta de era.
+- Las rutas no se publican: cada jugador ve las suyas.
+- Consola: `gc.rutas()` y `gc.cambio()`.
+
 ## Colonias
 - Se puede aterrizar en ellas. Tienen seis parcelas y sus edificios rinden la mitad que en casa, para que crecer a lo ancho no deje sin sentido el planeta natal.
 
