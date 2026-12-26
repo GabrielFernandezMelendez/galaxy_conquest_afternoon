@@ -41,6 +41,8 @@ export class Lienzo implements OnDestroy {
     this.cuadro = requestAnimationFrame((x) => this.pinta(x)); const dt = Math.min(0.1, (t - this.antes) / 1000); this.antes = t; const e = this.e; if (!e || this.cargando() || document.hidden) return;
     if (this.de === this.vitrina) this.vitrina.avanza(this.vitrina.t + dt / 2);
     const s = this.de?.cambio ?? 0; if (s !== this.cambio) { this.cambio = s; const o = this.huella(this.de); if (o !== this.obras) { this.obras = o; e.construye(); } }
+    // Una expedición tapa toda la escena: mientras se mira, no se dibuja y no se gasta batería
+    if (this.nav.expedicion()) return;
     this.vidrios.lee(); e.vidrios(this.vidrios.datos, this.vidrios.n); e.frame(dt);
     const o = this.fluidez.mide(dt); if (o === 'aligera') { if (e.aligera()) this.nav.avisa(this.idioma.t('av.ligeros')); } else if (o && !e.resolucion(o.resolucion)) this.fluidez.tope();
   }

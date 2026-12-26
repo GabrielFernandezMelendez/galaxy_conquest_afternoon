@@ -1,0 +1,79 @@
+import { Component, computed, inject, signal, untracked } from '@angular/core';
+import { Juego } from '../../aplicacion/juego';
+import { IdNave } from '../../dominio/catalogo';
+import { HABITANTES, IdVecino } from '../../dominio/encargos';
+import { aptos, DESTINOS, exito, HALLAZGOS, IdDestino, IdHallazgo, IDS_DESTINO, mitad } from '../../dominio/expediciones';
+import { retratos } from '../../infraestructura/render/escena.js';
+import { FichaRecurso } from '../atomos/ficha-recurso';
+import { Habitante } from '../atomos/habitante';
+import { Icono } from '../atomos/icono';
+import { Estampa } from '../moleculas/estampa';
+import { Premio } from '../moleculas/premio';
+import { Navegacion } from '../navegacion';
+import { Idioma, TPipe } from '../idiomas/idioma';
+
+/** Recuerdos de las expediciones: los que ya se tienen y la silueta de los que faltan. */
+@Component({ selector: 'gc-vitrina', imports: [TPipe], template: `<p><b>{{ 'ex.vitrina' | t }}</b><span>{{ 'en.lleva' | t: { n: g.p().hallazgos.length, m: todos.length } }}</span></p><div class="desliza">@for (h of todos; track h) { <figure [class.falta]="!tengo(h)" [class.nuevo]="h === nuevo"><img [src]="'hallazgos/' + h + '.webp'" [alt]="(tengo(h) ? 'hz.' + h : 'ex.falta') | t" loading="lazy" /></figure> }</div>`,
+  styles: `:host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } p { display: flex; justify-content: space-between; font: 600 16px var(--marca); } .desliza { display: flex; gap: 8px; margin: 0 -16px; padding: 3px 16px 8px; scrollbar-width: none; } figure { flex: none; margin: 0; width: 66px; height: 66px; display: grid; place-items: center; border-radius: 16px; background: #1b3769; box-shadow: 0 0 0 1.5px var(--filo); } img { width: 54px; height: 54px; } .falta { background: var(--cristal-2); } .falta img { filter: brightness(0) invert(0.62); opacity: 0.4; } .nuevo { box-shadow: 0 0 0 2.5px var(--manteca); }` })
+export class Vitrina {
+  protected readonly g = inject(Juego); protected readonly todos = [...HALLAZGOS].sort((a, b) => Number(this.tengo(b)) - Number(this.tengo(a))); protected readonly nuevo = this.g.p().vuelta?.hallazgo ?? null;
+  protected tengo(h: IdHallazgo): boolean { return this.g.p().hallazgos.includes(h); }
+}
+
+/** Destinos entre los que elegir. Va dentro de la hoja de la flota. */
+@Component({ selector: 'gc-expediciones', imports: [Estampa, TPipe, Vitrina], template: `
+  @if (g.p().vuelta) { <button type="button" class="go" (click)="nav.expedicion.set({ v: 'vuelta' })">{{ 'to.expev' | t }}</button> }
+  <div class="lista">@for (d of destinos(); track d.id) { <button type="button" class="d" [class.otra]="d.otra" [attr.data-g]="'destino-' + d.id" (click)="abre(d.id)"><gc-estampa [img]="'expediciones/' + d.id + '.jpg'" [titulo]="'ex.' + d.id | t" icono="reloj" [chip]="d.chip" [izq]="d.izq" [der]="d.der" /></button> }</div>
+  <gc-vitrina />`,
+  styles: `:host { display: grid; gap: 13px; } .lista { display: grid; gap: 12px; } .d { display: block; border-radius: 24px; transition: transform 0.15s; } .d:active { transform: scale(0.985); } .otra { opacity: 0.55; } @media (min-width: 761px) { .lista { grid-template-columns: repeat(3, minmax(0, 1fr)); } .d { height: 250px; } }` })
+export class Expediciones {
+  protected readonly g = inject(Juego); protected readonly nav = inject(Navegacion); private readonly i = inject(Idioma);
+  protected readonly destinos = computed(() => { const p = this.g.p(), e = p.expedicion; return IDS_DESTINO.map((id) => { const x = DESTINOS[id], va = e?.d === id, n = x.hallazgos.filter((h) => p.hallazgos.includes(h)).length; return { id, otra: !!e && !va, chip: va ? this.i.t(p.decidiendo() ? 'ex.decide' : 'ex.vuelve', { t: this.i.dura(e.llega - p.t) }) : this.i.dura(x.min), izq: this.i.t(`ex.${id}.da`), der: this.i.t(n === 3 ? 'ex.completo' : `ex.${id}.h`) }; }); });
+  protected abre(d: IdDestino): void { const e = this.g.p().expedicion; this.nav.expedicion.set(e ? { v: 'camino' } : { v: 'prepara', d }); this.g.sonido.suena('toque'); }
+}
+
+/** Una expedición a pantalla completa, con el destino de fondo: prepararla, decidir a mitad de camino y ver qué traen. */
+@Component({ selector: 'gc-expedicion', imports: [FichaRecurso, Habitante, Icono, Premio, TPipe, Vitrina], template: `@if (d(); as d) { <picture><source media="(min-width: 761px)" [srcset]="'expediciones/' + d + '.jpg'" /><img class="fondo" [src]="'expediciones/' + d + '-alta.jpg'" alt="" /></picture>
+  <button type="button" class="redondo cierra" (click)="cierra()" [attr.aria-label]="'volver' | t"><gc-icono n="atras" [t]="22" /></button>
+  @switch (nav.expedicion()?.v) {
+    @case ('prepara') { <section class="vidrio encima" role="dialog"><header><h2>{{ 'ex.' + d | t }}</h2><p>{{ 'ex.' + d + '.d' | t: { t: i.dura(X[d].min) } }}</p></header>
+      <div><div class="fila2"><h3>{{ 'ex.quienes' | t }}</h3><small>{{ 'ex.dos' | t }}</small></div><div class="gente">@for (v of gente; track v) { <button type="button" [attr.aria-pressed]="van().includes(v)" (click)="elige(v)"><gc-habitante [id]="v" [t]="50" /><b>{{ 'ha.' + v | t }}</b><small>{{ 'ex.ap.' + v | t }}</small></button> }</div></div>
+      <p class="dato" aria-live="polite">{{ dice() }}</p>
+      @if (nave(); as n) { <div class="dato barco"><img [src]="fotos()[n.id]" alt="" /><span><b>{{ 'na.' + n.id | t }}</b><small>{{ 'ex.nave' | t }}</small></span>@if (g.p().navesExpedicion().length > 1) { <button type="button" class="redondo" (click)="otraNave()" [attr.aria-label]="'ex.otranave' | t"><gc-icono n="cambia" /></button> }</div> }
+      <div><h3>{{ 'ex.traen' | t }}</h3><div class="trae"><gc-premio [v]="g.p().promete(d)" /><span class="ha"><gc-icono n="regalo" [t]="20" />{{ 'ex.' + d + '.h' | t }}</span></div><small>{{ (escaso() ? 'ex.minimo' : 'ex.minutos') | t: { t: i.dura(X[d].paga) } }}</small></div>
+      <button type="button" class="go" data-g="despega" [disabled]="!!pega()" (click)="lanza()">{{ (pega() || 'ex.go') | t }}</button></section> }
+    @case ('camino') { @if (e(); as e) { <span class="chip"><gc-icono n="reloj" [t]="20" />{{ (g.p().decidiendo() ? 'ex.mitad' : 'ex.vuelve') | t: { t: i.dura(e.llega - g.p().t) } }}</span>
+      <section class="vidrio encima" role="dialog"><header class="con"><span class="caras"><gc-habitante [id]="e.van[0]" [t]="54" /><gc-habitante [id]="e.van[1]" [t]="54" /></span><h2>{{ (pasado() ? 'ex.s.' + d + '.' + e.suceso : 'ex.' + d) | t }}</h2></header>
+      <p class="cuenta">{{ (pasado() ? 'ex.s.' + d + '.' + e.suceso + '.d' : 'ex.van') | t: nombres() }}</p>
+      @if (g.p().decidiendo()) { <button type="button" class="opc si" (click)="decide(true)"><b>{{ 'ex.s.' + d + '.' + e.suceso + '.a' | t }}</b><span>{{ 'ex.riesgo' | t: { n: prob() } }}</span></button><button type="button" class="opc" (click)="decide(false)"><b>{{ 'ex.s.' + d + '.' + e.suceso + '.b' | t }}</b><span>{{ 'ex.seguro' | t }}</span></button><small class="centro">{{ 'ex.sino' | t }}</small> }
+      @else { <span class="barra"><i [style.width.%]="((g.p().t - e.sale) / (e.llega - e.sale)) * 100"></i></span>@if (e.arriesga !== undefined) { <p class="dato">{{ 'ex.elegido' | t: { x: 'ex.s.' + d + '.' + e.suceso + (e.arriesga ? '.a' : '.b') | t } }}</p> } @else { <small>{{ 'ex.llegan' | t: { t: i.dura(media() - g.p().t) } }}</small> }<button type="button" class="go" (click)="cierra()">{{ 'ex.vale' | t }}</button> }</section> } }
+    @case ('vuelta') { @if (g.p().vuelta; as v) { <section class="vidrio encima vuelta" role="dialog"><div class="caras gr"><gc-habitante [id]="v.van[0]" [t]="88" /><gc-habitante [id]="v.van[1]" [t]="88" /></div><h2>{{ 'ex.t.vuelta' | t }}</h2><p class="cuenta">{{ (v.bien === null ? 'ex.r.' + d : 'ex.r.' + d + '.' + v.suceso + (v.bien ? '.si' : '.no')) | t }}</p>
+      @if (v.hallazgo; as h) { <div class="oro"><span><img [src]="'hallazgos/' + h + '.webp'" alt="" /></span><div><small>{{ 'ex.nuevo' | t }}</small><b>{{ 'hz.' + h | t }}</b><small>{{ 'hz.' + h + '.d' | t }}</small></div></div> } @else if (v.luceros) { <div class="oro lu"><gc-recurso r="lucero" [t]="46" /><div><b>{{ 'ex.repe' | t: { n: v.luceros } }}</b><small>{{ 'ex.repe.d' | t }}</small></div></div> }
+      <gc-premio class="centro" [v]="v.premio" /><gc-vitrina /><div class="dosb"><button type="button" class="sec" (click)="recoge(true)">{{ 'ex.otra' | t }}</button><button type="button" class="go" (click)="recoge(false)">{{ 'en.recoge' | t }}</button></div></section> } }
+  } }`,
+  styles: `:host { position: fixed; inset: 0; z-index: 8; background: #071226; } .fondo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; } .cierra { position: absolute; left: 12px; top: calc(12px + var(--arriba)); width: 46px; height: 46px; background: rgb(10 27 62 / 0.9); } .chip { position: absolute; left: 50%; translate: -50% 0; top: calc(16px + var(--arriba)); display: flex; align-items: center; gap: 8px; padding: 9px 17px 9px 12px; border-radius: 22px; background: rgb(10 27 62 / 0.92); box-shadow: inset 0 0 0 1px var(--filo); font: 600 16px/1.2 var(--marca); white-space: nowrap; } .chip gc-icono { color: var(--manteca); }
+  section { --cristal: rgb(10 26 60 / 0.94); position: absolute; left: 8px; right: 8px; bottom: calc(10px + var(--abajo)); max-height: calc(100% - 84px - var(--arriba) - var(--abajo)); overflow: auto; padding: 18px 16px 16px; border-radius: 30px; display: grid; gap: 13px; } header p { margin-top: 4px; color: var(--tinta-2); } h3 { margin: 0; } .con { display: flex; align-items: center; gap: 12px; } .con h2 { font-size: 23px; } .caras { display: flex; flex: none; } .caras gc-habitante + gc-habitante { margin-left: -12px; } .fila2 { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .gente { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .gente button { display: grid; justify-items: center; gap: 3px; padding: 8px 0 9px; border-radius: 18px; background: var(--cristal-2); box-shadow: inset 0 0 0 1px var(--filo); } .gente button[aria-pressed='true'] { background: rgb(255 215 122 / 0.17); box-shadow: inset 0 0 0 2px var(--manteca); } .gente gc-habitante { box-shadow: none; } .gente b { font: 600 15px/1.2 var(--marca); }
+  .dato { padding: 11px 15px; border-radius: 20px; } .barco { display: grid; grid-template-columns: 84px 1fr auto; align-items: center; gap: 12px; padding: 7px 10px 7px 12px; } .barco img { width: 84px; display: block; } .barco b { font: 600 16px/1.2 var(--marca); } .trae { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 14px; margin: 8px 0 6px; } .ha { display: inline-flex; align-items: center; gap: 6px; color: #ffe7b0; font: 600 15px/1.2 var(--marca); }
+  .cuenta { font-size: 16px; line-height: 1.42; color: #dbe8ff; } .opc { display: block; padding: 13px 16px 14px; border-radius: 20px; background: var(--cristal-2); box-shadow: inset 0 0 0 1.5px rgb(140 190 255 / 0.42); text-align: left; } .opc b { display: block; font: 600 19px/1.2 var(--marca); } .opc span { display: block; margin-top: 3px; font-weight: 700; line-height: 1.35; } .si { background: var(--coral); color: var(--brasa); box-shadow: 0 4px 0 var(--coral-2); } .barra i { background: var(--cian); } .centro { text-align: center; justify-content: center; }
+  .vuelta { text-align: center; overflow: visible; padding-top: 0; max-height: none; } .gr { justify-content: center; margin-top: -44px; } .gr gc-habitante + gc-habitante { margin-left: 8px; } .vuelta h2 { font-size: 28px; } .oro { display: grid; grid-template-columns: 96px 1fr; gap: 14px; align-items: center; padding: 10px 16px 10px 10px; border-radius: 24px; background: #3b3115; box-shadow: inset 0 0 0 1.5px #a88a3c; text-align: left; } .oro > span { height: 96px; border-radius: 17px; background: #1b3769; display: grid; place-items: center; } .oro img { width: 82px; height: 82px; } .oro b { display: block; font: 600 20px/1.2 var(--marca); color: #fff1cf; } .oro small { display: block; color: #ffe7b0; font-size: 14px; } .lu { grid-template-columns: 50px 1fr; padding: 14px 16px; } .dosb { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .vuelta gc-vitrina { text-align: left; min-width: 0; }
+  @media (max-height: 740px) { .vuelta gc-vitrina { display: none; } } @media (min-width: 761px) { section { left: auto; right: 24px; bottom: 24px; width: 440px; } .fondo { object-position: center; } .chip { left: 50%; } }` })
+export class ExpedicionVista {
+  protected readonly g = inject(Juego); protected readonly nav = inject(Navegacion); protected readonly i = inject(Idioma); protected readonly X = DESTINOS; protected readonly gente = Object.keys(HABITANTES) as IdVecino[];
+  protected readonly e = computed(() => { this.g.p(); const e = this.g.p().expedicion; return e && { ...e }; });
+  protected readonly d = computed<IdDestino | null>(() => { const x = this.nav.expedicion(), p = this.g.p(); return x?.v === 'prepara' ? x.d : x?.v === 'vuelta' ? (p.vuelta?.d ?? null) : (p.expedicion?.d ?? p.vuelta?.d ?? null); });
+  protected readonly van = signal<IdVecino[]>(untracked(() => { const d = this.d(); return d ? [...DESTINOS[d].aptos] : []; })); private readonly barco = signal<IdNave | null>(null);
+  protected readonly fotos = computed(() => { const e = this.nav.escena(); return e ? retratos(e.nave) : ({} as Record<string, string>); });
+  protected readonly nave = computed(() => { const l = this.g.p().navesExpedicion(); return l.find((n) => n.id === this.barco()) ?? l[0]; });
+  protected readonly pega = computed(() => { const d = this.d(); return d ? this.g.p().pegaExpedicion(d, this.van(), this.nave()) : ''; });
+  /** Con poca producción traen un mínimo. */ protected readonly escaso = computed(() => { const d = this.d(), r = this.g.p().ritmoPropio(); return !!d && (r.cosecha + r.cristal * 1.2 + r.saber * 3) * DESTINOS[d].paga < DESTINOS[d].minimo; });
+  protected readonly dice = computed(() => { const d = this.d(), v = this.van(); if (!d || v.length < 2) return this.i.t('ex.falta1'); const l = aptos(d, v).map((x) => this.i.t('ha.' + x)); return this.i.t('ex.bien.' + l.length, { a: l[0] ?? '', b: l[1] ?? '' }) + ' ' + this.i.t('ex.prob', { n: Math.round(exito(d, v) * 10) }); });
+  protected readonly nombres = computed(() => { const e = this.e(); return { a: this.i.t('ha.' + (e?.van[0] ?? 'tila')), b: this.i.t('ha.' + (e?.van[1] ?? 'mei')) }; });
+  protected readonly prob = computed(() => { const e = this.e(); return e ? Math.round(exito(e.d, e.van) * 10) : 0; }); protected readonly media = computed(() => { const e = this.e(); return e ? mitad(e) : 0; }); protected readonly pasado = computed(() => this.g.p().t >= this.media());
+  protected elige(v: IdVecino): void { this.van.update((l) => (l.includes(v) ? l.filter((x) => x !== v) : [...l, v].slice(-2))); this.g.sonido.suena('toque'); }
+  protected otraNave(): void { const l = this.g.p().navesExpedicion(), k = l.findIndex((n) => n === this.nave()); this.barco.set(l[(k + 1) % l.length].id); }
+  protected lanza(): void { const d = this.d(), [a, b] = this.van(), n = this.nave(); if (!d || !n) return; const m = this.g.p().lanzaExpedicion(d, [a, b], n); this.g.sonido.suena(m ? 'no' : 'despega'); if (m) this.nav.avisa(this.i.t(m)); else { this.nav.expedicion.set({ v: 'camino' }); this.g.guarda(); } this.g.refresca(); }
+  protected decide(si: boolean): void { this.g.p().decide(si); this.g.guarda(); this.g.sonido.suena('aviso'); this.g.refresca(); }
+  protected cierra(): void { if (this.nav.expedicion()?.v === 'vuelta') return this.recoge(false); this.nav.expedicion.set(null); this.g.sonido.suena('toque'); }
+  protected recoge(otra: boolean): void { this.g.p().vuelta = null; this.g.guarda(); this.nav.expedicion.set(null); if (otra) this.nav.expediciones(); this.g.sonido.suena('logro'); this.g.refresca(); }
+}
