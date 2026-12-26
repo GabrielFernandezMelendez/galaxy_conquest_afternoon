@@ -56,7 +56,7 @@ export class Juego {
   refresca(): void { const p = this.partida(); if (p) this.ingresa(p); this.tic.update((n) => n + 1); }
   ficha(codigo: string | null): { universo: Universo; dia: number } | null { const f = codigo && this.almacen.lee<Ficha>('partida.' + codigo); return f ? { universo: f.universo, dia: Math.floor((this.ahora(f.universo)) / 1440) + 1 } : null; }
 
-  async crea(o: { nombre: string; tamano: Tamano; bots: boolean; abierto: boolean; ritmo: number }): Promise<void> {
+  async crea(o: { nombre: string; tamano: Tamano; bots: boolean; robots?: number; abierto: boolean; ritmo: number }): Promise<void> {
     this.uid = await this.red.uid(); const semilla = Math.floor(Math.random() * 2 ** 31), codigo = nuevoCodigo(creaAzar(semilla ^ Date.now()));
     const u: Universo = { ...o, codigo, semilla, creado: Date.now(), creador: this.uid, edicion: EDICION }; await this.red.crea(u); await this.entra(u);
   }

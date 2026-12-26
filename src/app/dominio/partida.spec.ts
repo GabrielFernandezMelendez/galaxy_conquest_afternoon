@@ -1,5 +1,5 @@
 import { NAVES, saber, SABERES, TIPOS } from './catalogo';
-import { creaAzar, generaGalaxia, limpiaCodigo, nuevoCodigo, Universo } from './galaxia';
+import { creaAzar, generaGalaxia, limpiaCodigo, nuevoCodigo, plazaLibre, plazasRobot, Universo } from './galaxia';
 import { Batalla, creaEscuadra, cuantas, junta, pelea, plazas, pronostico, segundos } from './combate';
 import { apunta, ciudadRobot, leeCiudad } from './ciudad';
 import { Acto, lee, poda } from './diplomacia';
@@ -18,6 +18,16 @@ describe('galaxia', () => {
   });
   it('siempre deja una colonia al alcance de la primera nave en cualquier plaza', () => {
     for (let s = 1; s <= 25; s++) for (let k = 0; k < 12; k++) expect(libre(nueva('a', k, U({ semilla: s })))).toBeTruthy();
+  });
+  it('hay justo los robots que se piden, y el primero siempre está a tiro de la lanzadera', () => {
+    for (const robots of [0, 1, 3, 5, 10, 11]) { const p = new Partida(U({ robots }), { uid: 'a', nick: 'a', plaza: 0 }); expect(p.jug.filter((j) => j.bot).length).toBe(robots); expect(p.jug.filter((j) => j.vacio).length).toBe(11 - robots); }
+    for (let semilla = 1; semilla < 60; semilla++) { const p = new Partida(U({ semilla, robots: 1 }), { uid: 'a', nick: 'a', plaza: 0 }); expect(p.lejos(p.jug.find((j) => j.bot)!.natal)).toBeLessThanOrEqual(6); }
+  });
+  it('los amigos entran en los sitios vacíos y solo después sustituyen a un robot', () => {
+    const u = U({ robots: 9 }), usadas = new Set<number>(), robots = plazasRobot(u); for (let i = 0; i < 3; i++) { const n = plazaLibre(u, usadas); expect(robots.has(n)).toBe(false); usadas.add(n); }
+    expect(usadas.has(0)).toBe(true); for (let i = 0; i < 9; i++) { const n = plazaLibre(u, usadas); expect(robots.has(n)).toBe(true); usadas.add(n); } expect(plazaLibre(u, usadas)).toBe(-1);
+    // Un universo de antes: todos robots o ninguno, y las plazas se ocupan en orden
+    expect(plazasRobot(U()).size).toBe(11); expect(plazasRobot(U({ bots: false })).size).toBe(0); expect(plazaLibre(U(), new Set([0]))).toBe(1); expect(plazaLibre(U({ bots: false }), new Set([0, 1]))).toBe(2);
   });
   it('entiende el código escrito a mano y el enlace del QR', () => {
     const c = nuevoCodigo(creaAzar(1)); expect(limpiaCodigo(c.toLowerCase())).toBe(c); expect(limpiaCodigo(`https://ejemplo.app/u/${c}`)).toBe(c); expect(limpiaCodigo('hola')).toBe('');

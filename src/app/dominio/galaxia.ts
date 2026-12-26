@@ -1,7 +1,7 @@
 import { DIAS_TEMPORADA, Oficio, TAMANOS, Tamano, TIPOS, TipoPlaneta } from './catalogo';
 
 /** Datos que comparten todos los jugadores de un universo. Con la semilla, cada dispositivo genera el mismo mapa. */
-export interface Universo { codigo: string; nombre: string; tamano: Tamano; bots: boolean; abierto: boolean; ritmo: number; semilla: number; creado: number; creador: string; edicion?: number }
+export interface Universo { codigo: string; nombre: string; tamano: Tamano; bots: boolean; abierto: boolean; ritmo: number; semilla: number; creado: number; creador: string; edicion?: number; /** Cuántos vecinos robot hay. Los universos de antes no lo dicen: `bots` los ponía todos o ninguno. */ robots?: number }
 export interface Planeta { id: number; x: number; y: number; h: number; t: number; n: string; tipo: TipoPlaneta; de: number; natal: boolean; reservado: boolean; esp: Oficio | null; inf: { de: number; v: number } | null; va: boolean }
 /** Colonias de los vecinos robot: calendario fijo por semilla, para que todos vean lo mismo sin servidor. */
 export interface Asentamiento { plaza: number; planeta: number; t: number }
@@ -45,6 +45,17 @@ export function generaGalaxia(semilla: number, tamano: Tamano): Galaxia {
     ocupados.add(libre.p.id); mios[c.plaza].push(libre.p); agenda.push({ plaza: c.plaza, planeta: libre.p.id, t: c.t });
   }
   return { planetas, natales, agenda, radio };
+}
+
+/** Vecinos robot que caben: todas las plazas menos la de quien crea el universo. */
+export const maxRobots = (tamano: Tamano): number => TAMANOS[tamano].plazas - 1;
+/** Plazas de los robots. Van repartidas por la lista, que está ordenada por cercanía: con pocos, siempre hay uno cerca y quedan huecos al lado para los amigos. */
+export function plazasRobot(u: Pick<Universo, 'tamano' | 'bots' | 'robots'>): ReadonlySet<number> {
+  const m = maxRobots(u.tamano), n = Math.min(m, Math.max(0, u.robots ?? (u.bots ? m : 0))); return new Set(Array.from({ length: n }, (_, i) => 1 + Math.floor((i * m) / n)));
+}
+/** Plaza para quien entra: la primera vacía y, si no quedan, la de un robot, que se marcha. -1 si está lleno de personas. */
+export function plazaLibre(u: Pick<Universo, 'tamano' | 'bots' | 'robots'>, usadas: ReadonlySet<number>): number {
+  const robots = plazasRobot(u), libres = Array.from({ length: TAMANOS[u.tamano].plazas }, (_, i) => i).filter((i) => !usadas.has(i)); return libres.find((i) => !robots.has(i)) ?? libres[0] ?? -1;
 }
 
 const PALABRAS = ['LUNA', 'NOVA', 'VEGA', 'SOL', 'ORION', 'COMETA', 'ATLAS', 'HALO', 'LIRA', 'POLAR'], LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

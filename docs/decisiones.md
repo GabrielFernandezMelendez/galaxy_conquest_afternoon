@@ -18,6 +18,7 @@
 - La galaxia y los vecinos robot salen de una semilla: todos los dispositivos calculan el mismo mapa.
 - Cada jugador escribe solo su documento. Si dos reclaman un planeta, gana quien llegó antes.
 - Firestore en `eur3` (24/12/2026). No se puede cambiar.
+- Quien crea el universo elige cuántos vecinos robot hay (`robots`, de 0 a todas las plazas menos la suya). Van repartidos por la lista de cercanía: con pocos, siempre hay uno cerca. Los amigos entran en los sitios vacíos y solo cuando no quedan sustituyen a un robot, así que con 3 robots elegidos sigue habiendo 3 cuando entra alguien (`plazasRobot` y `plazaLibre`, en `dominio/galaxia.ts`).
 - Probado en la web real con dos jugadores: crear, entrar con código, verse, proponer y aceptar un trato.
 - Límite conocido: las reglas frenan lo más evidente, pero sin servidor propio no se puede evitar del todo que alguien haga trampas con sus recursos.
 
