@@ -9,7 +9,7 @@ import { cambia as cambiaDescanso, Descanso, finDescanso } from './descanso';
 import { Adorno, ADORNOS, CAMBIOS_ENCARGO, clave as claveEncargo, cuenta, cumplido, Encargo, estrena, IdAdorno, reparte as pideEncargos, Situacion, Suceso } from './encargos';
 import { Acto, Charla, ClaseActo, lee, Pacto, poda } from './diplomacia';
 import { LUCEROS, precio } from './luceros';
-import { Asentamiento, creaAzar, distancia, generaGalaxia, Planeta, Universo } from './galaxia';
+import { Asentamiento, creaAzar, distancia, generaGalaxia, Planeta, plazasRobot, Universo } from './galaxia';
 
 export type Mision = 'colonia' | 'visita' | 'influencia' | 'asalto';
 /** Relación con un vecino: 0 sin contacto, 1 conocidos, 2 comercio, 3 con algún pacto, 4 alianza general. */
@@ -85,11 +85,11 @@ export class Partida {
   readonly sucios = new Set<number>();
   private vistas: string[] = []; private dicho: Record<string, Acto[]> = {}; private oido: Record<number, Acto[]> = {}; private hechos = new Set<string>(); private leido: Record<string, number> = {}; private respuestas: Respuesta[] = []; private nActo = 1; private proxAsalto = Infinity; private dialogos: Dialogo[] = [];
   private rel: Record<number, Relacion> = {}; private inf: Record<number, number> = {}; private humanos: JugadorRed[] = []; private tratos: Trato[] = [];
-  private readonly natales: Planeta[]; private readonly agenda: Asentamiento[]; private proxAgenda = 0; private proxBot = 0; private proxOferta = 180; private seq = 1;
+  private readonly natales: Planeta[]; private readonly robots: ReadonlySet<number>; private readonly agenda: Asentamiento[]; private proxAgenda = 0; private proxBot = 0; private proxOferta = 180; private seq = 1;
 
   constructor(readonly universo: Universo, readonly yo: { uid: string; nick: string; plaza: number }, guardado: Guardado | null = null, private readonly recuerdo = 0, private readonly azar: () => number = Math.random) {
     const g = generaGalaxia(universo.semilla, universo.tamano);
-    this.planetas = g.planetas; this.natales = g.natales; this.agenda = g.agenda; this.radio = g.radio;
+    this.planetas = g.planetas; this.natales = g.natales; this.robots = plazasRobot(universo); this.agenda = g.agenda; this.radio = g.radio;
     if (guardado) this.carga(guardado); else this.siembraVecinos();
     this.abierta = this.t; this.reparte(); this.mundo = this.natal; if (guardado) this.recuperaAmenazas(guardado);
   }
@@ -543,7 +543,7 @@ export class Partida {
   private indice(plaza: number): number { return plaza === this.yo.plaza ? 0 : plaza < this.yo.plaza ? plaza + 1 : plaza; }
   private reparte(): void {
     const lista: Jugador[] = [];
-    this.natales.forEach((natal, plaza) => { const yo = plaza === this.yo.plaza, h = this.humanos.find((x) => x.plaza === plaza), bot = !yo && !h && this.universo.bots, id = this.indice(plaza); lista[id] = { id, plaza, uid: yo ? this.yo.uid : (h?.uid ?? null), n: yo ? this.yo.nick : (h?.nick ?? BOTS[plaza % BOTS.length]), col: yo ? COLORES[0] : COLORES[1 + (plaza % 12)], natal, rel: this.rel[plaza] ?? 0, bot, vacio: !yo && !h && !bot, tier: (plaza * 7) % 3 }; });
+    this.natales.forEach((natal, plaza) => { const yo = plaza === this.yo.plaza, h = this.humanos.find((x) => x.plaza === plaza), bot = !yo && !h && this.robots.has(plaza), id = this.indice(plaza); lista[id] = { id, plaza, uid: yo ? this.yo.uid : (h?.uid ?? null), n: yo ? this.yo.nick : (h?.nick ?? BOTS[plaza % BOTS.length]), col: yo ? COLORES[0] : COLORES[1 + (plaza % 12)], natal, rel: this.rel[plaza] ?? 0, bot, vacio: !yo && !h && !bot, tier: (plaza * 7) % 3 }; });
     this.jug = lista; this.asigna(); this.aplicaTratos();
   }
   private asigna(): void {

@@ -16,13 +16,14 @@ service cloud.firestore {
       allow list: if dentro() && resource.data.abierto == true && request.query.limit <= 20;
       allow create: if soy(request.resource.data.creador)
         && codigo.matches('^[A-Z]{3,6}-[A-Z0-9]{5}$')
-        && request.resource.data.keys().hasOnly(['nombre', 'tamano', 'bots', 'abierto', 'ritmo', 'semilla', 'creador', 'creado', 'edicion'])
+        && request.resource.data.keys().hasOnly(['nombre', 'tamano', 'bots', 'abierto', 'ritmo', 'semilla', 'creador', 'creado', 'edicion', 'robots'])
         && request.resource.data.nombre is string && request.resource.data.nombre.size() <= 24
         && request.resource.data.tamano in ['pequeno', 'grande']
         && request.resource.data.bots is bool && request.resource.data.abierto is bool
         && request.resource.data.ritmo in [1, 30]
         && request.resource.data.semilla is int
         && request.resource.data.get('edicion', 1) is int
+        && request.resource.data.get('robots', 0) is int && request.resource.data.get('robots', 0) >= 0 && request.resource.data.get('robots', 0) <= 59
         && request.resource.data.creado == request.time;
       allow update, delete: if false;
 

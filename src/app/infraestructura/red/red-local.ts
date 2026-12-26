@@ -1,7 +1,6 @@
 import type { Almacen } from '../../aplicacion/puertos/almacen';
 import { claveTrato, EstadoRed, Red } from '../../aplicacion/puertos/red';
-import { TAMANOS } from '../../dominio/catalogo';
-import type { Universo } from '../../dominio/galaxia';
+import { plazaLibre, type Universo } from '../../dominio/galaxia';
 import type { Acto } from '../../dominio/diplomacia';
 import type { Dialogo, JugadorRed, Relacion, Trato } from '../../dominio/partida';
 
@@ -21,7 +20,7 @@ export class RedLocal extends Red {
   async cuantos(codigo: string): Promise<number> { return Object.keys(this.sala(codigo)?.plazas ?? {}).length; }
   async entra(u: Universo, uid: string): Promise<number> {
     const s = this.sala(u.codigo) ?? { universo: u, plazas: {}, jugadores: {}, tratos: {} }; if (uid in s.plazas) return s.plazas[uid];
-    const usadas = new Set(Object.values(s.plazas)); for (let i = 0; i < TAMANOS[u.tamano].plazas; i++) if (!usadas.has(i)) { s.plazas[uid] = i; this.pon(s); return i; } return -1;
+    const i = plazaLibre(u, new Set(Object.values(s.plazas))); if (i >= 0) { s.plazas[uid] = i; this.pon(s); } return i;
   }
   escucha(codigo: string, cambia: (e: EstadoRed) => void): () => void { const f = (c: string) => { if (c !== codigo) return; const s = this.sala(codigo); if (s) cambia({ jugadores: Object.values(s.jugadores), tratos: Object.values(s.tratos), dialogos: Object.values(s.dialogos ?? {}) }); }; this.oyentes.add(f); f(codigo); return () => { this.oyentes.delete(f); }; }
   async publica(codigo: string, j: JugadorRed): Promise<void> { const s = this.sala(codigo); if (s) { s.jugadores[j.uid] = j; this.pon(s); } }

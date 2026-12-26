@@ -1,6 +1,6 @@
 import { claveTrato, EstadoRed, Red } from '../../aplicacion/puertos/red';
-import { EDICION, TAMANOS } from '../../dominio/catalogo';
-import type { Universo } from '../../dominio/galaxia';
+import { EDICION } from '../../dominio/catalogo';
+import { plazaLibre, type Universo } from '../../dominio/galaxia';
 import type { Acto } from '../../dominio/diplomacia';
 import { claveApodo, Dialogo, JugadorRed, Relacion, Trato } from '../../dominio/partida';
 import { servicios, usuario } from './firebase';
@@ -21,7 +21,7 @@ export class RedFirebase extends Red {
   async entra(u: Universo, uid: string): Promise<number> {
     const { fs, db } = await servicios(), col = fs.collection(db, 'universos', u.codigo, 'plazas');
     for (let intento = 0; intento < 5; intento++) {
-      const q = await fs.getDocs(col), mia = q.docs.find((d) => d.data()['uid'] === uid); if (mia) return Number(mia.id); const usadas = new Set(q.docs.map((d) => Number(d.id))); let i = 0; while (usadas.has(i)) i++; if (i >= TAMANOS[u.tamano].plazas) return -1;
+      const q = await fs.getDocs(col), mia = q.docs.find((d) => d.data()['uid'] === uid); if (mia) return Number(mia.id); const i = plazaLibre(u, new Set(q.docs.map((d) => Number(d.id)))); if (i < 0) return -1;
       // Las reglas solo permiten crear una plaza vacía: si otro se adelanta, falla y se prueba la siguiente
       try { await fs.setDoc(fs.doc(col, String(i)), { uid }); return i; } catch { /* ocupada */ }
     } return -1;
