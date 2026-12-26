@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { Juego } from '../../aplicacion/juego';
 import { CAZAS, DEFENSAS, Edificio, MINUTOS_OBRA, NAVES, Nave, NIVEL_MAX, Oficio, OFICIOS, PRODUCCION, PRODUCE, RINDE_COLONIA, TIPOS, TORRES } from '../../dominio/catalogo';
 import { cuantas, Escuadra, fuerza, fuerzaTorres, plazas, pronostico } from '../../dominio/combate';
+import type { Planeta } from '../../dominio/galaxia';
 import type { Mision } from '../../dominio/partida';
 import { retratos } from '../../infraestructura/render/escena.js';
 import { FichaRecurso } from '../atomos/ficha-recurso';
@@ -29,6 +30,7 @@ import { Idioma, TPipe } from '../idiomas/idioma';
     @else if (q.va) { <p>{{ (q.va.lucha ? 'pl.lucha' : q.va.espera && q.va.espera <= g.p().t ? 'pl.espera' : 'pl.llega') | t: { t: i.dura((q.va.espera && q.va.espera > g.p().t ? q.va.espera : q.va.llega) - g.p().t), h: i.horaDe(q.va.llega) } }}</p><span class="barra"><i [style.width.%]="((g.p().t - q.va.sale) / (q.va.llega - q.va.sale)) * 100"></i></span>@if (q.va.lucha) { <button type="button" class="go" (click)="nav.observa(q.p, false)">{{ 'pl.vercombate' | t }}</button> } @else { <button type="button" class="sec" (click)="g.p().retira(q.va.id); g.refresca()">{{ 'pl.media' | t }}</button> } }
     @else if (!q.p.reservado) {
       @if (q.j) { @if (q.pacto; as x) { <p class="tira"><gc-icono n="pacto" />{{ 'pl.pacto' | t: { v: x.v } }}</p> } @else if (g.p().admite(q.p)) { <p class="tira"><gc-icono n="pacto" />{{ 'pl.admite' | t }}</p> } @if (q.j.rel || !q.j.bot) { <button type="button" class="sec" data-g="habla" (click)="nav.habla(q.j.plaza)"><gc-icono n="charla" />{{ 'pl.habla' | t: { n: q.j.n } }}</button> }
+        @if (q.ruta; as r) { <button type="button" class="sec" (click)="nav.rutas()"><gc-icono n="ruta" />{{ 'ru.aqui' | t: { v: i.num(r.v), r: r.r } }}</button> } @else if (q.j.rel >= 2 && g.p().rutasLibres()) { <button type="button" class="sec" (click)="nav.rutas(q.p)"><gc-icono n="ruta" />{{ 'ru.abreaqui' | t: { r: q.vende } }}</button> }
         <h3>{{ 'pl.como' | t }}</h3><gc-selector data-g="como" [ops]="misiones()" [cols]="misiones().length" [v]="mision()" (vChange)="elige($any($event))" /><small>{{ 'mi.' + mision() + '.d' | t: { c: i.num(g.p().costeInfluencia()), v: mision() === 'visita' ? g.p().porVisita() : g.p().empuje() } }}</small>
         @if (mision() === 'visita') { <input class="campo" maxlength="140" [attr.aria-label]="'pl.saludo' | t" [placeholder]="'pl.saludo' | t" [value]="saludo()" (input)="saludo.set($any($event.target).value)" /> }
         @if (mision() === 'asalto') { @if (g.p().descansa(); as f) { <p class="tira luna"><gc-icono n="luna" />{{ 'as.descansas' | t: { h: i.horaDe(f) } }}</p><button type="button" class="sec" (click)="g.despierta()">{{ 'de.acaba' | t }}</button> } @if (g.p().pegaAsalto(q.p); as m) { <p class="error">{{ m | t }}@if (m === 'pega.protegido') { ({{ i.dura(g.p().protegido(q.p)) }}) }</p> }
@@ -54,7 +56,7 @@ export class Panel {
     const x = this.nav.planeta(), p = this.g.p(); if (!x) return null; const j = x.de > 0 ? p.jug[x.de] : null, mio = x.de === 0, d = p.lejos(x), primera = NAVES.find((n) => n.alcance >= d);
     const quien = mio ? this.i.t(x.natal ? 'pl.minatal' : 'pl.micolonia') : j ? `${this.i.t(x.natal ? 'pl.natalde' : 'pl.coloniade', { n: j.n })} · ${this.i.t('rel.' + j.rel)}` : this.i.t(x.reservado ? 'pl.reservado' : x.va && !p.misVuelos().some((v) => v.a === x) ? 'pl.otra' : 'pl.nadie');
     const def = p.defensaDe(x), T = def.torres, espia = [...([['laser', T.l], ['misiles', T.m], ['escudo', T.e]] as const).filter(([, n]) => n).map(([k, n]) => ({ k: k as string, i: k as string, t: this.i.t('pl.torre', { e: this.i.t('ed.' + k), n }), f: n * TORRES[k].fuerza })), ...CAZAS.filter((c) => def.def[c.id]).map((c) => ({ k: c.id as string, i: 'flota', t: `${def.def[c.id]} ${this.i.t('ca.' + c.id)}`, f: (def.def[c.id] ?? 0) * c.fuerza }))];
-    return { espia, combate: !!p.combateEn(x), cerca: p.mundo === x && this.nav.vista() === 'planeta', p: x, j, mio, d, quien, def, naves0: fuerza(def.def), torres0: fuerzaTorres(def.torres), casa: p.escuadraEnCasa(), pacto: p.pactoEn(x)?.x ?? null, va: p.misVuelos().find((v) => v.a === x && !v.vuelta), naves: NAVES.filter((n) => p.naves[n.id] || n === primera) };
+    return { espia, combate: !!p.combateEn(x), cerca: p.mundo === x && this.nav.vista() === 'planeta', p: x, j, mio, d, quien, def, naves0: fuerza(def.def), torres0: fuerzaTorres(def.torres), casa: p.escuadraEnCasa(), pacto: p.pactoEn(x)?.x ?? null, ruta: this.rutaA(x), vende: this.i.t(p.vende(x) ? 'r.' + p.vende(x) : 'ru.todo').toLowerCase(), va: p.misVuelos().find((v) => v.a === x && !v.vuelta), naves: NAVES.filter((n) => p.naves[n.id] || n === primera) };
   });
   protected readonly pega = computed(() => { const q = this.pl(), n = this.nave(); return q ? (n ? this.g.p().pega(q.p, this.mision(), n, this.lento(), this.escuadra()) : 'pega.lejos') : ''; });
   /** Si su dueño descansa cuando llegue, la escuadra espera en órbita: cuándo sale, cuándo llega y cuándo se pelea. */
@@ -64,6 +66,7 @@ export class Panel {
     effect(() => { const x = this.nav.planeta(); if (x) untracked(() => { const p = this.g.p(), d = p.lejos(x); this.esp.set(TIPOS[x.tipo]); this.lento.set(false); this.mision.set(x.de < 0 ? 'colonia' : 'visita'); this.escuadra.set({}); this.saludo.set(''); this.nave.set(NAVES.find((n) => d <= n.alcance && p.libres(n.id) > 0) ?? NAVES.find((n) => d <= n.alcance && p.naves[n.id] > 0) ?? NAVES.find((n) => d <= n.alcance) ?? null); }); });
     effect(() => { const x = this.nav.planeta(), n = this.nave(); this.nav.escena()?.alcance(x && x.de !== 0 && !x.reservado && n ? n.alcance : 0); });
   }
+  private rutaA(q: Planeta): { v: number; r: string } | null { const p = this.g.p(), r = p.rutas.find((x) => x.planeta === q.id), n = r && NAVES.find((x) => x.id === r.nave); return r && n ? { v: r.viaje?.trae ?? p.cuentaRuta(q, r.da, r.trae, n).viene, r: this.i.t('r.' + r.trae).toLowerCase() } : null; }
   protected k(): number { return this.nav.sitio() ?? 0; }
   /** Para pelear conviene la nave más grande que llegue y esté libre. */
   protected elige(m: Mision): void { this.mision.set(m); const q = this.pl(), n = m === 'asalto' && q ? [...NAVES].reverse().find((x) => q.d <= x.alcance && this.g.p().libres(x.id) > 0) : null; if (n) this.nave.set(n); }
