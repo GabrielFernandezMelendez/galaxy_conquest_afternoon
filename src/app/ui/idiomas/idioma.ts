@@ -28,6 +28,8 @@ export class Idioma {
   horaDe(t: number): string { return this.fecha(t).toLocaleTimeString(this.actual === 'es' ? 'es-ES' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }); }
   /** Lo mismo, con el día de la semana si no fue hoy ni anoche. */
   cuando(t: number): string { const f = this.fecha(t); return (Date.now() - f.getTime() > 72e6 ? f.toLocaleDateString(this.actual === 'es' ? 'es-ES' : 'en-GB', { weekday: 'short' }) + ' ' : '') + this.horaDe(t); }
+  /** Hoy, ayer o el día de la semana de un momento de la partida. */
+  dia(t: number): string { const f = this.fecha(t), n = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(f).setHours(0, 0, 0, 0)) / 864e5); if (n < 2) return this.t(n < 1 ? 'hoy' : 'ayer'); const d = f.toLocaleDateString(this.actual === 'es' ? 'es-ES' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); return d[0].toUpperCase() + d.slice(1); }
   /** Minutos de juego a tiempo real, que es lo que espera el jugador. */
   dura(min: number, ritmo = this.juego.partida()?.universo.ritmo ?? 1): string { const s = Math.max(0, Math.ceil((min * 60) / ritmo)); if (s < 90) return `${s} s`; const m = Math.ceil(s / 60); if (m < 60) return `${m} min`; if (m < 2880) return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; return `${Math.round(m / 1440)} ${this.actual === 'es' ? 'días' : 'days'}`; }
 }

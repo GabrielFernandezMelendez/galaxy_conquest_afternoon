@@ -151,6 +151,13 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - Desde ahí se puede acoger a una visita, hablar con quien ataca, ver las defensas o ver la repetición de una batalla. Lo que ya no se puede contestar sale sin botones.
 - Las noticias guardan el identificador de su batalla o su visita, y se guardan las cuarenta últimas en vez de doce.
 
+## Registro de la galaxia
+- En la galaxia se ven las tres últimas líneas; al tocarlas se abre entero, con dos días reales y cuatro filtros. Cada línea lleva a su planeta o, si es un combate en marcha, a verlo en directo (`dominio/registro.ts` y `ui/organismos/registro.ts`).
+- Salen llegadas, colonias, planetas convencidos o ganados, combates, pactos, alianzas, eras, doctrinas y hallazgos. No salen las obras, los estudios ni los viajes: serían demasiadas líneas y contarían de más a quien quiera atacar.
+- Cada persona publica sus 16 últimas gestas en su ficha (`gestas`). Lo demás se deduce de lo que ya se compartía (planetas, batallas y agenda de los robots), así que lo de quien no está conectado también sale. Lo repetido se junta.
+- Lo que un robot le hace a una persona lo publica esa persona, porque los robots no tienen ficha.
+- Consola: `gc.registro()`.
+
 ## Reglas de la partida
 - Construir lleva tiempo: 2, 20, 90, 360 y 1440 minutos de juego según el nivel. Caben dos obras a la vez (tres con la Tercera cuadrilla) y el edificio sigue produciendo con su nivel anterior.
 - Temporada de 42 días. Se conserva un recuerdo de hasta +20 % de producción.

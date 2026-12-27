@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { Juego } from '../aplicacion/juego';
 import { RECURSOS, SABERES, TipoPlaneta, TIPOS } from '../dominio/catalogo';
+import type { Gesta } from '../dominio/registro';
 import { Batalla, creaEscuadra } from '../dominio/combate';
 import type { Descanso } from '../dominio/descanso';
 import { DOCTRINAS, doctrinaDe, Era, IdDoctrina } from '../dominio/doctrinas';
@@ -22,7 +23,7 @@ export class Pruebas {
   ];
   constructor() {
     if (PRUEBA) void this.empieza(PRUEBA); const con = (f: (p: Partida) => void) => () => this.haz(f);
-    conecta({ expedicion: con((p) => this.expedicion(p)), rutas: con((p) => this.comercio(p)), cambio: con((p) => this.oferta(p)), luceros: con((p) => { p.luceros += 50; }), recursos: con((p) => this.recursos(p)), planetas: con((p) => this.planetas(p)), obras: con((p) => this.termina(p)), escuadra: con((p) => { this.hangar(p); this.nav.ve('flota'); }), dia: con(() => this.g.adelanta(1440)), era: (n) => this.haz((p) => this.era(p, n)), doctrina: (d) => this.haz((p) => this.doctrina(p, d)), guerra: con((p) => this.guerra(p)), visita: con((p) => this.visita(p)), encargos: con((p) => this.encargos(p)), diario: con((p) => this.diario(p)), descanso: con((p) => this.descanso(p)), siesta: con((p) => this.siesta(p)), adornos: con((p) => this.adornos(p)), ataque: (f) => { this.ataca.set(medida(f, this.ataca())); this.haz((p) => this.ataque(p)); }, batalla: (a, d) => { this.ataca.set(medida(a, this.ataca())); this.defiende.set(medida(d, this.defiende())); this.haz((p) => this.batalla(p)); } });
+    conecta({ expedicion: con((p) => this.expedicion(p)), rutas: con((p) => this.comercio(p)), registro: con((p) => this.registro(p)), cambio: con((p) => this.oferta(p)), luceros: con((p) => { p.luceros += 50; }), recursos: con((p) => this.recursos(p)), planetas: con((p) => this.planetas(p)), obras: con((p) => this.termina(p)), escuadra: con((p) => { this.hangar(p); this.nav.ve('flota'); }), dia: con(() => this.g.adelanta(1440)), era: (n) => this.haz((p) => this.era(p, n)), doctrina: (d) => this.haz((p) => this.doctrina(p, d)), guerra: con((p) => this.guerra(p)), visita: con((p) => this.visita(p)), encargos: con((p) => this.encargos(p)), diario: con((p) => this.diario(p)), descanso: con((p) => this.descanso(p)), siesta: con((p) => this.siesta(p)), adornos: con((p) => this.adornos(p)), ataque: (f) => { this.ataca.set(medida(f, this.ataca())); this.haz((p) => this.ataque(p)); }, batalla: (a, d) => { this.ataca.set(medida(a, this.ataca())); this.defiende.set(medida(d, this.defiende())); this.haz((p) => this.batalla(p)); } });
   }
   protected haz(f: (p: Partida) => void): void { const p = this.g.partida(); if (p) f(p); this.g.refresca(); }
   // El modo se queda en la dirección: si se recarga la página, la prueba empieza de nuevo
@@ -39,6 +40,12 @@ export class Pruebas {
   private comercio(p: Partida): void { p.sitios[0] = { e: 'puerto', nv: Math.max(3, p.sitios[0].nv) }; for (const j of p.jug.filter((x) => x.bot).sort((a, b) => p.lejos(a.natal) - p.lejos(b.natal)).slice(0, 4)) if (j.rel < 2) { p.ofertas.unshift({ plaza: j.plaza, tipo: 2, t: p.t }); p.responde(0, true); } p.naves.lanzadera = Math.max(2, p.naves.lanzadera); p.naves.carguero = Math.max(2, p.naves.carguero); this.nav.rutas(); }
   /** Sin expedición, abre los destinos. Con una en marcha, la lleva a mitad de camino y, si ya está decidida, a la vuelta. */
   private expedicion(p: Partida): void { const e = p.expedicion; if (!e) { this.nav.expediciones(); return; } const m = (e.sale + e.llega) / 2; this.g.adelanta(Math.max(0.1, (p.t < m ? m : e.llega) - p.t + 0.1)); this.nav.expedicion.set({ v: p.expedicion ? 'camino' : 'vuelta' }); }
+  /** Un poco de todo en los dos últimos días, sin tocar el mapa. */
+  private registro(p: Partida): void {
+    const j = p.jug.filter((x) => x.bot).sort((a, b) => p.lejos(a.natal) - p.lejos(b.natal)), q = p.planetas.filter((x) => x.de >= 0).sort((a, b) => p.lejos(a) - p.lejos(b)), h = 60 * p.universo.ritmo, l = (p as unknown as { gestas: Gesta[] }).gestas;
+    l.push({ t: p.t - 30 * h, k: 'pacto', de: j[1].plaza, o: j[3].plaza, p: q[3].id }, { t: p.t - 26 * h, k: 'saquea', de: j[2].plaza, o: j[0].plaza, p: q[1].id }, { t: p.t - 20 * h, k: 'era', de: j[4].plaza, v: 3 }, { t: p.t - 9 * h, k: 'alianza', o: j[0].plaza }, { t: p.t - 5 * h, k: 'pierde', de: j[5].plaza, o: j[1].plaza, p: q[2].id }, { t: p.t - 3 * h, k: 'hallazgo', v: 'caracola' }, { t: p.t - 2 * h, k: 'doctrina', de: j[2].plaza, v: 'exodo' }, { t: p.t - 0.4 * h, k: 'conquista', de: j[0].plaza, o: j[2].plaza, p: q[1].id }, { t: p.t - 0.1 * h, k: 'convence', o: j[3].plaza, p: q[4].id });
+    p.cambio++; this.nav.ve('galaxia');
+  }
   private oferta(p: Partida): void { const j = p.jug.filter((x) => x.bot && x.rel >= 2)[0] ?? p.jug.find((x) => x.bot); if (j) { p.ofertaBot(j); this.nav.habla(j.plaza); } }
   private visita(p: Partida): void { const j = p.jug.find((x) => x.bot && !x.rel) ?? p.jug.find((x) => x.bot); if (j) p.visitaBot(j); }
   private recursos(p: Partida): void { for (const r of RECURSOS) p.res[r] += r === 'influencia' ? 5000 : 1e6; for (const id of ['lanzadera', 'carguero', 'crucero', 'arca'] as const) p.naves[id] = Math.max(1, p.naves[id]); }
