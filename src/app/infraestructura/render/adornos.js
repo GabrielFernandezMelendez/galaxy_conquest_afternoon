@@ -1,4 +1,5 @@
 import { suelda } from './mallas.js';
+import { creaReliquias } from './reliquias.js';
 
 // Adornos que se ganan con los encargos. Se diseñan en «metros», como los edificios, y cada uno acaba en una malla (más las partes que se mueven).
 const CREMA = '#fff3e2', HUESO = '#e9dccb', TINTA = '#2c3f63', CORAL = '#ff7a59', MIEL = '#ffbf3f', MENTA = '#35c4b5', ROSA = '#ef6fa8', LILA = '#9a7be0', CIELO = '#58b7ef', MADERA = '#c98a5a', VERDE = '#4fbf82', PIEDRA = '#a99fb8', ORO = '#f2bd4b';
@@ -84,5 +85,7 @@ export function creaAdornos(T) {
       for (let i = 0; i < 8; i++) { const a = i * .7854; r.pon(cil(.045, .045, .95, 8), TINTA, Math.cos(a) * R, Math.sin(a) * R, 0, 1.5708); r.pon(bola(.34), cs[i], Math.cos(a) * R, Math.sin(a) * R, 0); r.pon(aro(.34, .05, 20), CREMA, Math.cos(a) * R, Math.sin(a) * R, 0); } const m = r.malla(); m.position.y = Y; const g = junta(b.malla(), m); g.userData.tic = (t) => { m.rotation.z = t * .22; }; return g;
     },
   };
-  return { uL, haz: (id) => HAZ[id]?.() ?? new T.Group() };
+  // Las reliquias comparten piezas y material con los adornos: `reliquia-puerta`, por ejemplo
+  const antigua = creaReliquias(T, { obra, junta, cil, bola, torno, aro, caja, tubo });
+  return { uL, haz: (id) => (id.startsWith('reliquia-') ? antigua(id.slice(9)) : (HAZ[id]?.() ?? new T.Group())) };
 }

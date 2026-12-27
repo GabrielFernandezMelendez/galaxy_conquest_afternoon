@@ -7,7 +7,7 @@ import { Navegacion } from '../navegacion';
 import { Idioma, TPipe } from '../idiomas/idioma';
 
 /** Icono y color de cada clase: verde crecer, coral pelear, crema acuerdos y logros, cian lo demás. */
-const ASPECTO: Readonly<Record<Hecho['k'], [icono: string, color: string]>> = { llega: ['cohete', 'c'], funda: ['planeta', 'v'], convence: ['embajada', 'v'], conquista: ['laser', 'r'], saquea: ['laser', 'r'], pierde: ['escudo', 'r'], pelea: ['laser', 'r'], pacto: ['pacto', 'm'], alianza: ['pacto', 'm'], era: ['corona', 'm'], doctrina: ['constelacion', 'm'], hallazgo: ['regalo', 'c'] };
+const ASPECTO: Readonly<Record<Hecho['k'], [icono: string, color: string]>> = { reliquia: ['reliquia', 'm'], llega: ['cohete', 'c'], funda: ['planeta', 'v'], convence: ['embajada', 'v'], conquista: ['laser', 'r'], saquea: ['laser', 'r'], pierde: ['escudo', 'r'], pelea: ['laser', 'r'], pacto: ['pacto', 'm'], alianza: ['pacto', 'm'], era: ['corona', 'm'], doctrina: ['constelacion', 'm'], hallazgo: ['regalo', 'c'] };
 const FILTROS = ['todo', 'mio', 'combates', 'planetas'] as const; type Filtro = (typeof FILTROS)[number];
 const DE: Readonly<Record<'combates' | 'planetas', readonly Hecho['k'][]>> = { combates: ['conquista', 'saquea', 'pierde', 'pelea'], planetas: ['funda', 'convence', 'conquista'] };
 const TOPE = 200;

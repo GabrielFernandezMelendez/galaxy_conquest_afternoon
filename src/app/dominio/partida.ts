@@ -10,6 +10,7 @@ import { Adorno, ADORNOS, CAMBIOS_ENCARGO, clave as claveEncargo, cuenta, cumpli
 import { Acto, Cambio, Charla, ClaseActo, lee, Pacto, poda } from './diplomacia';
 import { DESTINOS, Expedicion, IdDestino, IdHallazgo, mitad, Pareja, promete, resuelve, SUCESOS, Vuelta } from './expediciones';
 import { LUCEROS, precio } from './luceros';
+import { carreras, Carrera, colocaReliquias, Cripta, criptasRobot, DEVUELVE, DIA_RELIQUIAS, FASES, hechas as fasesHechas, IdReliquia, MINIMO_FASE, MINUTOS_FASE, PODER, Reliquia } from './reliquias';
 import { ClaseGesta, Gesta, GESTAS, Hecho, HORAS_REGISTRO, leeGestas, reune } from './registro';
 import { carga, CARGA_MINIMA, COMISION_PUERTO, Envio, ESPERA_CAMBIO, justo, Llegada, MAX_RUTAS, Mercancia, PARTE_ALMACEN, Precios, preciosDe, Ruta, valido } from './rutas';
 import { Asentamiento, creaAzar, distancia, generaGalaxia, Planeta, plazasRobot, Universo } from './galaxia';
@@ -33,7 +34,9 @@ export interface VueloGuardado { nave: IdNave; o: number; a: number; mision: Mis
 /** Con `lucha`, la escuadra está peleando sobre `a` hasta `llega`; `ida` guarda lo que tardó el viaje. Con `espera`, llegó en ese momento y aguarda en órbita a que su dueño acabe de descansar; `llega` es cuando se pelea. `quieto` espera a la red antes de resolverse. */
 export interface Vuelo { id: number; de: number; nave: Nave; o: Planeta; a: Planeta; mision: Mision; sale: number; llega: number; vuelta: boolean; esp?: Oficio; oferta?: Relacion; escuadra?: Escuadra; saludo?: string; pago?: number; lucha?: string; ida?: number; espera?: number; quieto?: boolean }
 /** `defensa` son las torres de cada planeta, `cazas` las naves que están en casa `almacen` una cifra redonda de lo que se puede saquear `mundos` lo construido en cada planeta, para que se pueda ir a ver, `temple` lo que su doctrina cambia en una batalla y `extra` los planetas de más que cuenta en la clasificación, `adornos` lo que ha ganado con sus encargos. */
-export interface JugadorRed { uid: string; nick: string; plaza: number; reclamos: Reclamo[]; vuelos: VueloGuardado[]; defensa?: Record<string, Torres>; cazas?: Escuadra; almacen?: number; ritmo?: number[]; batallas?: Batalla[]; mundos?: Record<string, string>; temple?: [cazas: number, torres: number, botin: number]; extra?: number; adornos?: Adorno[]; descanso?: Descanso; /** Lo último que ha hecho, para el registro de la galaxia. */ gestas?: Gesta[] }
+export interface JugadorRed { uid: string; nick: string; plaza: number; reclamos: Reclamo[]; vuelos: VueloGuardado[]; defensa?: Record<string, Torres>; cazas?: Escuadra; almacen?: number; ritmo?: number[]; batallas?: Batalla[]; mundos?: Record<string, string>; temple?: [cazas: number, torres: number, botin: number]; extra?: number; adornos?: Adorno[]; descanso?: Descanso; /** Lo último que ha hecho, para el registro de la galaxia. */ gestas?: Gesta[]; /** La reliquia que está descifrando. */ cripta?: Cripta }
+/** Lo que llevo descifrado. `ayuda`: fases que ponen los robots aliados; `v`: las que ya se han contado. */
+export interface MiCripta extends Cripta { ayuda: { plaza: number; t: number }[]; gasto: { saber: number; influencia: number }; v: number }
 /** Lo que se han dicho dos personas: cada una escribe solo su mitad. */
 export interface Dialogo { a: string; b: string; da?: Acto[]; db?: Acto[] }
 interface Acta { r: Desenlace; dura: number }
@@ -51,7 +54,7 @@ export interface Oferta { plaza: number; tipo: Relacion; t: number }
 export interface Montaje { sitios: readonly (readonly [Edificio, number] | null)[]; res: readonly [cosecha: number, cristal: number, saber: number, influencia: number]; tec?: readonly string[]; era?: Era; colonias?: number; naves?: Partial<Record<IdNave, number>>; cazas?: Escuadra; encargos?: readonly Encargo[] }
 export interface Guardado {
   v: 1; t: number; res: Record<Recurso, number>; tec: string[]; estudio: { id: string; ini: number; fin: number } | null; naves: Record<IdNave, number>; sitios: Sitio[];
-  reclamos: Reclamo[]; vuelos: VueloGuardado[]; rel: Record<number, Relacion>; inf: Record<number, number>; ofertas: Oferta[]; pendientes: Oferta[]; pasos: Paso[]; cronica: Noticia[]; proxOferta: number; convencidas?: number; era?: Era; doctrina?: IdDoctrina | null; segunda?: IdDoctrina | null; cambios?: number; chispas?: string[]; logros?: Partial<Logros>; encargos?: { dia: number; l: Encargo[]; cambios: number; ayer: string[]; premiado: boolean }; adornos?: Adorno[]; descanso?: Descanso | null; guia?: boolean; rutas?: Ruta[]; envios?: Envio[]; llegadas?: Llegada[]; nRuta?: number; expedicion?: Expedicion | null; vuelta?: Vuelta | null; hallazgos?: IdHallazgo[]; gestas?: Gesta[];
+  reclamos: Reclamo[]; vuelos: VueloGuardado[]; rel: Record<number, Relacion>; inf: Record<number, number>; ofertas: Oferta[]; pendientes: Oferta[]; pasos: Paso[]; cronica: Noticia[]; proxOferta: number; convencidas?: number; era?: Era; doctrina?: IdDoctrina | null; segunda?: IdDoctrina | null; cambios?: number; chispas?: string[]; logros?: Partial<Logros>; encargos?: { dia: number; l: Encargo[]; cambios: number; ayer: string[]; premiado: boolean }; adornos?: Adorno[]; descanso?: Descanso | null; guia?: boolean; rutas?: Ruta[]; envios?: Envio[]; llegadas?: Llegada[]; nRuta?: number; expedicion?: Expedicion | null; vuelta?: Vuelta | null; hallazgos?: IdHallazgo[]; gestas?: Gesta[]; cripta?: MiCripta | null; prefiere?: number | null; prestado?: string | null; senales?: boolean; estrena?: number | null;
   mundos?: Record<number, Sitio[]>; cazas?: Escuadra; astillero?: { id: IdCaza; fin: number }[]; taller?: Taller[]; batallas?: Batalla[]; asedios?: Batalla[]; vistas?: string[]; dicho?: Record<string, Acto[]>; oido?: Record<number, Acto[]>; hechos?: string[]; leido?: Record<string, number>; respuestas?: Respuesta[]; nActo?: number; proxAsalto?: number; amenazas?: (VueloGuardado & { plaza: number })[]; red?: { h: JugadorRed[]; d: Dialogo[] };
 }
 
@@ -74,6 +77,8 @@ export class Partida {
   /** Naves de rutas y cambios, para dibujarlas en la galaxia. No gastan incursiones. */ trafico: Vuelo[] = [];
   /** Dos habitantes fuera del mapa, lo que trajeron la última vez (hasta que se mira) y los hallazgos de la vitrina. */ expedicion: Expedicion | null = null; vuelta: Vuelta | null = null; hallazgos: IdHallazgo[] = [];
   /** Lo que cuento en el registro de la galaxia. */ private gestas: Gesta[] = []; private libro: { k: string; l: Hecho[] } = { k: '', l: [] };
+  /** Planetas antiguos de esta galaxia, con la reliquia de cada uno. */ readonly reliquias: readonly Reliquia[]; private readonly reliquiaDe: ReadonlyMap<number, IdReliquia>; private readonly rivales: ReadonlyMap<number, Carrera>; private proxReliquia = Infinity;
+  /** La que estoy descifrando. */ cripta: MiCripta | null = null; /** Planeta de la reliquia que uso, si tengo más de una. */ private prefiere: number | null = null; /** La que me da su poder ahora. */ reliquia: Reliquia | null = null; /** Saber aprendido con el Espejo. */ prestado: string | null = null; /** Ya he visto el aviso de las señales. */ senales = false; /** Planeta de la que acabo de conseguir y aún no he celebrado. */ estrena: number | null = null;
   /** Luceros recién ganados. La aplicación los pasa al monedero, que es de quien juega y no de la partida. */ luceros = 0;
   /** Enseñar los primeros pasos en este universo. Se apaga al acabarlos o si se ocultan. */ guia = true;
   /** Colonias ganadas por influencia en esta temporada. */
@@ -96,7 +101,7 @@ export class Partida {
 
   constructor(readonly universo: Universo, readonly yo: { uid: string; nick: string; plaza: number }, guardado: Guardado | null = null, private readonly recuerdo = 0, private readonly azar: () => number = Math.random) {
     const g = generaGalaxia(universo.semilla, universo.tamano);
-    this.planetas = g.planetas; this.natales = g.natales; this.robots = plazasRobot(universo); this.agenda = g.agenda; this.radio = g.radio;
+    this.planetas = g.planetas; this.natales = g.natales; this.robots = plazasRobot(universo); this.agenda = g.agenda; this.radio = g.radio; this.reliquias = colocaReliquias(g, universo); this.reliquiaDe = new Map(this.reliquias.map((r) => [r.planeta, r.id])); this.rivales = criptasRobot(this.reliquias, g, universo, this.robots);
     if (guardado) this.carga(guardado); else this.siembraVecinos();
     this.abierta = this.t; this.reparte(); this.mundo = this.natal; if (guardado) this.recuperaAmenazas(guardado);
   }
@@ -138,13 +143,13 @@ export class Partida {
   nivel(e: Edificio): number { const n = (l: Sitio[]) => l.reduce((a, x) => a + (x.e === e ? x.nv : 0), 0); return n(this.sitios) * (e in PRODUCE ? (this.doctrina === 'jardin' ? EFECTO.jardin.natal : 1) * (this.tec.has('h5') ? EFECTO.solNatal : 1) : 1) + RINDE_COLONIA * n(this.colonias()); }
   libres(id: IdNave): number { return this.naves[id] - this.misVuelos().filter((v) => v.nave.id === id).length - this.rutas.filter((r) => r.nave === id).length - this.envios.filter((e) => e.nave === id).length - Number(this.expedicion?.nave === id); }
   tieneNave(n: Nave): boolean { return !n.saber || this.tec.has(n.saber); }
-  minutos(n: Nave, d: number, m?: Mision): number { return Math.max(2, d * n.min * Math.max(0.5, 1 - 0.04 * this.nivel('puerto')) * (this.tec.has('c5') ? EFECTO.portales : 1) * (m === 'asalto' && this.tec.has('f1') ? EFECTO.asalto : 1)); }
+  minutos(n: Nave, d: number, m?: Mision): number { return Math.max(2, d * n.min * Math.max(0.5, 1 - 0.04 * this.nivel('puerto')) * (this.tec.has('c5') ? EFECTO.portales : 1) * (this.tiene('puerta') ? PODER.viajes : 1) * (m === 'asalto' && this.tec.has('f1') ? EFECTO.asalto : 1)); }
   /** El primer viaje y la primera visita son muy cortos, para que se vea enseguida qué pasa al llegar. */
   duracion(n: Nave, p: Planeta, lento = false, mision?: Mision): number { if (!this.pasos.has('nave')) return 6; const m = this.minutos(n, this.lejos(p), mision); if (mision === 'visita' && !this.pasos.has('visita')) return Math.min(10, m); return lento ? Math.max(MINUTOS_NOCTURNO, m) : m; }
   /** Éxodo frena lo que se encarece cada colonia: un descuento fijo no se notaría, porque el precio crece muy deprisa. */
   costeColonia(lento = false): Coste { const x = this.doctrina === 'exodo', k = (x ? (this.era > 3 ? EFECTO.exodo.subidaIV : EFECTO.exodo.subida) : SUBIDA.colonia) ** (this.mios().length - 1) * (lento ? 0.5 : 1) * (this.tec.has('c4') ? EFECTO.aduana : 1) * (this.doctrina === 'jardin' ? EFECTO.jardin.colonia : 1); return [Math.round(90 * k), Math.round(70 * k)]; }
   costeInfluencia(): number { return Math.round(COSTE_INFLUENCIA * (this.doctrina === 'concordia' ? EFECTO.concordia.subeInfluencia : SUBE_INFLUENCIA) ** this.convencidas); }
-  maxObras(): number { return this.tec.has('j3') ? EFECTO.obras : MAX_OBRAS; }
+  maxObras(): number { return (this.tec.has('j3') ? EFECTO.obras : MAX_OBRAS) + (this.tiene('reloj') ? PODER.obras : 0); }
   maxIncursiones(): number { return this.doctrina === 'exodo' ? EFECTO.exodo.incursiones : MAX_INCURSIONES; }
   /** Influencia que se gana cuando te acogen en una visita. */
   porVisita(): number { return this.tec.has('k1') ? EFECTO.visita : 8; }
@@ -204,7 +209,7 @@ export class Partida {
     this.hechas.viajes = Math.max(this.hechas.viajes, this.misVuelos().length); this.cambio++; this.di('n.despega', { nave: nave.id, planeta: p.n }); this.cumple('nave'); this.suceso({ tarea: 'viajes' }); return '';
   }
   estudia(x: Saber): string {
-    if (this.tec.has(x.id)) return ''; const m = this.pegaSaber(x); if (m) return m;
+    if (this.tec.has(x.id)) return ''; const m = this.pegaSaber(x); if (m) return m; if (this.porEspejo(x)) this.prestado = x.id;
     this.res.saber -= this.costeSaber(x); this.estudio = { saber: x, ini: this.t, fin: this.t + x.min }; this.cumple('saber'); this.suceso({ tarea: 'estudia' }); return '';
   }
   // ---- Rutas y mercado
@@ -303,8 +308,8 @@ export class Partida {
   private pasaDeEra(): void { const l = this.exige(); if (!l?.every((x) => x.tiene >= x.pide)) return; this.era++; this.cambio++; this.di('n.era.' + this.era, {}, true); this.gesta('era', { v: this.era }); }
   /** Mejoras que ya no caben: las de doctrinas que no son mías, las de eras que la segunda no alcanza y la otra de cada pareja. Se devuelve lo que costaron. */
   private depura(): void {
-    const vale = (id: string) => { const d = doctrinaDe(id); return !d || d === this.doctrina || (d === this.segunda && saber(id).era === 2); }, suelta = (id: string) => { this.res.saber += saber(id).coste; };
-    for (const id of [...this.tec]) if (!vale(id) || (pareja(id) && this.tec.has(pareja(id)) && id > pareja(id))) { this.tec.delete(id); suelta(id); }
+    const vale = (id: string) => { const d = doctrinaDe(id); return !d || id === this.prestado || d === this.doctrina || (d === this.segunda && saber(id).era === 2); }, suelta = (id: string) => { this.res.saber += saber(id).coste; };
+    for (const id of [...this.tec]) if (!vale(id) || (pareja(id) && this.tec.has(pareja(id)) && id > pareja(id) && id !== this.prestado && pareja(id) !== this.prestado)) { this.tec.delete(id); suelta(id); }
     if (this.estudio && !vale(this.estudio.saber.id)) { suelta(this.estudio.saber.id); this.estudio = null; } this.cambio++;
   }
   /** Se puede elegir al llegar a la era II y cambiar una vez antes de la era III. */
@@ -313,7 +318,10 @@ export class Partida {
   pegaSegunda(d: IdDoctrina): string { const m = this.doctrina; return !m ? 'pega.era2' : d === m ? 'pega.yaes' : d === DOCTRINAS[m].contra ? 'pega.contraria' : this.segunda ? 'pega.dos' : ''; }
   eligeSegunda(d: IdDoctrina): string { const m = this.pegaSegunda(d); if (m) return m; this.segunda = d; this.cambio++; this.di('n.segunda', { doctrina: d }, true); return ''; }
   /** Motivo por el que una mejora está cerrada, o cadena vacía. No mira si alcanza el saber. */
-  cierre(x: Saber): string {
+  cierre(x: Saber): string { const m = this.cierreDe(x); return m && this.porEspejo(x, m) ? '' : m; }
+  /** El Espejo abre un solo saber de una doctrina que no es la mía. */
+  porEspejo(x: Saber, m = this.cierreDe(x)): boolean { const d = doctrinaDe(x.id); return !!m && !!d && d !== this.doctrina && this.tiene('espejo') && x.era <= Math.min(PODER.espejo, this.era) && (!this.prestado || this.prestado === x.id) && ['pega.contraria', 'pega.dos', 'pega.segunda', 'pega.soloII', 'pega.pareja'].includes(m); }
+  private cierreDe(x: Saber): string {
     const d = doctrinaDe(x.id), o = pareja(x.id); if (d) { if (!this.doctrina) return 'pega.doctrina'; if (d === DOCTRINAS[this.doctrina].contra) return 'pega.contraria'; if (d !== this.doctrina && d !== this.segunda) return this.segunda ? 'pega.dos' : 'pega.segunda'; if (d === this.segunda && x.era > 2) return 'pega.soloII'; if (o && (this.tec.has(o) || this.estudio?.saber.id === o)) return 'pega.pareja'; }
     else if (x.id === 'n4' && this.doctrina === 'forja') return 'pega.forja'; if (x.era > this.era) return 'pega.era' + x.era;
     // Cada escalón de la doctrina se apoya en el anterior
@@ -350,6 +358,7 @@ export class Partida {
     while (this.t < fin) {
       let sig = fin; const ve = (x: number) => { if (x > this.t && x < sig) sig = x; }, r = this.ritmo();
       ve((Math.floor(this.t / 1440) + 1) * 1440); if (this.estudio) ve(this.estudio.fin); for (const s of this.todas()) if (s.obra) ve(s.obra.fin); if (this.astillero[0]) ve(this.astillero[0].fin); for (const x of this.taller) ve(x.fin); for (const x of this.respuestas) ve(x.t); for (const v of this.vuelos) if (!v.quieto) ve(v.llega); for (const b of this.asedios) ve(this.finDe(b)); for (const o of this.pendientes) ve(o.t); if (this.agenda[this.proxAgenda]) ve(this.agenda[this.proxAgenda].t);
+      ve(this.proxReliquia); for (const x of this.cripta?.f ?? []) ve(x); for (const x of this.cripta?.ayuda ?? []) ve(x.t);
       for (const x of this.rutas) if (x.viaje) ve(x.viaje.llega); else if (produce > 0 && r[x.da] > 0) ve(this.t + Math.max(0, this.esperaRuta(x) - this.res[x.da]) / r[x.da] + 1e-4); for (const e of this.envios) ve(e.sale !== undefined ? e.sale + 2 * e.m : e.vence + this.universo.ritmo * 2 + 1e-4); for (const x of this.llegadas) ve(x.t); if (this.expedicion) { ve(mitad(this.expedicion)); ve(this.expedicion.llega); }
       const dt = sig - this.t, d = Math.min(dt, produce); produce -= d; for (const k in r) this.res[k as Recurso] += r[k as Recurso] * d;
       this.t = sig; this.ocurre(vivo);
@@ -361,7 +370,7 @@ export class Partida {
     if (this.taller.some((x) => x.fin <= this.t)) { this.taller = this.taller.filter((x) => x.fin > this.t); this.di('n.taller', {}, true); this.cambio++; }
     for (const s of this.todas()) if (s.obra && s.obra.fin <= this.t) { s.e = s.obra.e; s.nv++; delete s.obra; this.di(s.nv === 1 ? 'n.obra' : 'n.mejora', { edificio: s.e, nv: s.nv }, true); this.suceso({ tarea: 'sube', que: s.e, nv: s.nv }); if ((DEFENSAS as readonly Edificio[]).includes(s.e)) this.suceso({ tarea: 'sube', que: 'torre' }); if (s.e === 'hangar' && this.proxAsalto === Infinity) this.proxAsalto = this.t + 1440; this.cambio++; }
     if (this.estudio && this.t >= this.estudio.fin) { this.tec.add(this.estudio.saber.id); this.di('n.saber', { saber: this.estudio.saber.id }, true); this.estudio = null; this.cambio++; }
-    if (this.agenda[this.proxAgenda]?.t <= this.t) this.asigna();
+    if (this.agenda[this.proxAgenda]?.t <= this.t || this.proxReliquia <= this.t) this.asigna(); this.mueveCripta();
     const ya = this.vuelos.filter((v) => v.llega <= this.t && !v.quieto); if (ya.length) { this.vuelos = this.vuelos.filter((v) => !ya.includes(v)); ya.forEach((v) => this.llega(v)); this.cambio++; }
     for (const o of this.pendientes.filter((x) => x.t <= this.t)) { const j = this.enPlaza(o.plaza); this.pendientes.splice(this.pendientes.indexOf(o), 1); if (!j) continue; if (this.azar() < 0.85) { this.sube(j, 2); this.di('n.trato', { n: j.n, tipo: o.tipo }, true); this.cambio++; } else this.di('n.luego', { n: j.n }, true); }
     for (const x of this.respuestas.filter((y) => y.t <= this.t)) { this.respuestas.splice(this.respuestas.indexOf(x), 1); this.contestaBot(x); }
@@ -374,7 +383,7 @@ export class Partida {
   private llega(v: Vuelo): void {
     if (v.vuelta) return; const j = this.jug[v.de], p = v.a, o = p.de >= 0 ? this.jug[p.de] : null; if (v.mision === 'asalto') { this.llegaAsalto(v); return; }
     if (v.de === 0) {
-      if (v.mision === 'colonia') { p.va = false; if (p.de < 0) { this.reclamos.push({ planeta: p.id, esp: v.esp ?? TIPOS[p.tipo], desde: v.llega, conq: false }); this.asigna(); this.pulso = p; this.hechas.funda++; this.hechas.lejos = Math.max(this.hechas.lejos, distancia(p, this.natal)); if (this.tec.has('x2') && p.de === 0) { const l = this.sitiosDe(p); l[0] = { e: ({ cultivo: 'huerto', mineria: 'mina', ciencia: 'lab', puerto: 'embajada' } as const)[p.esp ?? 'cultivo'], nv: 1 }; l[1] = { e: 'hogar', nv: 1 }; } this.di('n.colonia', { planeta: p.n }, true); if (p.de === 0) this.gesta('funda', { p: p.id }, v.llega); this.cumple('colonia'); this.suceso({ tarea: 'funda', que: p.tipo }); return; } this.res.cosecha += 60; this.res.cristal += 60; this.di('n.tarde', { planeta: p.n }, true); }
+      if (v.mision === 'colonia') { p.va = false; if (p.de < 0) { this.reclamos.push({ planeta: p.id, esp: v.esp ?? TIPOS[p.tipo], desde: v.llega, conq: false }); this.asigna(); this.pulso = p; this.hechas.funda++; this.hechas.lejos = Math.max(this.hechas.lejos, distancia(p, this.natal)); if (this.tec.has('x2') && p.de === 0) { const l = this.sitiosDe(p); l[0] = { e: ({ cultivo: 'huerto', mineria: 'mina', ciencia: 'lab', puerto: 'embajada' } as const)[p.esp ?? 'cultivo'], nv: 1 }; l[1] = { e: 'hogar', nv: 1 }; } if (this.tiene('semilla') && p.de === 0) this.siembra(p); this.di('n.colonia', { planeta: p.n }, true); if (p.de === 0) this.gesta('funda', { p: p.id }, v.llega); this.cumple('colonia'); this.suceso({ tarea: 'funda', que: p.tipo }); return; } this.res.cosecha += 60; this.res.cristal += 60; this.di('n.tarde', { planeta: p.n }, true); }
       else if (o?.id && v.mision === 'visita') { this.sube(o, 1); const a = this.acto(o, 'visita', { p: p.id }); if (v.saludo) this.acto(o, 'msg', { x: v.saludo }); if (o.bot) this.acogeBot(o, a.id, p); else this.di('n.llegada', { n: o.n, planeta: p.n }, true); this.cumple('visita'); this.suceso({ tarea: 'visita' }); }
       else if (o?.id && v.mision === 'influencia' && !p.natal && o.rel < 3) { const x = (this.inf[p.id] ?? 0) + this.empuje(); if (x >= 100) { delete this.inf[p.id]; this.reclamos = this.reclamos.filter((r) => r.planeta !== p.id); this.reclamos.push({ planeta: p.id, esp: p.esp ?? TIPOS[p.tipo], desde: v.llega, conq: true }); this.convencidas++; this.asigna(); this.pulso = p; this.di('n.conquista', { planeta: p.n }, true); this.gesta('convence', { p: p.id, o: o.plaza }, v.llega); } else { this.inf[p.id] = x; p.inf = { de: 0, v: x }; this.di('n.influencia', { planeta: p.n, v: x }, true); } }
     } else if (v.oferta && o?.id === 0) { this.sube(j, 1); this.actoBot(j, 'visita', { p: p.id }); this.actoBot(j, 'msg', { x: '#hola.' + Math.floor(this.azar() * 3) }); }
@@ -398,6 +407,7 @@ export class Partida {
   private azarEncargos(extra = ''): () => number { return creaAzar(semilla(`${this.universo.semilla}.encargos.${this.yo.plaza}.${this.dia}${extra}`)); }
   /** Cambia el día: se cobra solo lo que quedó sin recoger y llegan tres encargos nuevos. */
   private nuevoDia(): void {
+    if (this.dia === DIA_RELIQUIAS && this.reliquias.length) this.di('n.senales', { n: this.reliquias.length }, true);
     this.encargos.forEach((_, i) => this.cobra(i)); this.ayer = this.encargos.map(claveEncargo); this.diaEncargos = this.dia; this.cambiosEncargo = CAMBIOS_ENCARGO; this.premiado = false;
     this.encargos = pideEncargos(this.azarEncargos(), this.situacion(), undefined, new Set(this.ayer)); this.cambio++;
   }
@@ -425,7 +435,7 @@ export class Partida {
     this.tec = new Set(x.tec ?? ['v1', 'c1', 'n1']); this.estudio = null; this.era = x.era ?? 1; this.doctrina = this.segunda = null; this.cambios = CAMBIOS_DOCTRINA; this.chispas.clear(); this.naves = { capsula: 1, lanzadera: 0, carguero: 0, crucero: 0, arca: 0, ...x.naves };
     this.cazas = { ...x.cazas }; this.astillero = []; this.taller = []; this.batallas = []; this.porVer = []; this.asedios = []; this.ensayos = []; this.vuelos = this.vuelos.filter((v) => v.de && v.mision !== 'asalto'); for (const p of this.planetas) p.va = false;
     this.rel = {}; this.inf = {}; this.dicho = {}; this.oido = {}; this.leido = {}; this.hechos.clear(); this.respuestas = []; this.ofertas = []; this.pendientes = []; this.sucios.clear(); this.convencidas = 0;
-    this.encargos = (x.encargos ?? []).map((y) => ({ ...y })); this.diaEncargos = this.dia; this.premiado = false; this.fiesta = null; this.descanso = null; this.guia = false; this.pasos = new Set(PASOS.filter((y) => y !== 'visita')); this.proxOferta = this.proxAsalto = Infinity; this.rutas = []; this.envios = []; this.llegadas = []; this.trafico = []; this.expedicion = null; this.vuelta = null; this.gestas = [];
+    this.encargos = (x.encargos ?? []).map((y) => ({ ...y })); this.diaEncargos = this.dia; this.premiado = false; this.fiesta = null; this.descanso = null; this.guia = false; this.pasos = new Set(PASOS.filter((y) => y !== 'visita')); this.proxOferta = this.proxAsalto = Infinity; this.rutas = []; this.envios = []; this.llegadas = []; this.trafico = []; this.expedicion = null; this.vuelta = null; this.gestas = []; this.cripta = null; this.prefiere = null; this.prestado = null; this.senales = true; this.estrena = null;
     this.reclamos = []; this.mundos = {}; this.asigna(); for (let i = 0; i < (x.colonias ?? 0); i++) { const p = this.planetas.filter((q) => q.de < 0 && !q.reservado).sort((a, b) => distancia(a, this.natal) - distancia(b, this.natal))[0]; this.reclamos.push({ planeta: p.id, esp: TIPOS[p.tipo], desde: this.t, conq: false }); this.asigna(); }
     for (const j of this.jug) if (j.id) j.rel = this.trata(j); this.avisos = []; this.mundo = this.natal; this.repasa(); this.cambio++;
   }
@@ -434,7 +444,9 @@ export class Partida {
 
   // ---- Descanso
   /** Descanso de los robots. No duermen: solo lo cambian las herramientas de prueba. */ siesta: Descanso | null = null;
-  private descansoDe(j: Jugador | null | undefined): Descanso | null { return !j ? null : j.id === 0 ? this.descanso : j.bot ? this.siesta : (this.humano(j.plaza)?.descanso ?? null); }
+  /** Mi descanso, con las horas de más de la Campana. */
+  private miDescanso(): Descanso | null { return this.descanso && (this.tiene('campana') ? { ...this.descanso, mas: PODER.descanso } : this.descanso); }
+  private descansoDe(j: Jugador | null | undefined): Descanso | null { return !j ? null : j.id === 0 ? this.miDescanso() : j.bot ? this.siesta : (this.humano(j.plaza)?.descanso ?? null); }
   /** Momento en que un jugador acaba de descansar, o 0 si está despierto. Los robots no duermen. */
   descansa(j: Jugador = this.jug[0], t = this.t): number { const f = finDescanso(this.descansoDe(j), this.universo, t); return f > t ? f : 0; }
   /** Cuándo llegaría una escuadra que saliera ahora y cuándo podría pelear. */
@@ -653,11 +665,75 @@ export class Partida {
     for (const p of this.planetas) { p.de = -1; p.natal = p.reservado = false; p.esp = null; p.inf = this.inf[p.id] ? { de: 0, v: this.inf[p.id] } : null; }
     for (const j of this.jug) { j.natal.natal = true; if (j.vacio) j.natal.reservado = true; else j.natal.de = j.id; }
     const todos = [...this.reclamos.map((r) => ({ ...r, de: 0, u: this.yo.uid })), ...this.humanos.flatMap((h) => h.reclamos.map((r) => ({ ...r, de: this.indice(h.plaza), u: h.uid }))), ...this.agenda.slice(0, this.proxAgenda).filter((a) => this.enPlaza(a.plaza)?.bot).map((a) => ({ planeta: a.planeta, esp: TIPOS[this.planetas[a.planeta].tipo], desde: a.t, conq: false, de: this.indice(a.plaza), u: '~' + a.plaza })), ...ganadas];
-    todos.sort((a, b) => a.desde - b.desde || (a.u < b.u ? -1 : 1));
+    todos.push(...this.descifradas()); todos.sort((a, b) => a.desde - b.desde || (a.u < b.u ? -1 : 1));
     for (const r of todos) { const p = this.planetas[r.planeta]; if (p && !p.natal && r.desde <= this.t + 5 && (r.conq || p.de < 0)) { p.de = r.de; p.esp = r.esp; } }
     for (const id of antes) if (this.planetas[id].de !== 0) this.di('n.perdida', { planeta: this.planetas[id].n, n: this.jug[this.planetas[id].de]?.n ?? '' }, true);
-    this.reclamos = this.reclamos.filter((r) => this.planetas[r.planeta].de === 0); for (const id of Object.keys(this.mundos)) if (this.planetas[+id].de !== 0) delete this.mundos[+id]; this.cambio++;
+    // Los planetas antiguos no se colonizan: hay que descifrarlos
+    for (const r of this.reliquias) { const p = this.planetas[r.planeta]; if (p.de < 0) p.reservado = true; }
+    this.reclamos = this.reclamos.filter((r) => this.planetas[r.planeta].de === 0); for (const id of Object.keys(this.mundos)) if (this.planetas[+id].de !== 0) delete this.mundos[+id]; this.cambio++; this.cuidaReliquia();
   }
+
+  // ---- Reliquias
+  /** La reliquia de un planeta, o `undefined` si no es antiguo. */
+  reliquiaEn(p: Planeta): IdReliquia | undefined { return this.reliquiaDe.get(p.id); }
+  /** Las reliquias ya se ven. */
+  get haySenales(): boolean { return this.dia >= DIA_RELIQUIAS && this.reliquias.length > 0; }
+  tiene(id: IdReliquia): boolean { return this.reliquia?.id === id; }
+  misReliquias(): Reliquia[] { return this.reliquias.filter((r) => this.planetas[r.planeta].de === 0); }
+  /** Elige cuál usar cuando se tiene más de una: solo una da su poder. */
+  usaReliquia(planeta: number): void { this.prefiere = planeta; this.cuidaReliquia(); this.cambio++; }
+  private miCripta(): Cripta | null { const c = this.cripta; return c && { p: c.p, f: [...c.f, ...c.ayuda.map((x) => x.t)].sort((a, b) => a - b), ...(c.k !== undefined && c.k !== this.yo.plaza ? { k: c.k } : {}) }; }
+  /** Quién va a por una reliquia, de quien acabará antes a quien va detrás. */
+  carrerasDe(planeta: number): Carrera[] {
+    const r = this.rivales.get(planeta), l = carreras(planeta, [{ plaza: this.yo.plaza, c: this.miCripta() }, ...this.humanos.map((h) => ({ plaza: h.plaza, c: h.cripta }))]); if (r && this.enPlaza(r.de)?.bot) l.push(r);
+    return l.sort((a, b) => a.fin - b.fin || b.f.length - a.f.length || a.de - b.de);
+  }
+  /** Reliquias que ya ha descifrado alguien. De paso apunta cuándo acaba la siguiente. */
+  private descifradas(): { planeta: number; esp: Oficio; desde: number; conq: boolean; de: number; u: string }[] {
+    this.proxReliquia = Infinity; return this.reliquias.flatMap((r) => { const c = this.carrerasDe(r.planeta)[0]; if (!c || c.fin === Infinity) return []; if (c.fin > this.t) { this.proxReliquia = Math.min(this.proxReliquia, c.fin); return []; } const j = this.enPlaza(c.de); return j ? [{ planeta: r.planeta, esp: TIPOS[this.planetas[r.planeta].tipo], desde: c.fin, conq: false, de: j.id, u: j.uid ?? '~' + c.de }] : []; });
+  }
+  /** Lo que cuesta la fase siguiente: doce horas de lo que produzco ahora. */
+  costeFase(): { saber: number; influencia: number } { const r = this.ritmo(); return { saber: Math.round(Math.max(MINIMO_FASE.saber, r.saber * MINUTOS_FASE)), influencia: Math.round(Math.max(MINIMO_FASE.influencia, r.influencia * MINUTOS_FASE)) }; }
+  /** Fase que estoy pagando ahora, si hay una en marcha. */
+  faseEnMarcha(): { ini: number; fin: number } | null { const f = this.cripta?.f.at(-1); return f !== undefined && f > this.t ? { ini: f - MINUTOS_FASE, fin: f } : null; }
+  /** Qué número hace en el equipo la fase que acaba en ese momento. */
+  faseNumero(fin: number): number { return Math.min(FASES, (this.cripta && this.carrerasDe(this.cripta.p).find((x) => x.plazas.includes(this.yo.plaza))?.f.filter((t) => t < fin).length || 0) + 1); }
+  /** Fases que ha pagado una persona para esa reliquia, acabadas o no. */
+  fasesDe(j: Jugador, planeta: number): number { const c = this.humano(j.plaza)?.cripta; return c?.p === planeta ? c.f.length : 0; }
+  /** El aliado que ya va a por esa reliquia: si lo hay, mis fases se suman a las suyas. */
+  socioEn(planeta: number): Carrera | null { const l = new Set(this.alianza().filter((j) => j.id && !j.bot).map((j) => j.plaza)); return this.carrerasDe(planeta).find((c) => l.has(c.jefe)) ?? null; }
+  pegaFase(planeta: number): string {
+    const p = this.planetas[planeta], c = this.costeFase(); return this.terminada ? 'pega.fin' : !this.haySenales ? 'pega.dormida' : p.de >= 0 ? 'pega.tarde.re' : this.misReliquias().length ? 'pega.unareliquia' : this.cripta && this.cripta.p !== planeta ? 'pega.otrareliquia' : this.faseEnMarcha() ? 'pega.fase' : this.carrerasDe(planeta).some((x) => x.plazas.includes(this.yo.plaza) && x.f.length >= FASES) ? 'pega.ultimafase' : this.res.saber < c.saber || this.res.influencia < c.influencia ? 'pega.pagafase' : '';
+  }
+  /** Paga y empieza una fase. */
+  descifra(planeta: number): string {
+    const m = this.pegaFase(planeta); if (m) return m; const c = this.costeFase(), s = this.socioEn(planeta), x = (this.cripta ??= { p: planeta, f: [], ...(s ? { k: s.jefe } : {}), ayuda: [], gasto: { saber: 0, influencia: 0 }, v: 0 });
+    this.res.saber -= c.saber; this.res.influencia -= c.influencia; x.gasto.saber += c.saber; x.gasto.influencia += c.influencia; x.f = [...x.f, this.t + MINUTOS_FASE]; this.senales = true; this.asigna(); return '';
+  }
+  /** Un robot aliado ayuda una vez con cada reliquia: pone una fase entera. A una persona se le escribe. */
+  pideAyuda(j: Jugador, texto = ''): boolean {
+    const c = this.cripta; if (!c || j.rel !== 4) return false; if (!j.bot) { this.escribe(j, texto); return true; } if (c.ayuda.some((x) => x.plaza === j.plaza)) return false;
+    c.ayuda = [...c.ayuda, { plaza: j.plaza, t: this.t + MINUTOS_FASE }]; this.actoBot(j, 'msg', { x: '#bien' }, 0.1); this.asigna(); return true;
+  }
+  /** Deja a medias la que se está descifrando. Se recupera la mitad de lo gastado. */
+  abandona(): void { const c = this.cripta; if (!c) return; for (const k of ['saber', 'influencia'] as const) this.res[k] += Math.round(c.gasto[k] * DEVUELVE); this.cripta = null; this.asigna(); }
+  /** Cuenta las fases que acaban y cierra la carrera cuando el planeta ya es de alguien. */
+  private mueveCripta(): void {
+    const c = this.cripta; if (!c) return; const id = this.reliquiaDe.get(c.p) as IdReliquia, m = this.miCripta() as Cripta, n = fasesHechas(m, this.t), p = this.planetas[c.p];
+    if (p.de < 0) { if (n > c.v) { c.v = n; this.di('n.fase', { reliquia: id, n: fasesHechas(this.carrerasDe(c.p).find((x) => x.plazas.includes(this.yo.plaza)) ?? m, this.t) }, true); this.cambio++; } return; }
+    const j = this.jug[p.de]; if (j.id && (j.rel === 4 || c.k === j.plaza)) { const h = this.humano(j.plaza); if (h && !h.reclamos.some((r) => r.planeta === c.p)) return; this.cripta = null; this.di('n.reliquia.aliado', { n: j.n, reliquia: id }, true); this.cambio++; return; }
+    if (j.id) { const v = { saber: Math.round(c.gasto.saber * DEVUELVE), influencia: Math.round(c.gasto.influencia * DEVUELVE) }; this.abandona(); this.di('n.reliquia.tarde', { n: j.n, reliquia: id, v: v.saber, w: v.influencia }, true); return; }
+    if (!this.reclamos.some((r) => r.planeta === c.p)) { const d = this.carrerasDe(c.p)[0]?.fin ?? this.t; this.reclamos.push({ planeta: c.p, esp: TIPOS[p.tipo], desde: d, conq: false }); this.gesta('reliquia', { p: c.p, v: id }, d); this.estrena = c.p; } this.cripta = null; this.pulso = p; this.asigna();
+  }
+  /** Mira qué reliquia uso después de cada cambio en el mapa. El saber del Espejo va y viene con él. */
+  private cuidaReliquia(): void {
+    const l = this.misReliquias(), antes = this.reliquia, a = l.find((r) => r.planeta === this.prefiere) ?? l.find((r) => r.planeta === antes?.planeta) ?? l[0] ?? null; this.reliquia = a;
+    if (this.prestado) { const s = this.prestado; if (a?.id === 'espejo') { if (!this.tec.has(s) && this.estudio?.saber.id !== s) this.tec.add(s); } else { this.tec.delete(s); if (this.estudio?.saber.id === s) { this.res.saber += this.costeSaber(this.estudio.saber); this.estudio = null; this.prestado = null; } } }
+    if (antes?.planeta === a?.planeta || !this.reliquiasListas) { this.reliquiasListas = true; return; } if (a && !l.some((r) => r.planeta === antes?.planeta)) this.di('n.reliquia', { reliquia: a.id, planeta: this.planetas[a.planeta].n }, true); if (antes && !l.some((r) => r.planeta === antes.planeta)) this.di('n.reliquia.pierde', { reliquia: antes.id }, true);
+  }
+  private reliquiasListas = false;
+  /** Con la Primera Semilla, una colonia nace con tres edificios: el de su oficio, un hogar y otro que produce. */
+  private siembra(p: Planeta): void { const l = this.sitiosDe(p), e = ({ cultivo: 'huerto', mineria: 'mina', ciencia: 'lab', puerto: 'embajada' } as const)[p.esp ?? 'cultivo']; l[0] = { e, nv: l[0].nv + 1 }; l[1] = { e: 'hogar', nv: 1 }; l[2] = { e: e === 'huerto' ? 'mina' : 'huerto', nv: 1 }; }
 
   // ---- Registro de la galaxia
   private gesta(k: ClaseGesta, x: Omit<Gesta, 't' | 'k'> = {}, t = this.t): void { this.gestas = [...this.gestas, { t, k, ...x }].slice(-GESTAS.guarda); this.cambio++; }
@@ -665,7 +741,8 @@ export class Partida {
   registro(): Hecho[] {
     const k = [this.cambio, this.combates.map((b) => b.id).join()].join('|'); if (this.libro.k === k) return this.libro.l; const l = [...leeGestas(this.gestas.slice(-GESTAS.guarda), this.yo.plaza, GESTAS.guarda), ...this.humanos.flatMap((h) => leeGestas(h.gestas, h.plaza))];
     for (const b of this.sabidas()) { const f = this.finDe(b), j = this.enPlaza(b.de); if (!b.v || f > this.t || this.ensayos.includes(b)) continue; l.push({ t: f, k: this.acta(b).r.gana ? 'pierde' : j?.bot || this.natales[b.contra]?.id === b.planeta ? 'saquea' : 'conquista', de: b.de, p: b.planeta, o: b.contra }); }
-    const quitados = new Set(l.filter((h) => h.k === 'convence' || h.k === 'conquista').map((h) => h.p)); for (const [plaza, rs] of [[this.yo.plaza, this.reclamos] as const, ...this.humanos.map((h) => [h.plaza, h.reclamos] as const)]) for (const r of rs) l.push({ t: r.desde, k: r.pel ? 'conquista' : r.conq ? 'convence' : 'funda', de: plaza, p: r.planeta });
+    const quitados = new Set(l.filter((h) => h.k === 'convence' || h.k === 'conquista').map((h) => h.p)); for (const [plaza, rs] of [[this.yo.plaza, this.reclamos] as const, ...this.humanos.map((h) => [h.plaza, h.reclamos] as const)]) for (const r of rs) l.push({ t: r.desde, k: r.pel ? 'conquista' : r.conq ? 'convence' : this.reliquiaDe.has(r.planeta) ? 'reliquia' : 'funda', de: plaza, p: r.planeta, v: this.reliquiaDe.get(r.planeta) });
+    for (const x of this.descifradas()) l.push({ t: x.desde, k: 'reliquia', de: this.jug[x.de].plaza, p: x.planeta, v: this.reliquiaDe.get(x.planeta) });
     for (const a of this.agenda.slice(0, this.proxAgenda)) { const j = this.enPlaza(a.plaza); if (j?.bot && (this.planetas[a.planeta].de === j.id || quitados.has(a.planeta))) l.push({ t: a.t, k: 'funda', de: a.plaza, p: a.planeta }); }
     const vivos: Hecho[] = this.combates.map((b) => ({ t: b.t, k: 'pelea', de: b.de, p: b.planeta, o: b.contra })), hay = (z?: number) => z === undefined || !!this.enPlaza(z)?.n && !this.enPlaza(z)?.vacio;
     this.libro = { k, l: [...vivos, ...reune(l, this.t - HORAS_REGISTRO * 60 * this.universo.ritmo, this.t)].filter((h) => hay(h.de) && hay(h.o) && (h.p === undefined || !!this.planetas[h.p])) }; return this.libro.l;
@@ -675,7 +752,7 @@ export class Partida {
   /** Lo que ven de mí los demás. */
   publico(): JugadorRed { return { uid: this.yo.uid, nick: this.yo.nick, plaza: this.yo.plaza, reclamos: this.reclamos.map((r) => ({ ...r })), vuelos: this.misVuelos().map((v) => { const { saludo: _, ...x } = guardaVuelo(v); return x; }),
     defensa: Object.fromEntries(this.mios().map((p) => [p.id, this.torres(p)] as const).filter(([, t]) => t.l + t.e + t.m)), cazas: this.escuadraEnCasa(), almacen: redondo(Math.min(this.res.cosecha, this.res.cristal)), ritmo: RECURSOS.map(((r) => (k: Recurso) => Number(r[k].toPrecision(2)))(this.ritmoPropio())), batallas: this.batallas.slice(-4),
-    mundos: Object.fromEntries(this.mios().map((p) => [p.id, apunta(p === this.natal ? this.sitios : (this.mundos[p.id] ?? []))] as const).filter(([, x]) => x)), ...(this.templeDe(this.yo.plaza).some((x) => x !== 1) ? { temple: this.templeDe(this.yo.plaza) } : {}), ...(this.tec.has('h5') ? { extra: EFECTO.solPlanetas } : {}), ...(this.adornos.length ? { adornos: this.adornos } : {}), ...(this.descanso ? { descanso: this.descanso } : {}), ...(this.gestas.length ? { gestas: this.gestas.slice(-GESTAS.publica) } : {}) }; }
+    mundos: Object.fromEntries(this.mios().map((p) => [p.id, apunta(p === this.natal ? this.sitios : (this.mundos[p.id] ?? []))] as const).filter(([, x]) => x)), ...(this.templeDe(this.yo.plaza).some((x) => x !== 1) ? { temple: this.templeDe(this.yo.plaza) } : {}), ...(this.tec.has('h5') ? { extra: EFECTO.solPlanetas } : {}), ...(this.adornos.length ? { adornos: this.adornos } : {}), ...(this.descanso ? { descanso: this.miDescanso() as Descanso } : {}), ...(this.gestas.length ? { gestas: this.gestas.slice(-GESTAS.publica) } : {}), ...(this.cripta ? { cripta: this.miCripta() as Cripta } : {}) }; }
   recibe(humanos: JugadorRed[], tratos: Trato[], dialogos: Dialogo[] = this.dialogos): void {
     this.ficha ??= humanos.find((h) => h.uid === this.yo.uid) ?? null; this.fresco = true; const nuevos = humanos.filter((h) => h.uid !== this.yo.uid && h.plaza < TAMANOS[this.universo.tamano].plazas), sabia = new Set(this.humanos.map((h) => h.uid)); this.humanos = nuevos; this.dialogos = dialogos; this.tratos = tratos.filter((x) => x.a === this.yo.uid || x.b === this.yo.uid);
     const plazas = new Set(nuevos.map((h) => h.plaza)); this.ofertas = this.ofertas.filter((o) => !plazas.has(o.plaza)); this.pendientes = this.pendientes.filter((o) => !plazas.has(o.plaza));
@@ -692,14 +769,14 @@ export class Partida {
   tratosRecibidos(): { j: Jugador; tipo: Relacion }[] { return this.tratos.filter((x) => x.propuesta > x.nivel && x.de !== this.yo.uid).flatMap((x) => { const j = this.jug.find((y) => y.id && y.uid === x.de); return j ? [{ j, tipo: x.propuesta }] : []; }); }
 
   // ---- Guardado
-  guarda(): Guardado { return { v: 1, t: this.t, res: { ...this.res }, tec: [...this.tec], estudio: this.estudio && { id: this.estudio.saber.id, ini: this.estudio.ini, fin: this.estudio.fin }, naves: { ...this.naves }, sitios: this.sitios.map((s) => ({ ...s })), reclamos: this.reclamos, vuelos: this.misVuelos().map(guardaVuelo), rel: this.rel, inf: this.inf, ofertas: this.ofertas, pendientes: this.pendientes, pasos: [...this.pasos], cronica: this.cronica, proxOferta: this.proxOferta, convencidas: this.convencidas, era: this.era, doctrina: this.doctrina, segunda: this.segunda, cambios: this.cambios, chispas: [...this.chispas], logros: { ...this.hechas }, encargos: { dia: this.diaEncargos, l: this.encargos.map((x) => ({ ...x })), cambios: this.cambiosEncargo, ayer: this.ayer, premiado: this.premiado }, adornos: this.adornos, descanso: this.descanso, guia: this.guia, rutas: this.rutas.map((r) => ({ ...r })), envios: this.envios.map((e) => ({ ...e })), llegadas: this.llegadas.map((x) => ({ ...x })), nRuta: this.nRuta, expedicion: this.expedicion && { ...this.expedicion }, vuelta: this.vuelta, hallazgos: this.hallazgos, gestas: this.gestas,
+  guarda(): Guardado { return { v: 1, t: this.t, res: { ...this.res }, tec: [...this.tec], estudio: this.estudio && { id: this.estudio.saber.id, ini: this.estudio.ini, fin: this.estudio.fin }, naves: { ...this.naves }, sitios: this.sitios.map((s) => ({ ...s })), reclamos: this.reclamos, vuelos: this.misVuelos().map(guardaVuelo), rel: this.rel, inf: this.inf, ofertas: this.ofertas, pendientes: this.pendientes, pasos: [...this.pasos], cronica: this.cronica, proxOferta: this.proxOferta, convencidas: this.convencidas, era: this.era, doctrina: this.doctrina, segunda: this.segunda, cambios: this.cambios, chispas: [...this.chispas], logros: { ...this.hechas }, encargos: { dia: this.diaEncargos, l: this.encargos.map((x) => ({ ...x })), cambios: this.cambiosEncargo, ayer: this.ayer, premiado: this.premiado }, adornos: this.adornos, descanso: this.descanso, guia: this.guia, rutas: this.rutas.map((r) => ({ ...r })), envios: this.envios.map((e) => ({ ...e })), llegadas: this.llegadas.map((x) => ({ ...x })), nRuta: this.nRuta, expedicion: this.expedicion && { ...this.expedicion }, vuelta: this.vuelta, hallazgos: this.hallazgos, gestas: this.gestas, cripta: this.cripta && { ...this.cripta }, prefiere: this.prefiere, prestado: this.prestado, senales: this.senales, estrena: this.estrena,
     mundos: Object.fromEntries(Object.entries(this.mundos).filter(([, l]) => l.some((s) => s.e || s.obra)).map(([k, l]) => [k, l.map((s) => ({ ...s }))])), cazas: { ...this.cazas }, astillero: this.astillero.map((x) => ({ ...x })), taller: this.taller.map((x) => ({ ...x })), batallas: this.batallas.slice(-8), asedios: this.asedios, vistas: this.vistas.slice(-40), dicho: { ...this.dicho }, oido: { ...this.oido }, hechos: [...this.hechos].slice(-300), leido: { ...this.leido }, respuestas: this.respuestas.map((x) => ({ ...x })), nActo: this.nActo, ...(this.humanos.length ? { red: { h: this.humanos, d: this.dialogos } } : {}), ...(this.proxAsalto < Infinity ? { proxAsalto: this.proxAsalto } : {}),
     amenazas: this.vuelos.filter((v) => v.de && this.jug[v.de]?.bot && v.mision === 'asalto' && !v.vuelta).map((v) => ({ ...guardaVuelo(v), plaza: this.jug[v.de].plaza })) }; }
   private carga(g: Guardado): void {
     this.t = this.proxBot = g.t; this.res = { ...g.res }; this.tec = new Set(g.tec); this.naves = { ...g.naves }; this.sitios = g.sitios.map((s) => ({ ...s })); this.reclamos = g.reclamos.map((r) => ({ ...r })); this.rel = { ...g.rel }; this.inf = { ...g.inf }; this.ofertas = [...g.ofertas]; this.pendientes = [...g.pendientes]; this.pasos = new Set(g.pasos); this.cronica = [...g.cronica]; this.proxOferta = g.proxOferta; this.convencidas = g.convencidas ?? g.reclamos.filter((r) => r.conq && !g.batallas?.some((b) => b.planeta === r.planeta)).length;
     this.mundos = Object.fromEntries(Object.entries(g.mundos ?? {}).map(([k, l]) => [k, l.map((s) => ({ ...s }))])); this.cazas = { ...g.cazas }; this.astillero = [...(g.astillero ?? [])]; this.taller = [...(g.taller ?? [])]; this.batallas = [...(g.batallas ?? [])]; this.asedios = [...(g.asedios ?? [])]; this.vistas = [...(g.vistas ?? [])]; this.dicho = { ...g.dicho }; this.oido = { ...g.oido }; this.hechos = new Set(g.hechos); this.leido = { ...g.leido }; this.respuestas = [...(g.respuestas ?? [])]; this.nActo = g.nActo ?? 1; this.proxAsalto = g.proxAsalto ?? Infinity; this.humanos = g.red?.h ?? []; this.dialogos = g.red?.d ?? []; for (const k in this.rel) this.rel[k] = Math.min(2, this.rel[k]) as Relacion;
     this.doctrina = g.doctrina ?? null; this.segunda = g.segunda ?? null; this.cambios = g.cambios ?? CAMBIOS_DOCTRINA; this.chispas = new Set(g.chispas); this.hechas = { ...this.hechas, ...g.logros }; this.era = g.era ?? eraAntigua(g.tec); this.adornos = [...(g.adornos ?? [])]; this.descanso = g.descanso ?? null; this.guia = g.guia ?? g.pasos.length < PASOS.length; if (g.encargos) { this.diaEncargos = g.encargos.dia; this.encargos = g.encargos.l.map((x) => ({ ...x })); this.cambiosEncargo = g.encargos.cambios; this.ayer = [...g.encargos.ayer]; this.premiado = g.encargos.premiado; }
-    this.rutas = (g.rutas ?? []).map((r) => ({ ...r })); this.envios = (g.envios ?? []).map((e) => ({ ...e })); this.llegadas = (g.llegadas ?? []).map((x) => ({ ...x })); this.nRuta = g.nRuta ?? 1; this.expedicion = g.expedicion ? { ...g.expedicion } : null; this.vuelta = g.vuelta ?? null; this.hallazgos = [...(g.hallazgos ?? [])]; this.gestas = [...(g.gestas ?? [])];
+    this.rutas = (g.rutas ?? []).map((r) => ({ ...r })); this.envios = (g.envios ?? []).map((e) => ({ ...e })); this.llegadas = (g.llegadas ?? []).map((x) => ({ ...x })); this.nRuta = g.nRuta ?? 1; this.expedicion = g.expedicion ? { ...g.expedicion } : null; this.vuelta = g.vuelta ?? null; this.hallazgos = [...(g.hallazgos ?? [])]; this.gestas = [...(g.gestas ?? [])]; this.cripta = g.cripta ? { ...g.cripta } : null; this.prefiere = g.prefiere ?? null; this.prestado = g.prestado ?? null; this.senales = !!g.senales; this.estrena = g.estrena ?? null;
     const s = g.estudio && SABERES.find((x) => x.id === g.estudio?.id); this.estudio = s && g.estudio ? { saber: s, ini: g.estudio.ini, fin: g.estudio.fin } : null;
     this.vuelos = g.vuelos.map((v) => this.leeVuelo(v, 0)); for (const v of this.vuelos) if (v.mision === 'colonia' && !v.vuelta) v.a.va = true;
   }

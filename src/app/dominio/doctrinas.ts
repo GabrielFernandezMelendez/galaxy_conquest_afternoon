@@ -25,7 +25,7 @@ export function pareja(saber: string): string { const d = doctrinaDe(saber); if 
 
 /** Ventajas e inconvenientes de cada doctrina y de sus mejoras. Todo lo que se ajusta para equilibrar está aquí. */
 export const EFECTO = {
-  forja: { caza: 0.8, cabida: 1.2 }, jardin: { natal: 1.25, colonia: 1.2 }, exodo: { incursiones: 4, torres: 0.8, subida: 1.36, subidaIV: 1.3 }, concordia: { empuje: 50, subeInfluencia: 1.6 },
+  forja: { caza: 0.8, cabida: 1.2 }, jardin: { natal: 1.25, colonia: 0.5 }, exodo: { incursiones: 4, torres: 0.8, subida: 1.36, subidaIV: 1.3 }, concordia: { empuje: 50, subeInfluencia: 1.6 },
   gobernadores: 2, asalto: 0.7, planchas: 1.1, corsarios: 2, obras: 3, aduana: 0.5, portales: 0.7, rutas: 1.3, festival: 1.5, mediacion: 1.25, visita: 16, escudoComun: 3, solNatal: 2, solPlanetas: 9, alianzas: 2, chispa: 0.6,
 } as const;
 /** Cuántas veces se puede cambiar de doctrina, siempre antes de la era III. */
