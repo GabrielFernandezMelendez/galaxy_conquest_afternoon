@@ -2,6 +2,7 @@ import { Component, ElementRef, inject, OnDestroy, signal, viewChild } from '@an
 import { Juego } from '../../aplicacion/juego';
 import { TAMANOS } from '../../dominio/catalogo';
 import { limpiaCodigo, Universo } from '../../dominio/galaxia';
+import { quienInvita } from '../../dominio/llegada';
 import { Icono } from '../atomos/icono';
 import { Navegacion } from '../navegacion';
 import { Hoja } from '../plantillas/hoja';
@@ -21,13 +22,13 @@ export class Unirse implements OnDestroy {
   ngOnDestroy(): void { this.para(); }
   protected plazas(x: Universo): number { return TAMANOS[x.tamano].plazas; } protected dia(x: Universo): number { return Math.min(42, Math.floor(((Date.now() - x.creado) / 86400000) * x.ritmo) + 1); }
   protected async busca(texto: string): Promise<void> {
-    this.u.set(null); this.error.set(''); const c = limpiaCodigo(texto); if (!c) return this.error.set('unir.nada'); this.nav.codigo.set(c); this.espera.set(true);
+    this.u.set(null); this.error.set(''); const c = limpiaCodigo(texto); if (!c) return this.error.set('unir.nada'); if (c !== this.nav.codigo() || /[?&]de=/.test(texto)) this.nav.invita.set(quienInvita(texto)); this.nav.codigo.set(c); this.espera.set(true);
     try { const x = await this.g.red.busca(c); if (x) { this.n.set(await this.g.red.cuantos(c)); this.u.set(x); } else this.error.set(this.g.red.online ? 'unir.nada' : 'unir.local'); } catch { this.error.set('unir.error'); } this.espera.set(false);
   }
-  protected async entra(x: Universo): Promise<void> { this.espera.set(true); try { if (await this.g.entra(x)) { this.nav.codigo.set(''); this.nav.va('juego'); this.nav.ve('planeta'); } else this.error.set('unir.lleno'); } catch { this.error.set('unir.error'); } this.espera.set(false); }
+  protected async entra(x: Universo): Promise<void> { this.espera.set(true); try { if (await this.g.entra(x, this.nav.invita())) { this.nav.codigo.set(''); this.nav.invita.set(null); this.nav.va('juego'); this.nav.ve('planeta'); } else this.error.set('unir.lleno'); } catch { this.error.set('unir.error'); } this.espera.set(false); }
   protected async escanea(): Promise<void> {
     try { this.flujo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); } catch { this.sinCam.set(true); return; } this.camara.set(true); const { default: jsQR } = await import('jsqr'), lz = document.createElement('canvas'), x = lz.getContext('2d', { willReadFrequently: true });
-    const mira = () => { const v = this.v()?.nativeElement; if (!this.camara() || !x) return; if (v && !v.srcObject) { v.srcObject = this.flujo; void v.play(); } if (v?.videoWidth) { lz.width = 480; lz.height = Math.round((480 * v.videoHeight) / v.videoWidth); x.drawImage(v, 0, 0, lz.width, lz.height); const d = x.getImageData(0, 0, lz.width, lz.height), q = jsQR(d.data, d.width, d.height), c = q && limpiaCodigo(q.data); if (c) { this.para(); this.g.sonido.suena('aviso'); void this.busca(c); return; } } setTimeout(mira, 180); }; mira();
+    const mira = () => { const v = this.v()?.nativeElement; if (!this.camara() || !x) return; if (v && !v.srcObject) { v.srcObject = this.flujo; void v.play(); } if (v?.videoWidth) { lz.width = 480; lz.height = Math.round((480 * v.videoHeight) / v.videoWidth); x.drawImage(v, 0, 0, lz.width, lz.height); const d = x.getImageData(0, 0, lz.width, lz.height), q = jsQR(d.data, d.width, d.height), c = q && limpiaCodigo(q.data); if (c) { this.para(); this.g.sonido.suena('aviso'); void this.busca(q.data); return; } } setTimeout(mira, 180); }; mira();
   }
   protected para(): void { this.camara.set(false); this.flujo?.getTracks().forEach((t) => t.stop()); this.flujo = null; }
 }

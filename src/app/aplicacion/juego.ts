@@ -4,6 +4,7 @@ import { creaAzar, nuevoCodigo, Universo } from '../dominio/galaxia';
 import type { Adorno } from '../dominio/encargos';
 import type { IdHallazgo } from '../dominio/expediciones';
 import { PREMIO_FARO } from '../dominio/faro';
+import { ordenPlazas } from '../dominio/llegada';
 import { LUCEROS } from '../dominio/luceros';
 import { claveApodo, Guardado, Jugador, Noticia, Partida } from '../dominio/partida';
 import { Almacen } from './puertos/almacen';
@@ -63,9 +64,9 @@ export class Juego {
     const u: Universo = { ...o, codigo, semilla, creado: Date.now(), creador: this.uid, edicion: EDICION }; await this.red.crea(u); await this.entra(u);
   }
   /** Entra en un universo nuevo o vuelve a uno en el que ya jugaba. */
-  async entra(u: Universo): Promise<boolean> {
-    this.uid = await this.red.uid(); const plaza = await this.red.entra(u, this.uid); if (plaza < 0) return false; const f = this.almacen.lee<Ficha>('partida.' + u.codigo);
-    this.abre(u, plaza, f?.uid === this.uid && f.plaza === plaza ? f : null); return true;
+  async entra(u: Universo, invita: number | null = null): Promise<boolean> {
+    this.uid = await this.red.uid(); const plaza = await this.red.entra(u, this.uid, ordenPlazas(u, invita)); if (plaza < 0) return false; const f = this.almacen.lee<Ficha>('partida.' + u.codigo);
+    this.abre(u, plaza, f?.uid === this.uid && f.plaza === plaza ? f : null, invita); return true;
   }
   async continua(): Promise<boolean> {
     const c = this.perfil().ultimo, f = c && this.almacen.lee<Ficha>('partida.' + c); if (!f) return false;
@@ -113,14 +114,14 @@ export class Juego {
   async desconecta(): Promise<void> { this.guarda(true); await this.cuentas.sale(); this.cuenta.set(null); }
 
   private ahora(u: Universo): number { return Math.max(0, ((Date.now() - u.creado) / 60000) * u.ritmo); }
-  private abre(u: Universo, plaza: number, f: Ficha | null): void {
+  private abre(u: Universo, plaza: number, f: Ficha | null, invita: number | null = null): void {
     clearInterval(this.latido); this.baja?.(); const p = new Partida(u, { uid: this.uid, nick: this.perfil().apodo || 'Nova', plaza }, f?.guardado ?? null, this.perfil().recuerdo);
     // Si ha cambiado la hora oficial o la zona de quien juega, el descanso se mueve con él
     if (!p.descanso) p.descanso = { m: aUtc(this.descanso()), desde: 0 }; else if (p.descanso.m !== aUtc(this.descanso())) this.mueveDescanso(p);
     { const ya = new Set(p.adornos.map((a) => a.id)); p.adornos = [...p.adornos, ...(this.perfil().adornos ?? []).filter((a) => !ya.has(a.id))]; p.hallazgos = [...new Set([...p.hallazgos, ...(this.perfil().hallazgos ?? [])])]; }
     if (u.ritmo === 1) { const d = new Date(u.creado); p.amanece = d.getHours() + d.getMinutes() / 60; }
     if (f) { const antes = { ...p.res }, fuera = this.ahora(u) - p.t, desde = p.t; p.avanza(this.ahora(u), HORAS_AUSENTE * 60 * u.ritmo); const min = (Date.now() - f.real) / 60000; if (min > 3 && fuera > 0) this.regreso.set({ minutos: min, ganado: Object.fromEntries(RECURSOS.map((r) => [r, Math.max(0, p.res[r] - antes[r])])), desde }); }
-    else { p.nace = this.ahora(u); p.avanza(p.nace, 0); }
+    else p.acoge(this.ahora(u), invita);
     this.partida.set(p); this.publicado = ''; this.ajusta({ ultimo: u.codigo }); this.guarda(true);
     this.baja = this.red.escucha(u.codigo, (e) => { p.recibe(e.jugadores, e.tratos, e.dialogos); this.refresca(); }); this.latido = window.setInterval(() => this.late(), 500);
   }

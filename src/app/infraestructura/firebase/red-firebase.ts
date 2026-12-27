@@ -18,10 +18,10 @@ export class RedFirebase extends Red {
   async busca(codigo: string): Promise<Universo | null> { await usuario(); const { fs, db } = await servicios(), d = await fs.getDoc(fs.doc(db, 'universos', codigo)); return d.exists() && d.data()['edicion'] === EDICION ? leeUniverso(codigo, d.data({ serverTimestamps: 'estimate' })) : null; }
   async abiertos(): Promise<Universo[]> { await usuario(); const { fs, db } = await servicios(), q = await fs.getDocs(fs.query(fs.collection(db, 'universos'), fs.where('abierto', '==', true), fs.where('edicion', '==', EDICION), fs.limit(20))); return q.docs.map((d) => leeUniverso(d.id, d.data())); }
   async cuantos(codigo: string): Promise<number> { const { fs, db } = await servicios(); return (await fs.getCountFromServer(fs.collection(db, 'universos', codigo, 'plazas'))).data().count; }
-  async entra(u: Universo, uid: string): Promise<number> {
+  async entra(u: Universo, uid: string, orden: readonly number[]): Promise<number> {
     const { fs, db } = await servicios(), col = fs.collection(db, 'universos', u.codigo, 'plazas');
     for (let intento = 0; intento < 5; intento++) {
-      const q = await fs.getDocs(col), mia = q.docs.find((d) => d.data()['uid'] === uid); if (mia) return Number(mia.id); const i = plazaLibre(u, new Set(q.docs.map((d) => Number(d.id)))); if (i < 0) return -1;
+      const q = await fs.getDocs(col), mia = q.docs.find((d) => d.data()['uid'] === uid); if (mia) return Number(mia.id); const i = plazaLibre(u, new Set(q.docs.map((d) => Number(d.id))), orden); if (i < 0) return -1;
       // Las reglas solo permiten crear una plaza vacía: si otro se adelanta, falla y se prueba la siguiente
       try { await fs.setDoc(fs.doc(col, String(i)), { uid }); return i; } catch { /* ocupada */ }
     } return -1;

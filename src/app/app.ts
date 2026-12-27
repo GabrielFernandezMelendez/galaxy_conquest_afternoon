@@ -1,5 +1,6 @@
 import { Component, effect, inject } from '@angular/core';
 import { limpiaCodigo } from './dominio/galaxia';
+import { quienInvita } from './dominio/llegada';
 import { Juego } from './aplicacion/juego';
 import { ponConsola, PRUEBA } from './pruebas/consola';
 import { Pruebas } from './pruebas/pruebas';
@@ -24,5 +25,5 @@ import { Unirse } from './ui/paginas/unirse';
 export class App {
   protected readonly nav = inject(Navegacion); protected readonly juego = inject(Juego);
   protected readonly prueba = PRUEBA;
-  constructor() { ponConsola(); const c = /\/u\/([^/]+)/.exec(location.pathname)?.[1]; if (c) { this.nav.codigo.set(limpiaCodigo(c)); history.replaceState(null, '', '/'); if (this.juego.perfil().apodo) this.nav.pagina.set('unirse'); } effect(() => { document.documentElement.lang = this.juego.perfil().idioma; }); }
+  constructor() { ponConsola(); const c = /\/u\/([^/]+)/.exec(location.pathname)?.[1]; if (c) { this.nav.codigo.set(limpiaCodigo(c)); this.nav.invita.set(quienInvita(location.search)); history.replaceState(null, '', '/'); if (this.juego.perfil().apodo) this.nav.pagina.set('unirse'); } effect(() => { document.documentElement.lang = this.juego.perfil().idioma; }); }
 }

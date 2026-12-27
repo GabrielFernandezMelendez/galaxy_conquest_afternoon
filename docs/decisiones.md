@@ -47,6 +47,10 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - **Dispositivos justos** (`ui/fluidez.ts`): si no se llega a 50, baja un poco la resolución; si no ayuda, la devuelve a su sitio. Quitar sombras y nubes es el último recurso.
 - **Inercia**: al soltar, la vista sigue con la velocidad del dedo y se frena. Tocar la para. Con «reducir movimiento» no hay inercia.
 
+### Paneles unos encima de otros
+- Los paneles son translúcidos y el desenfoque lo pinta la escena 3D, que no ve los textos de la interfaz: si dos paneles se cruzan, uno se lee a través del otro. `ui/vidrios.ts` oculta lo que queda debajo según tres niveles: hojas y fichas, lo que se abre sobre una hoja y lo que va encima de todo. Al añadir un panel hay que ponerlo en su nivel.
+- La charla estaba en el mismo nivel que Vecinos (27/12/2026). Ahora está por encima, con fondo casi opaco y, en el móvil, a toda la altura cuando se abre sobre una hoja.
+
 ## Combate
 - `dominio/combate.ts` decide la batalla con una función pura: las mismas escuadras y el mismo identificador dan siempre el mismo resultado. Quien ataca guarda la ficha de la batalla en su documento; los demás la repiten y ven lo mismo.
 - El combate es en directo (24/12/2026). Empieza al llegar la escuadra y dura de 40 segundos a 4 minutos reales, según las fuerzas y lo igualadas que estén; la media ronda los dos minutos. Colonia, botín y bajas se reparten al terminar.
@@ -63,7 +67,7 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - `arsenal.js`: modelos base horneados con `hornea-piezas.mjs ... combate`, con motores, cañones, luces y el color del jugador. Las piezas CC BY 3.0 se acreditan en Ajustes.
 
 ## Eras y doctrinas
-- Cuatro eras (24/12/2026). No se compran: se pasa de era al producir lo que pide, todo a la vez. El tronco común es para todos y las mejoras de doctrina cuestan lo mismo en las cuatro.
+- Cuatro eras (24/12/2026). No se compran: se pasa de era al aprender y producir lo que pide, todo a la vez. El tronco común es para todos y las mejoras de doctrina cuestan lo mismo en las cuatro.
 - En la era II se elige doctrina, y cada una cierra su contraria: Forja con Concordia y Jardín con Éxodo. Se puede cambiar una vez antes de la era III y se recupera el saber gastado.
 - Las mejoras de las eras II y III van en parejas y solo cabe una. Se puede sumar una segunda doctrina, solo con sus mejoras de la era II y sin su ventaja ni su inconveniente.
 - Cada mejora tiene una chispa: un reto que la abarata un 40 %. Cumplirlo vale para siempre.
@@ -71,7 +75,11 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - Cada colonia ganada peleando deja una guarnición de 3 plazas de hangar. Sin ese freno, la Forja se quedaba con más de la mitad del mapa.
 - Lo que una doctrina cambia en una batalla viaja en su ficha (`temple`): todos los dispositivos llegan al mismo resultado.
 - Las partidas empezadas antes conservan lo aprendido. Su era sale de lo que ya sabían y, al elegir doctrina, se devuelve el saber de lo que no encaja.
-- El árbol es una constelación alrededor del planeta. Por debajo de 1000 px se ve una doctrina cada vez.
+- La era II pedía 40 de cosecha y 25 de cristal por minuto (27/12/2026). En la era I solo queda un saber por estudiar, así que quien entraba dos o tres veces al día se quedaba sin nada que aprender hasta el día 4 o el 7, con el saber acumulándose. Ahora pide los cuatro saberes de la era I, 15 de cosecha y 10 de cristal: en la simulación se llega entre el primer día y el segundo.
+- Cada era pide un 7 % menos por cada día que pasa, hasta la cuarta parte (`ALIVIO`): la II desde el día 2, la III desde el 8 y la IV desde el 17. Antes, quien entraba dos veces al día llegaba a la era III el día 27 o más tarde y nunca a la IV; ahora, hacia los días 16 y 26. A quien entra cinco veces apenas le cambia, porque llega antes de que empiece a bajar.
+- Con eso, el reparto del mapa queda así, entrando cinco veces al día o dos: Forja 42 y 40 %, Jardín 40 y 35, Éxodo 41 y 35, Concordia 39 y 34. Concordia perdía cuatro puntos al expandirse antes los robots; por eso cada colonia convencida le encarece menos las siguientes (1,42 en lugar de 1,6).
+- La pantalla de Saber es un camino de cuatro eras, igual en móvil y en escritorio (27/12/2026). Sustituye a la constelación y a la lista de pastillas, que obligaban a tocar cada nombre para saber qué hacía. Arriba va lo que falta para la era siguiente; cada mejora enseña su ilustración, su efecto, su precio, su chispa y, si se puede, el botón de estudiar.
+- Las treinta ilustraciones (`public/saberes`, 125 KB) están hechas con los modelos 3D del propio juego. Se descargan al verlas.
 
 ## Visitas, pactos y alianza general
 - `dominio/diplomacia.ts`: la relación entre dos jugadores es una lista de actos. Cada uno escribe solo su mitad en `charlas/{a_b}` y los dos leen el mismo estado.
@@ -151,6 +159,13 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - Desde ahí se puede acoger a una visita, hablar con quien ataca, ver las defensas o ver la repetición de una batalla. Lo que ya no se puede contestar sale sin botones.
 - Las noticias guardan el identificador de su batalla o su visita, y se guardan las cuarenta últimas en vez de doce.
 
+## Quien llega tarde
+- El enlace y el QR llevan la plaza de quien invita (`?de=3`). Quien entra con ellos nace en la plaza libre más cercana: primero las vacías y después las de los robots (`dominio/llegada.ts`). Con el código escrito a mano, la plaza se da como siempre.
+- Recibe un carguero con recursos a los 12 minutos de juego, y a cada uno le tocan 5 luceros, hasta cinco amigos por temporada. El regalo no sale del almacén de quien invita: así invitar no cuesta nada.
+- Desde el día 4 se empieza con la era I aprendida, los primeros edificios a nivel 2 (3 desde el día 12) y tres primeros pasos dados.
+- En la simulación, quien entra el día 20 acaba con el 27 % del mapa si va por Forja y con el 38 % si va por Éxodo. Se descartó triplicarle la producción una semana: solo sumaba uno o dos puntos.
+- Consola: `gc.llegada()`.
+
 ## El Faro y la última noche
 - Desde el día 21 toda la galaxia levanta un Faro de cinco pisos (`dominio/faro.ts`). Da un sitio donde gastar y un motivo para entrar cada día en la segunda mitad, que se quedaba sin nada nuevo.
 - Se mide en jornadas: doce horas de la producción propia de un recurso. Vale lo mismo la de un imperio que la de quien acaba de llegar. Un envío al día, de una a cuatro jornadas.
@@ -171,7 +186,7 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - El planeta es de quien acaba antes las seis. Cada persona publica cuándo acaban sus fases (`cripta`), así que todos los dispositivos llegan al mismo ganador, aunque no esté conectado. Los demás recuperan la mitad.
 - Los aliados suman fases y se la queda quien más haya puesto. Un robot aliado pone una por reliquia.
 - La reliquia es de quien tenga su planeta: se convence o se conquista como cualquier colonia. Solo una da su poder a la vez.
-- Poderes (`PODER`): una obra más a la vez; viajes a la mitad de tiempo, sin contar expediciones; cuatro horas más de descanso; colonias que nacen con tres edificios; un saber de las eras II o III de otra doctrina. Un remate de la era IV sería demasiado. En la simulación, ninguna mueve el mapa final más de 0,4 puntos. La Campana no se ha simulado.
+- Poderes (`PODER`): una obra más a la vez; viajes a la mitad de tiempo, sin contar expediciones; cuatro horas más de descanso; colonias que nacen con tres edificios; un saber de las eras II o III de otra doctrina. Un remate de la era IV sería demasiado. En la simulación con las reglas definitivas (ocho galaxias por doctrina), ninguna mueve el mapa final más de un punto, salvo el Reloj con Forja, que suma casi tres.
 - A cada reliquia va un robot, el más cercano. Tarda entre 1,5 y 2,7 veces lo que una persona, así que quien empieza pronto llega antes.
 - Jardín funda a mitad de precio (antes, un 20 % más caro). Se quedaba 3 puntos por detrás de las demás.
 - Consola: `gc.reliquias()` y `gc.reliquia('puerta')`.
@@ -188,6 +203,11 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - Temporada de 42 días. Se conserva un recuerdo de hasta +20 % de producción.
 - Mientras no juegas se produce durante 12 horas como máximo.
 - Ritmo «rápido» (30 veces más deprisa) pensado para probar: la temporada dura día y medio.
+
+## Robots
+- Cada robot funda entre 3 y 8 colonias por temporada, en un calendario que sale de la semilla: así todos los dispositivos ven lo mismo sin servidor.
+- El calendario iba repartido por igual en los 42 días, y la primera colonia de un robot tocaba entre el día 2 y el 15: con tres robots, en el día 2 lo normal era que no hubiera ninguna. Desde el 27/12/2026 van deprisa al principio y luego frenan, como una persona (`PRISA_ROBOT`): en el día 2, nueve de once ya tienen colonia. El total y los planetas de cada uno no cambian, así que vale también para los universos empezados.
+- Un robot nunca se queda con un planeta que ya ha fundado una persona, aunque su calendario diga que llegó antes.
 
 ## Reinicio general
 - `EDICION` (en `dominio/catalogo.ts`) marca la versión de las partidas. Al subirla, cada dispositivo borra sus partidas la próxima vez que abre la web y empieza como el primer día; se conservan el apodo y los ajustes. Los universos y copias en la nube de ediciones anteriores se ignoran, pero no se borran de Firestore.
