@@ -151,6 +151,13 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - Desde ahí se puede acoger a una visita, hablar con quien ataca, ver las defensas o ver la repetición de una batalla. Lo que ya no se puede contestar sale sin botones.
 - Las noticias guardan el identificador de su batalla o su visita, y se guardan las cuarenta últimas en vez de doce.
 
+## Quien llega tarde
+- El enlace y el QR llevan la plaza de quien invita (`?de=3`). Quien entra con ellos nace en la plaza libre más cercana: primero las vacías y después las de los robots (`dominio/llegada.ts`). Con el código escrito a mano, la plaza se da como siempre.
+- Recibe un carguero con recursos a los 12 minutos de juego, y a cada uno le tocan 5 luceros, hasta cinco amigos por temporada. El regalo no sale del almacén de quien invita: así invitar no cuesta nada.
+- Desde el día 4 se empieza con la era I aprendida, los primeros edificios a nivel 2 (3 desde el día 12) y tres primeros pasos dados.
+- Sin nada de esto, en la simulación quien entraba el día 20 acababa con entre el 24 y el 38 % del mapa. Se descartó triplicarle la producción una semana: solo sumaba uno o dos puntos.
+- Consola: `gc.llegada()`.
+
 ## El Faro y la última noche
 - Desde el día 21 toda la galaxia levanta un Faro de cinco pisos (`dominio/faro.ts`). Da un sitio donde gastar y un motivo para entrar cada día en la segunda mitad, que se quedaba sin nada nuevo.
 - Se mide en jornadas: doce horas de la producción propia de un recurso. Vale lo mismo la de un imperio que la de quien acaba de llegar. Un envío al día, de una a cuatro jornadas.

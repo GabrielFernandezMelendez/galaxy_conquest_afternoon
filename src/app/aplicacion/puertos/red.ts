@@ -13,8 +13,8 @@ export abstract class Red {
   abstract crea(u: Universo): Promise<void>;
   abstract busca(codigo: string): Promise<Universo | null>;
   abstract abiertos(): Promise<Universo[]>;
-  /** Ocupa una plaza (o recupera la que ya tenía) y la devuelve; -1 si está lleno. */
-  abstract entra(u: Universo, uid: string): Promise<number>;
+  /** Ocupa la primera plaza libre de `orden` (o recupera la que ya tenía) y la devuelve; -1 si está lleno. */
+  abstract entra(u: Universo, uid: string, orden: readonly number[]): Promise<number>;
   abstract cuantos(codigo: string): Promise<number>;
   abstract escucha(codigo: string, cambia: (e: EstadoRed) => void): () => void;
   abstract publica(codigo: string, j: JugadorRed): Promise<void>;

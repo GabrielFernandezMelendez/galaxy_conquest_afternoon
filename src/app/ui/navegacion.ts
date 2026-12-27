@@ -20,7 +20,7 @@ export type HojaEncargos = { v: 'uno'; i: number } | { v: 'lista' } | { v: 'fies
 @Injectable({ providedIn: 'root' })
 export class Navegacion {
   private readonly juego = inject(Juego);
-  readonly pagina = signal<Pagina>('inicio'); readonly vista = signal<Vista>('planeta'); readonly escena = signal<Escena | null>(null); readonly codigo = signal('');
+  readonly pagina = signal<Pagina>('inicio'); readonly vista = signal<Vista>('planeta'); readonly escena = signal<Escena | null>(null); readonly codigo = signal(''); /** Plaza de quien invita, si se llega con su enlace. */ readonly invita = signal<number | null>(null);
   readonly sitio = signal<number | null>(null); readonly planeta = signal<Planeta | null>(null); readonly tarjeta = signal(false); readonly batalla = signal<Batalla | null>(null); /** Plaza del vecino con el que se habla. */ readonly charla = signal<number | null>(null); /** La mano de los primeros pasos. */ readonly guia = signal(true); readonly fotosCaza = signal<Record<string, string>>({}); readonly mensajes = signal<{ id: number; txt: string }[]>([]);
   readonly encargos = signal<HojaEncargos | null>(null);
   /** Pestaña con la que se abre la flota y, si se viene de un planeta, con quién abrir la ruta. */ readonly flota = signal<HojaFlota | null>(null); readonly ruta = signal<Planeta | null>(null);

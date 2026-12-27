@@ -18,9 +18,9 @@ export class RedLocal extends Red {
   async busca(codigo: string): Promise<Universo | null> { return this.sala(codigo)?.universo ?? null; }
   async abiertos(): Promise<Universo[]> { return []; }
   async cuantos(codigo: string): Promise<number> { return Object.keys(this.sala(codigo)?.plazas ?? {}).length; }
-  async entra(u: Universo, uid: string): Promise<number> {
+  async entra(u: Universo, uid: string, orden: readonly number[]): Promise<number> {
     const s = this.sala(u.codigo) ?? { universo: u, plazas: {}, jugadores: {}, tratos: {} }; if (uid in s.plazas) return s.plazas[uid];
-    const i = plazaLibre(u, new Set(Object.values(s.plazas))); if (i >= 0) { s.plazas[uid] = i; this.pon(s); } return i;
+    const i = plazaLibre(u, new Set(Object.values(s.plazas)), orden); if (i >= 0) { s.plazas[uid] = i; this.pon(s); } return i;
   }
   escucha(codigo: string, cambia: (e: EstadoRed) => void): () => void { const f = (c: string) => { if (c !== codigo) return; const s = this.sala(codigo); if (s) cambia({ jugadores: Object.values(s.jugadores), tratos: Object.values(s.tratos), dialogos: Object.values(s.dialogos ?? {}) }); }; this.oyentes.add(f); f(codigo); return () => { this.oyentes.delete(f); }; }
   async publica(codigo: string, j: JugadorRed): Promise<void> { const s = this.sala(codigo); if (s) { s.jugadores[j.uid] = j; this.pon(s); } }

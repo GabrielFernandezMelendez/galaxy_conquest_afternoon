@@ -17,7 +17,7 @@ export class Vidrios {
   private ficha(e: Element): Ficha {
     let f = this.fichas.get(e); if (f) return f; const recortes: HTMLElement[] = []; let dentro = false;
     for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { if (p.classList.contains('vidrio')) dentro = true; if (getComputedStyle(p).overflow !== 'visible') recortes.push(p); }
-    f = { recortes, dentro, nivel: e.closest('gc-diario') ? 2 : e.closest(ENCIMA) ? 1 : 0, tapado: false, radio: parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0 }; if (getComputedStyle(e).borderTopLeftRadius.endsWith('%')) f.radio = 999; this.fichas.set(e, f); return f;
+    f = { recortes, dentro, nivel: e.closest('gc-diario, gc-tarjeta, gc-registro, gc-reliquias, gc-faro, gc-llegada') ? 2 : e.closest(ENCIMA) ? 1 : 0, tapado: false, radio: parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0 }; if (getComputedStyle(e).borderTopLeftRadius.endsWith('%')) f.radio = 999; this.fichas.set(e, f); return f;
   }
   lee(): void {
     let n = 0; const d = this.datos, quien = this.quien; let hay = false;

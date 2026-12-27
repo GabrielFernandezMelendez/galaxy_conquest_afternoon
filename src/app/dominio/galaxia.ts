@@ -53,12 +53,13 @@ export const maxRobots = (tamano: Tamano): number => TAMANOS[tamano].plazas - 1;
 export function plazasRobot(u: Pick<Universo, 'tamano' | 'bots' | 'robots'>): ReadonlySet<number> {
   const m = maxRobots(u.tamano), n = Math.min(m, Math.max(0, u.robots ?? (u.bots ? m : 0))); return new Set(Array.from({ length: n }, (_, i) => 1 + Math.floor((i * m) / n)));
 }
-/** Plaza para quien entra: la primera vacía y, si no quedan, la de un robot, que se marcha. -1 si está lleno de personas. */
-export function plazaLibre(u: Pick<Universo, 'tamano' | 'bots' | 'robots'>, usadas: ReadonlySet<number>): number {
+/** Plaza para quien entra: la primera vacía y, si no quedan, la de un robot, que se marcha. -1 si está lleno de personas. Con `orden`, la primera libre de esa lista. */
+export function plazaLibre(u: Pick<Universo, 'tamano' | 'bots' | 'robots'>, usadas: ReadonlySet<number>, orden?: readonly number[]): number {
+  if (orden) return orden.find((i) => !usadas.has(i)) ?? -1;
   const robots = plazasRobot(u), libres = Array.from({ length: TAMANOS[u.tamano].plazas }, (_, i) => i).filter((i) => !usadas.has(i)); return libres.find((i) => !robots.has(i)) ?? libres[0] ?? -1;
 }
 
 const PALABRAS = ['LUNA', 'NOVA', 'VEGA', 'SOL', 'ORION', 'COMETA', 'ATLAS', 'HALO', 'LIRA', 'POLAR'], LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const nuevoCodigo = (azar: Azar): string => `${PALABRAS[Math.floor(azar() * PALABRAS.length)]}-${Array.from({ length: 5 }, () => LETRAS[Math.floor(azar() * LETRAS.length)]).join('')}`;
 /** Acepta el código escrito a mano o el enlace completo que lleva el QR. */
-export function limpiaCodigo(texto: string): string { const m = /([A-Za-z]{3,6})[-\s]?([A-Za-z0-9]{5})\s*$/.exec(texto.trim().replace(/\/$/, '')); return m ? `${m[1]}-${m[2]}`.toUpperCase() : ''; }
+export function limpiaCodigo(texto: string): string { const m = /([A-Za-z]{3,6})[-\s]?([A-Za-z0-9]{5})\s*$/.exec(texto.trim().replace(/\?.*$/, '').replace(/\/$/, '')); return m ? `${m[1]}-${m[2]}`.toUpperCase() : ''; }

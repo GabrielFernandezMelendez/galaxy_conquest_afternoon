@@ -38,7 +38,7 @@ service cloud.firestore {
       match /jugadores/{uid} {
         allow read: if dentro();
         allow create, update: if soy(uid)
-          && request.resource.data.keys().hasOnly(['nick', 'plaza', 'reclamos', 'vuelos', 'visto', 'defensa', 'cazas', 'almacen', 'ritmo', 'batallas', 'mundos', 'temple', 'extra', 'adornos', 'descanso', 'gestas', 'cripta', 'faro', 'nace', 'socios'])
+          && request.resource.data.keys().hasOnly(['nick', 'plaza', 'reclamos', 'vuelos', 'visto', 'defensa', 'cazas', 'almacen', 'ritmo', 'batallas', 'mundos', 'temple', 'extra', 'adornos', 'descanso', 'gestas', 'cripta', 'faro', 'nace', 'socios', 'invita'])
           && request.resource.data.nick is string && request.resource.data.nick.size() <= 16
           && request.resource.data.plaza is int
           && get(/databases/$(database)/documents/universos/$(codigo)/plazas/$(string(request.resource.data.plaza))).data.uid == uid
@@ -55,7 +55,7 @@ service cloud.firestore {
           && request.resource.data.get('descanso', {}) is map && request.resource.data.get('descanso', {}).keys().hasOnly(['m', 'desde', 'antes', 'corte', 'mas'])
           && request.resource.data.get('gestas', []) is list && request.resource.data.get('gestas', []).size() <= 16
           && request.resource.data.get('cripta', {}) is map && request.resource.data.get('cripta', {}).keys().hasOnly(['p', 'f', 'k']) && request.resource.data.get('cripta', {}).get('f', []) is list && request.resource.data.get('cripta', {}).get('f', []).size() <= 12
-          && request.resource.data.get('faro', []) is list && request.resource.data.get('faro', []).size() <= 24 && request.resource.data.get('socios', []) is list && request.resource.data.get('socios', []).size() <= 3 && request.resource.data.get('nace', 0) is number
+          && request.resource.data.get('faro', []) is list && request.resource.data.get('faro', []).size() <= 24 && request.resource.data.get('socios', []) is list && request.resource.data.get('socios', []).size() <= 3 && request.resource.data.get('nace', 0) is number && request.resource.data.get('invita', 0) is int && request.resource.data.get('invita', 0) >= 0 && request.resource.data.get('invita', 0) < 60
           && request.resource.data.get('almacen', 0) is number
           && request.resource.data.visto == request.time;
         allow delete: if false;
