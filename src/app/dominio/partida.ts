@@ -4,7 +4,7 @@ import {
 } from './catalogo';
 import { Batalla, CAZA, creaEscuadra, cuantas, Desenlace, Escuadra, junta, pelea, plazas, segundos, semilla, Temple, Torres } from './combate';
 import { apunta, ciudadRobot, leeCiudad } from './ciudad';
-import { CAMBIOS_DOCTRINA, CHISPAS, Doctrina, doctrinaDe, DOCTRINAS, EFECTO, Era, Exigencia, IdDoctrina, Logros, Meta, pareja, PIDE_ERA } from './doctrinas';
+import { alivio, CAMBIOS_DOCTRINA, CHISPAS, Doctrina, doctrinaDe, DOCTRINAS, EFECTO, Era, Exigencia, IdDoctrina, Logros, Meta, pareja, PIDE_ERA } from './doctrinas';
 import { cambia as cambiaDescanso, Descanso, finDescanso } from './descanso';
 import { Adorno, ADORNOS, CAMBIOS_ENCARGO, clave as claveEncargo, cuenta, cumplido, Encargo, estrena, IdAdorno, IdVecino, reparte as pideEncargos, Situacion, Suceso } from './encargos';
 import { Acto, Cambio, Charla, ClaseActo, lee, Pacto, poda } from './diplomacia';
@@ -306,11 +306,11 @@ export class Partida {
     }
   }
   // ---- Eras y doctrinas
-  /** Lo que hace falta para la era siguiente, o `null` si no hay más o falta elegir doctrina. */
-  exige(era: Era = Math.min(4, this.era + 1) as Era): { meta: Meta; tiene: number; pide: number }[] | null {
+  /** Lo que hace falta para la era siguiente, o `null` si no hay más o falta elegir doctrina. Cada día pide un poco menos: `dia` permite mirar mañana. */
+  exige(era: Era = Math.min(4, this.era + 1) as Era, dia = this.dia): { meta: Meta; tiene: number; pide: number }[] | null {
     if (this.era > 3 || era < 2) return null; const d = this.doctrina && DOCTRINAS[this.doctrina]; if (era > 2 && !d) return null;
-    const x: Exigencia = { ...PIDE_ERA[era as 2 | 3 | 4], ...(era > 2 && d ? d.pide[era as 3 | 4] : {}) }, r = this.ritmo(), tiene = (m: Meta) => (m === 'planetas' ? this.mios().length : m === 'batallas' ? this.hechas.gana : m === 'convencidas' ? this.convencidas : r[m]);
-    return (Object.entries(x) as [Meta, number][]).map(([meta, pide]) => ({ meta, tiene: tiene(meta), pide }));
+    const x: Exigencia = { ...PIDE_ERA[era as 2 | 3 | 4], ...(era > 2 && d ? d.pide[era as 3 | 4] : {}) }, r = this.ritmo(), k = alivio(era as 2 | 3 | 4, dia), tiene = (m: Meta) => (m === 'saberes' ? SABERES.filter((s) => s.era === 1 && this.tec.has(s.id)).length : m === 'planetas' ? this.mios().length : m === 'batallas' ? this.hechas.gana : m === 'convencidas' ? this.convencidas : r[m]);
+    return (Object.entries(x) as [Meta, number][]).map(([meta, pide]) => ({ meta, tiene: tiene(meta), pide: meta === 'saberes' ? pide : Math.ceil(pide * k - 1e-9) }));
   }
   private pasaDeEra(): void { const l = this.exige(); if (!l?.every((x) => x.tiene >= x.pide)) return; this.era++; this.cambio++; this.di('n.era.' + this.era, {}, true); this.gesta('era', { v: this.era }); }
   /** Mejoras que ya no caben: las de doctrinas que no son mías, las de eras que la segunda no alcanza y la otra de cada pareja. Se devuelve lo que costaron. */
@@ -671,7 +671,9 @@ export class Partida {
     const antes = new Set(this.reclamos.filter((r) => this.planetas[r.planeta].de === 0).map((r) => r.planeta));
     for (const p of this.planetas) { p.de = -1; p.natal = p.reservado = false; p.esp = null; p.inf = this.inf[p.id] ? { de: 0, v: this.inf[p.id] } : null; }
     for (const j of this.jug) { j.natal.natal = true; if (j.vacio) j.natal.reservado = true; else j.natal.de = j.id; }
-    const todos = [...this.reclamos.map((r) => ({ ...r, de: 0, u: this.yo.uid })), ...this.humanos.flatMap((h) => h.reclamos.map((r) => ({ ...r, de: this.indice(h.plaza), u: h.uid }))), ...this.agenda.slice(0, this.proxAgenda).filter((a) => this.enPlaza(a.plaza)?.bot).map((a) => ({ planeta: a.planeta, esp: TIPOS[this.planetas[a.planeta].tipo], desde: a.t, conq: false, de: this.indice(a.plaza), u: '~' + a.plaza })), ...ganadas];
+    // Un robot nunca le quita a nadie un planeta que ya ha fundado, aunque su calendario diga que llegó antes
+    const fundados = new Set([...this.reclamos, ...this.humanos.flatMap((h) => h.reclamos)].filter((r) => !r.conq && r.desde <= this.t + 5).map((r) => r.planeta));
+    const todos = [...this.reclamos.map((r) => ({ ...r, de: 0, u: this.yo.uid })), ...this.humanos.flatMap((h) => h.reclamos.map((r) => ({ ...r, de: this.indice(h.plaza), u: h.uid }))), ...this.agenda.slice(0, this.proxAgenda).filter((a) => this.enPlaza(a.plaza)?.bot && !fundados.has(a.planeta)).map((a) => ({ planeta: a.planeta, esp: TIPOS[this.planetas[a.planeta].tipo], desde: a.t, conq: false, de: this.indice(a.plaza), u: '~' + a.plaza })), ...ganadas];
     todos.push(...this.descifradas()); todos.sort((a, b) => a.desde - b.desde || (a.u < b.u ? -1 : 1));
     for (const r of todos) { const p = this.planetas[r.planeta]; if (p && !p.natal && r.desde <= this.t + 5 && (r.conq || p.de < 0)) { p.de = r.de; p.esp = r.esp; } }
     for (const id of antes) if (this.planetas[id].de !== 0) this.di('n.perdida', { planeta: this.planetas[id].n, n: this.jug[this.planetas[id].de]?.n ?? '' }, true);

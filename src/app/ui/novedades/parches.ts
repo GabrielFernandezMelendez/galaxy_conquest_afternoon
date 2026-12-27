@@ -5,6 +5,7 @@ export type Atajo = 'expediciones' | 'rutas' | 'crear' | 'tutorial' | 'encargos'
 export interface Parche { readonly id: string; /** Antes de la 0.9.1 no había número de versión. */ readonly v?: string; readonly dia: string; readonly img: string; readonly cambios: readonly Cambio[]; readonly va?: Atajo }
 /** Al subir la versión en package.json hay que contar aquí qué trae: lo comprueba una prueba. */
 export const PARCHES: readonly Parche[] = [
+  { id: 'camino', v: '0.9.10', dia: '2026-12-27', img: 'novedades/camino.jpg', cambios: ['mejora', 'arreglo', 'arreglo', 'arreglo'], va: 'saber' },
   { id: 'llegada', v: '0.9.9', dia: '2026-12-27', img: 'llegada/saluda.jpg', cambios: ['nuevo', 'nuevo', 'nuevo'] },
   { id: 'faro', v: '0.9.8', dia: '2026-12-27', img: 'faro/carta.jpg', cambios: ['nuevo', 'nuevo', 'nuevo', 'nuevo'], va: 'faro' },
   { id: 'reliquias', v: '0.9.7', dia: '2026-12-27', img: 'reliquias/puerta.jpg', cambios: ['nuevo', 'nuevo', 'nuevo', 'mejora'], va: 'reliquias' },

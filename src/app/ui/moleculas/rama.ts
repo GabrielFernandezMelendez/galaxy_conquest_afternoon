@@ -1,16 +1,17 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { Juego } from '../../aplicacion/juego';
 import { saber } from '../../dominio/catalogo';
-import { DOCTRINAS, IdDoctrina } from '../../dominio/doctrinas';
-import { Icono } from '../atomos/icono';
+import { DOCTRINAS, Era, IdDoctrina } from '../../dominio/doctrinas';
 import { TPipe } from '../idiomas/idioma';
-import { ASPECTO, Eleccion, estadoDe, estadoDoctrina, ICONOS } from '../saberes';
+import { ASPECTO } from '../saberes';
+import { NodoSaber } from './nodo-saber';
 
-/** Una doctrina en lista, de la era II a la IV. Es el árbol del móvil. */
-@Component({ selector: 'gc-rama', imports: [Icono, TPipe], template: `@for (f of filas(); track $index) { <div class="f" [class.uno]="f.length === 1">@for (n of f; track n.k) { <button type="button" [class]="n.st" [class.sel]="n.sel" [attr.aria-pressed]="n.sel" [attr.data-g]="n.st === 'ya' ? 'saber-ya' : null" [style.--c]="c()" (click)="elige.emit(n.e)"><i><gc-icono [n]="n.i" [t]="22" /></i><span><b>{{ n.n | t }}</b><small>{{ n.d | t }}</small></span></button> }</div> }`,
-  styles: `:host { display: grid; gap: 9px; align-content: start; } .f { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .uno { grid-template-columns: minmax(0, 250px); justify-content: center; } button { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 9px; align-items: center; min-height: 66px; padding: 7px 9px; border-radius: 20px; border: 2px solid var(--c); background: #122a59; text-align: left; } b { display: block; font: 600 15.500px/1.12 var(--marca); hyphens: auto; } small { line-height: 1.2; color: var(--tinta); } i { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #1f3f7c; color: var(--c); } .si i { background: var(--c); color: #0b1d40; } .ya, .cur { box-shadow: 0 0 16px color-mix(in srgb, var(--c) 40%, transparent); } .luego { border-style: dashed; } .no { border-color: #4a679e; background: #0f2349; } .no i { color: #9db4dc; } .no b, .no small { color: #b9cbea; } .sel { outline: 3px solid #fff; outline-offset: -1px; }` })
+/** Lo que tiene una doctrina en cada era: una pareja en la II, otra en la III y el remate en la IV. De cada pareja solo cabe una. */
+@Component({ selector: 'gc-rama', imports: [NodoSaber, TPipe], template: `@for (f of filas(); track f.e) { <section [style.--c]="c()"><h4><img [src]="'doctrinas/' + d() + '.jpg'" alt="" />{{ (f.l.length > 1 ? 'sa.par' : 'sa.remate') | t: { n: 'do.' + d() | t } }}@if (muestra()) { <small>{{ 'era.' + f.e | t }}</small> }</h4><div class="par" [class.uno]="f.l.length === 1">@for (x of f.l; track x.id; let ultimo = $last) { <gc-nodo-saber [x]="x" [muestra]="muestra()" />@if (!ultimo) { <em>{{ 'sa.obien' | t }}</em> } }</div></section> }`,
+  styles: `:host { display: grid; gap: 14px; } section { position: relative; display: grid; gap: 9px; padding: 11px; border-radius: 26px; background: color-mix(in srgb, var(--c) 13%, #0a1a3c); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 42%, transparent); } h4 { margin: 0; display: flex; align-items: center; gap: 9px; font: 600 16px/1.2 var(--marca); color: var(--c); } h4 img { width: 34px; height: 34px; border-radius: 11px; object-fit: cover; flex: none; } h4 small { margin-left: auto; font: 800 14px/1.2 'Nunito Variable', sans-serif; color: var(--tinta); white-space: nowrap; } .par { display: grid; } em { justify-self: center; z-index: 1; margin: -8px 0; padding: 3px 13px; border-radius: 13px; background: var(--c); color: #0b1d40; font: 600 14px/1.35 var(--marca); }
+  @media (min-width: 1000px) { .par { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; } .uno { grid-template-columns: minmax(0, 1fr); } em { align-self: center; margin: 0 -12px; } }` })
 export class Rama {
-  private readonly g = inject(Juego); readonly d = input.required<IdDoctrina>(); readonly sel = input<Eleccion | null>(null); readonly elige = output<Eleccion>(); protected readonly c = computed(() => ASPECTO[this.d()].color);
-  private nodo(id: string) { const q = saber(id), st = estadoDe(this.g.p(), q); return { k: id, e: { saber: q } as Eleccion, n: 's.' + id, d: 'sa.st.' + st, i: ICONOS[id], st: st as string, sel: this.sel()?.saber === q }; }
-  protected readonly filas = computed(() => { const d = this.d(), p = this.g.p(); const e = estadoDoctrina(p, d), l = DOCTRINAS[d].saberes.map((id) => this.nodo(id)), centro = { k: d as string, e: { doctrina: d } as Eleccion, n: 'do.' + d, d: 'do.' + e, i: e === 'cerrada' || e === 'fuera' ? 'candado' : ASPECTO[d].icono, st: { main: 'si', seg: 'si', cerrada: 'no', fuera: 'no', posible: 'ya', espera: 'luego' }[e] as string, sel: this.sel()?.doctrina === d }; return [[centro], l.slice(0, 2), l.slice(2, 4), l.slice(4)]; });
+  private readonly g = inject(Juego); readonly d = input.required<IdDoctrina>(); readonly eras = input<readonly Era[]>([2, 3, 4]); /** Se está mirando qué da, no jugando con ella. */ readonly muestra = input(false);
+  protected readonly c = computed(() => ASPECTO[this.d()].color);
+  protected readonly filas = computed(() => { this.g.p(); const l = DOCTRINAS[this.d()].saberes.map(saber); return this.eras().map((e) => ({ e, l: l.filter((x) => x.era === e) })).filter((f) => f.l.length); });
 }

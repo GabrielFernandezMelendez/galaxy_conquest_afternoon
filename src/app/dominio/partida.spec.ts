@@ -3,7 +3,7 @@ import { creaAzar, generaGalaxia, limpiaCodigo, nuevoCodigo, plazaLibre, plazasR
 import { Batalla, creaEscuadra, cuantas, junta, pelea, plazas, pronostico, segundos } from './combate';
 import { apunta, ciudadRobot, leeCiudad } from './ciudad';
 import { Acto, lee, poda } from './diplomacia';
-import { CHISPAS, doctrinaDe, DOCTRINAS, IdDoctrina, IDS_DOCTRINA, pareja } from './doctrinas';
+import { ALIVIO, alivio, CHISPAS, doctrinaDe, DOCTRINAS, IdDoctrina, IDS_DOCTRINA, pareja } from './doctrinas';
 import { claveApodo, Dialogo, Partida } from './partida';
 
 const U = (o: Partial<Universo> = {}): Universo => ({ codigo: 'LUNA-ABCDE', nombre: 'Prueba', tamano: 'pequeno', bots: true, abierto: false, ritmo: 1, semilla: 7, creado: 0, creador: 'a', ...o });
@@ -18,6 +18,14 @@ describe('galaxia', () => {
   });
   it('siempre deja una colonia al alcance de la primera nave en cualquier plaza', () => {
     for (let s = 1; s <= 25; s++) for (let k = 0; k < 12; k++) expect(libre(nueva('a', k, U({ semilla: s })))).toBeTruthy();
+  });
+  it('los robots se expanden desde el primer día, sin dejar a nadie sin sitio', () => {
+    for (const robots of [3, 11]) { let con = 0, total = 0; for (let s = 1; s <= 40; s++) { const u = U({ semilla: s * 97, robots }), r = plazasRobot(u), l = generaGalaxia(u.semilla, 'pequeno').agenda.filter((a) => r.has(a.plaza) && a.t <= 2 * 1440); con += new Set(l.map((a) => a.plaza)).size; total += robots; expect(l.length).toBeGreaterThan(0); } expect(con / total).toBeGreaterThan(0.75); }
+    for (let s = 1; s <= 10; s++) for (let k = 0; k < 12; k += 3) { const p = nueva('a', k, U({ semilla: s })); p.avanza(3 * 1440); expect(libre(p)).toBeTruthy(); }
+  });
+  it('un robot no se queda con un planeta que ya ha fundado una persona, aunque su calendario vaya por delante', () => {
+    const p = nueva(), a = generaGalaxia(7, 'pequeno').agenda[0]; p.avanza(a.t + 10); expect(p.planetas[a.planeta].de).toBeGreaterThan(0);
+    const g = JSON.parse(JSON.stringify(p.guarda())); g.reclamos.push({ planeta: a.planeta, esp: 'cultivo', desde: a.t + 5, conq: false }); const q = new Partida(U(), { uid: 'a', nick: 'a', plaza: 0 }, g, 0, creaAzar(3)); q.avanza(a.t + 1440); expect(q.planetas[a.planeta].de).toBe(0);
   });
   it('hay justo los robots que se piden, y el primero siempre está a tiro de la lanzadera', () => {
     for (const robots of [0, 1, 3, 5, 10, 11]) { const p = new Partida(U({ robots }), { uid: 'a', nick: 'a', plaza: 0 }); expect(p.jug.filter((j) => j.bot).length).toBe(robots); expect(p.jug.filter((j) => j.vacio).length).toBe(11 - robots); }
@@ -212,9 +220,13 @@ describe('eras y doctrinas', () => {
     for (const d of IDS_DOCTRINA) { const x = DOCTRINAS[d]; expect(DOCTRINAS[x.contra].contra).toBe(d); expect(x.saberes.map((k) => saber(k).era)).toEqual([2, 2, 3, 3, 4]); expect(x.saberes.every((k) => k in CHISPAS && doctrinaDe(k) === d)).toBe(true); }
     expect(pareja('f1')).toBe('f2'); expect(pareja('f5')).toBe(''); expect(SABERES).toHaveLength(30);
   });
-  it('a la era II se llega produciendo, no pagando', () => {
-    const p = nueva(); p.res.saber = 1e6; p.avanza(10); expect(p.era).toBe(1); expect(p.estudia(saber('v2'))).toBe('pega.era2'); expect(p.eligeDoctrina('forja')).toBe('pega.era2'); expect(p.exige()?.map((x) => x.meta)).toEqual(['cosecha', 'cristal']);
-    for (let i = 2; i < 12; i++) p.sitios[i] = { e: i % 2 ? 'mina' : 'huerto', nv: 5 }; p.avanza(20); expect(p.era).toBe(2); expect(p.exige()).toBeNull(); expect(p.eligeDoctrina('jardin')).toBe(''); expect(p.exige()?.map((x) => x.meta)).toEqual(['saber', 'cosecha']);
+  it('a la era II se llega aprendiendo y produciendo, no pagando', () => {
+    const p = nueva(); p.res.saber = 1e6; p.avanza(10); expect(p.era).toBe(1); expect(p.estudia(saber('v2'))).toBe('pega.era2'); expect(p.eligeDoctrina('forja')).toBe('pega.era2'); expect(p.exige()?.map((x) => x.meta)).toEqual(['saberes', 'cosecha', 'cristal']);
+    for (let i = 2; i < 12; i++) p.sitios[i] = { e: i % 2 ? 'mina' : 'huerto', nv: 5 }; p.avanza(20); expect(p.era).toBe(1); expect(aprende(p, 'h1')).toBe(''); expect(p.era).toBe(2); expect(p.exige()).toBeNull(); expect(p.eligeDoctrina('jardin')).toBe(''); expect(p.exige()?.map((x) => x.meta)).toEqual(['saber', 'cosecha']);
+  });
+  it('cada era pide menos cuanto más tarde es, hasta un suelo, y nunca antes de su día', () => {
+    for (const e of [2, 3, 4] as const) { expect(alivio(e, ALIVIO.desde[e])).toBe(1); expect(alivio(e, ALIVIO.desde[e] + 1)).toBeLessThan(1); expect(alivio(e, 42)).toBe(ALIVIO.suelo); }
+    const p = enEra(2, 'exodo'), hoy = p.exige(3, 1)!, tarde = p.exige(3, 15)!; hoy.forEach((x, i) => { expect(tarde[i].pide).toBeLessThan(x.pide); expect(Number.isInteger(tarde[i].pide)).toBe(true); });
   });
   it('cada doctrina cierra su contraria y deja cambiar una vez antes de la era III', () => {
     const p = enEra(2, 'forja'); expect(p.eligeSegunda('concordia')).toBe('pega.contraria'); expect(aprende(p, 'f1')).toBe(''); expect(p.cierre(saber('f2'))).toBe('pega.pareja'); expect(p.cierre(saber('k1'))).toBe('pega.contraria'); expect(p.cierre(saber('h2'))).toBe('pega.segunda');

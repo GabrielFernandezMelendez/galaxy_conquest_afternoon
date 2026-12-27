@@ -1,9 +1,12 @@
 import { Injectable } from '@angular/core';
 
 const MAXIMO = 48, MARGEN = 8;
-// Paneles que se abren encima de otros elementos de la interfaz
-const ENCIMA = '.hoja, .velo, .encima, gc-panel, gc-charla, gc-desenlace, gc-tarjeta';
-interface Ficha { recortes: HTMLElement[]; radio: number; dentro: boolean; /** 0, fijo en la pantalla; 1, se abre encima; 2, encima de cualquier otro */ nivel: 0 | 1 | 2; tapado: boolean }
+// De lo que queda más abajo a lo que queda más arriba. Cada panel oculta lo que tapa de los niveles anteriores: si dos que se abren juntos comparten nivel, se leen uno a través del otro
+const NIVELES = ['.hoja, gc-panel', '.velo, .encima, gc-charla, gc-desenlace', 'gc-diario, gc-tarjeta, gc-registro, gc-reliquias, gc-faro, gc-llegada'] as const;
+export type Nivel = 0 | 1 | 2 | 3;
+/** 0, fijo en la pantalla; 1, hojas y fichas; 2, lo que se abre sobre una hoja, como la charla; 3, encima de todo. */
+export const nivelDe = (e: Element): Nivel => { for (let i = NIVELES.length; i; i--) if (e.closest(NIVELES[i - 1])) return i as Nivel; return 0; };
+interface Ficha { recortes: HTMLElement[]; radio: number; dentro: boolean; nivel: Nivel; tapado: boolean }
 
 /** Sabe dónde están los paneles de cristal en cada fotograma. El desenfoque de detrás lo pinta la escena 3D, no el navegador. */
 @Injectable({ providedIn: 'root' })
@@ -17,7 +20,7 @@ export class Vidrios {
   private ficha(e: Element): Ficha {
     let f = this.fichas.get(e); if (f) return f; const recortes: HTMLElement[] = []; let dentro = false;
     for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { if (p.classList.contains('vidrio')) dentro = true; if (getComputedStyle(p).overflow !== 'visible') recortes.push(p); }
-    f = { recortes, dentro, nivel: e.closest('gc-diario, gc-tarjeta, gc-registro, gc-reliquias, gc-faro, gc-llegada') ? 2 : e.closest(ENCIMA) ? 1 : 0, tapado: false, radio: parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0 }; if (getComputedStyle(e).borderTopLeftRadius.endsWith('%')) f.radio = 999; this.fichas.set(e, f); return f;
+    f = { recortes, dentro, nivel: nivelDe(e), tapado: false, radio: parseFloat(getComputedStyle(e).borderTopLeftRadius) || 0 }; if (getComputedStyle(e).borderTopLeftRadius.endsWith('%')) f.radio = 999; this.fichas.set(e, f); return f;
   }
   lee(): void {
     let n = 0; const d = this.datos, quien = this.quien; let hay = false;
