@@ -12,14 +12,17 @@ import { Mano } from '../organismos/mano';
 import { Panel } from '../organismos/panel';
 import { PrimerosPasos } from '../organismos/primeros-pasos';
 import { SaberVista } from '../organismos/saber';
+import { Bitacora } from '../organismos/bitacora';
+import { Registro } from '../organismos/registro';
 import { TarjetaEmbarque } from '../organismos/tarjeta-embarque';
 import { Guia } from '../guia/guia';
 import { Navegacion } from '../navegacion';
 import { Idioma } from '../idiomas/idioma';
 
-@Component({ selector: 'gc-juego', imports: [AsedioVista, BatallaVista, CharlaVista, Diario, Encargos, ExpedicionVista, Flota, Mano, Hud, Liga, Panel, PrimerosPasos, SaberVista, TarjetaEmbarque, Vecinos], template: `@if (nav.batalla()) { <gc-batalla /> } @else { @if (nav.vista() === 'planeta') { <gc-asedio /> } @if (!nav.cine()) { <gc-hud />
+@Component({ selector: 'gc-juego', imports: [AsedioVista, BatallaVista, Bitacora, CharlaVista, Diario, Encargos, ExpedicionVista, Flota, Mano, Hud, Liga, Panel, PrimerosPasos, Registro, SaberVista, TarjetaEmbarque, Vecinos], template: `@if (nav.batalla()) { <gc-batalla /> } @else { @if (nav.vista() === 'planeta') { <gc-asedio /> } @if (!nav.cine()) { <gc-hud />
   @switch (nav.vista()) { @case ('flota') { <gc-flota /> } @case ('saber') { <gc-saber /> } @case ('vecinos') { <gc-vecinos /> } @case ('liga') { <gc-liga /> } @default { @if (nav.sitio() !== null || nav.planeta()) { <gc-panel /> } @else if (g.p().guia && !nav.combate()) { @if (nav.charla() === null) { <gc-pasos /> } } @else if ((!g.practica() || guia.capitulo()?.id === 'dia') && nav.vista() === 'planeta' && !nav.combate() && nav.charla() === null) { <gc-encargos /> } } }
   @if (nav.charla() !== null) { <gc-charla /> } @if (nav.guia() && g.p().guia) { <gc-mano /> }
+  @if (nav.vista() === 'galaxia' && !nav.planeta() && !g.practica() && nav.charla() === null) { <gc-bitacora /> } @if (nav.registro()) { @defer (on immediate) { <gc-registro /> } }
   @if (nav.expedicion()) { <gc-expedicion /> }
   @if (nav.tarjeta()) { <gc-tarjeta /> }
   @if (g.regreso()) { <gc-diario /> } } }` })

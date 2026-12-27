@@ -33,6 +33,6 @@ export class NovedadesPagina {
   /** Lleva al sitio del juego donde se estrena. Desde el inicio, abre antes la última partida. */
   protected async prueba(p: Parche): Promise<void> {
     if (p.va === 'crear' || p.va === 'tutorial') return this.nav.va(p.va); if (!this.g.partida() && !(await this.g.continua())) return; this.nav.va('juego');
-    if (p.va === 'expediciones') this.nav.expediciones(); else if (p.va === 'rutas') this.nav.rutas(); else if (p.va === 'saber') this.nav.ve('saber'); else { this.nav.ve('planeta'); this.nav.encargos.set({ v: 'lista' }); }
+    if (p.va === 'expediciones') this.nav.expediciones(); else if (p.va === 'rutas') this.nav.rutas(); else if (p.va === 'saber') this.nav.ve('saber'); else if (p.va === 'registro') { this.nav.ve('galaxia'); this.nav.registro.set(true); } else { this.nav.ve('planeta'); this.nav.encargos.set({ v: 'lista' }); }
   }
 }
