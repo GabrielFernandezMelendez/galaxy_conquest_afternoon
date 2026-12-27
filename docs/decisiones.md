@@ -155,7 +155,7 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - El enlace y el QR llevan la plaza de quien invita (`?de=3`). Quien entra con ellos nace en la plaza libre más cercana: primero las vacías y después las de los robots (`dominio/llegada.ts`). Con el código escrito a mano, la plaza se da como siempre.
 - Recibe un carguero con recursos a los 12 minutos de juego, y a cada uno le tocan 5 luceros, hasta cinco amigos por temporada. El regalo no sale del almacén de quien invita: así invitar no cuesta nada.
 - Desde el día 4 se empieza con la era I aprendida, los primeros edificios a nivel 2 (3 desde el día 12) y tres primeros pasos dados.
-- Sin nada de esto, en la simulación quien entraba el día 20 acababa con entre el 24 y el 38 % del mapa. Se descartó triplicarle la producción una semana: solo sumaba uno o dos puntos.
+- En la simulación, quien entra el día 20 acaba con el 27 % del mapa si va por Forja y con el 38 % si va por Éxodo. Se descartó triplicarle la producción una semana: solo sumaba uno o dos puntos.
 - Consola: `gc.llegada()`.
 
 ## El Faro y la última noche
@@ -178,7 +178,7 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - El planeta es de quien acaba antes las seis. Cada persona publica cuándo acaban sus fases (`cripta`), así que todos los dispositivos llegan al mismo ganador, aunque no esté conectado. Los demás recuperan la mitad.
 - Los aliados suman fases y se la queda quien más haya puesto. Un robot aliado pone una por reliquia.
 - La reliquia es de quien tenga su planeta: se convence o se conquista como cualquier colonia. Solo una da su poder a la vez.
-- Poderes (`PODER`): una obra más a la vez; viajes a la mitad de tiempo, sin contar expediciones; cuatro horas más de descanso; colonias que nacen con tres edificios; un saber de las eras II o III de otra doctrina. Un remate de la era IV sería demasiado. En la simulación, ninguna mueve el mapa final más de 0,4 puntos. La Campana no se ha simulado.
+- Poderes (`PODER`): una obra más a la vez; viajes a la mitad de tiempo, sin contar expediciones; cuatro horas más de descanso; colonias que nacen con tres edificios; un saber de las eras II o III de otra doctrina. Un remate de la era IV sería demasiado. En la simulación con las reglas definitivas (ocho galaxias por doctrina), ninguna mueve el mapa final más de un punto, salvo el Reloj con Forja, que suma casi tres.
 - A cada reliquia va un robot, el más cercano. Tarda entre 1,5 y 2,7 veces lo que una persona, así que quien empieza pronto llega antes.
 - Jardín funda a mitad de precio (antes, un 20 % más caro). Se quedaba 3 puntos por detrás de las demás.
 - Consola: `gc.reliquias()` y `gc.reliquia('puerta')`.
