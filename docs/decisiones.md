@@ -151,6 +151,20 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - Desde ahí se puede acoger a una visita, hablar con quien ataca, ver las defensas o ver la repetición de una batalla. Lo que ya no se puede contestar sale sin botones.
 - Las noticias guardan el identificador de su batalla o su visita, y se guardan las cuarenta últimas en vez de doce.
 
+## El Faro y la última noche
+- Desde el día 21 toda la galaxia levanta un Faro de cinco pisos (`dominio/faro.ts`). Da un sitio donde gastar y un motivo para entrar cada día en la segunda mitad, que se quedaba sin nada nuevo.
+- Se mide en jornadas: doce horas de la producción propia de un recurso. Vale lo mismo la de un imperio que la de quien acaba de llegar. Un envío al día, de una a cuatro jornadas.
+- Cada piso pide siete jornadas por jugador. La cuenta es de los jugadores que había al empezar ese piso, así que quien llega tarde no encarece lo hecho.
+- Al acabar un piso, quien más ha puesto suma un 1 % del mapa y le da su color. Los aliados suman juntos y el punto es de quien más puso de los dos. Como las alianzas son las de ahora, si se rompen un piso puede cambiar de dueño.
+- Los robots mandan de una a cuatro jornadas al día, por rachas de cuatro días, según la semilla. Solo con ellos se enciende en nueve de cada diez partidas, hacia el día 40.
+- En la simulación, quien manda cuatro jornadas todos los días gana 2 o 3 de los cinco pisos; con tres al día, uno de cada dos partidas. Antes los robots iban todos al mismo paso y quien lo daba todo se llevaba siempre los cinco.
+- Con un empate, el piso es de quien llegó antes a esas jornadas.
+- Si se enciende, quien haya mandado algo se lleva una miniatura para la vitrina y 3 puntos más de recuerdo, con el tope de siempre (20 %).
+- Al acabar la temporada se abre «La última noche» con el Faro de esa partida, el podio por equipos y lo que uno se lleva. Desde ahí se empieza otra.
+- El Faro de las pantallas es el de verdad: se dibuja una vez con sus pisos y colores sobre un paisaje fijo (`retrataFaro`).
+- Cada persona publica sus envíos en un número por día (`faro`), desde cuándo juega (`nace`) y con quién tiene alianza (`socios`).
+- Consola: `gc.faro()`, `gc.faro(3)` y `gc.final()`.
+
 ## Reliquias
 - Desde el día 8 se ven cinco planetas antiguos por cada doce jugadores. Salen de la semilla, están repartidos y nunca son los que un robot va a colonizar ni los dos libres más cercanos a cada planeta natal (`dominio/reliquias.ts`). No se pueden colonizar en toda la temporada.
 - Se descifran en seis fases de doce horas. Cada fase cuesta doce horas de la producción propia de saber y de influencia, con un mínimo de 400 y 40: a todos les cuesta el mismo tiempo. Gasta lo que sobraba en la segunda mitad de la temporada.

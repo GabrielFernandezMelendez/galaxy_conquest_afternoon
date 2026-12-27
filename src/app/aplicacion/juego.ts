@@ -3,6 +3,7 @@ import { EDICION, HORAS_AUSENTE, RECUERDO_MAX, Recurso, RECURSOS, Tamano } from 
 import { creaAzar, nuevoCodigo, Universo } from '../dominio/galaxia';
 import type { Adorno } from '../dominio/encargos';
 import type { IdHallazgo } from '../dominio/expediciones';
+import { PREMIO_FARO } from '../dominio/faro';
 import { LUCEROS } from '../dominio/luceros';
 import { claveApodo, Guardado, Jugador, Noticia, Partida } from '../dominio/partida';
 import { Almacen } from './puertos/almacen';
@@ -12,7 +13,7 @@ import { Sonido } from './puertos/sonido';
 
 export type Idioma = 'es' | 'en';
 export type Graficos = 'ligeros' | 'normales' | 'altos';
-export interface Perfil { apodo: string; apodoFirme: boolean; idioma: Idioma; musica: number; efectos: number; graficos: Graficos; recuerdo: number; ultimo: string | null; recuerdos: { nombre: string; dominio: number }[]; edicion?: number; /** Luceros en el monedero. Valen en todas las partidas. */ luceros?: number; /** Capítulos del tutorial ya vistos. Si no está, todavía no se ha preguntado. */ tutorial?: { readonly hechos: readonly string[]; readonly premio?: boolean }; /** Adornos ganados en cualquier temporada, con su sitio. */ adornos?: readonly Adorno[]; /** Hallazgos de las expediciones, de cualquier temporada. */ hallazgos?: readonly IdHallazgo[]; /** La última novedad que ha visto. */ novedades?: string; /** Minuto del día, en hora local, en que empieza el descanso. */ descanso?: number }
+export interface Perfil { apodo: string; apodoFirme: boolean; idioma: Idioma; musica: number; efectos: number; graficos: Graficos; recuerdo: number; ultimo: string | null; recuerdos: { nombre: string; dominio: number }[]; edicion?: number; /** Luceros en el monedero. Valen en todas las partidas. */ luceros?: number; /** Capítulos del tutorial ya vistos. Si no está, todavía no se ha preguntado. */ tutorial?: { readonly hechos: readonly string[]; readonly premio?: boolean }; /** Adornos ganados en cualquier temporada, con su sitio. */ adornos?: readonly Adorno[]; /** Hallazgos de las expediciones, de cualquier temporada. */ hallazgos?: readonly IdHallazgo[]; /** Faros que ha ayudado a encender. */ faros?: number; /** La última novedad que ha visto. */ novedades?: string; /** Minuto del día, en hora local, en que empieza el descanso. */ descanso?: number }
 interface Ficha { universo: Universo; plaza: number; uid: string; guardado: Guardado; real: number; edicion?: number; luceros?: number }
 /** Lo que se cuenta al volver. `desde`: minuto de juego en que se cerró la partida. */
 export interface Regreso { minutos: number; ganado: Partial<Record<Recurso, number>>; desde: number }
@@ -47,7 +48,7 @@ export class Juego {
   deCero(): void {
     clearInterval(this.latido); this.baja?.(); this.baja = null; this.practica.set(false); this.partida.set(null); this.regreso.set(null);
     for (const k of this.almacen.claves()) if (/^(partida|sala)\./.test(k)) this.almacen.borra(k);
-    this.ajusta({ ultimo: null, recuerdo: 0, recuerdos: [], adornos: [], hallazgos: [], luceros: 0, tutorial: undefined, edicion: EDICION });
+    this.ajusta({ ultimo: null, recuerdo: 0, recuerdos: [], adornos: [], hallazgos: [], faros: 0, luceros: 0, tutorial: undefined, edicion: EDICION });
   }
   /** Comprueba el apodo y, si está libre, lo reserva y lo guarda. */
   async ponApodo(apodo: string): Promise<'ok' | 'corto' | 'ocupado' | 'error'> {
@@ -96,8 +97,11 @@ export class Juego {
   /** Propone el siguiente acuerdo a un vecino, sea robot o persona. */
   propone(j: Jugador): void { const p = this.p(), s = p.propone(j); if (s && !j.bot && j.uid) this.red.propone(p.universo.codigo, this.uid, j.uid, s).catch(() => undefined); this.sonido.suena(s ? 'aviso' : 'no'); this.refresca(); }
   contesta(j: Jugador, si: boolean): void { if (j.uid) this.red.contesta(this.p().universo.codigo, this.uid, j.uid, si).catch(() => undefined); this.sonido.suena(si ? 'logro' : 'toque'); }
+  private ayudoFaro(): boolean { const p = this.p(), f = p.faro(); return f.encendido !== null && f.ayudan.has(p.yo.plaza); }
+  /** El recuerdo con el que empezaría la temporada siguiente si esta acabara ahora. */
+  recuerdoDe(): number { const p = this.p(), d = p.alianza().reduce((a, j) => a + p.dominio(j.id), 0); return Math.min(RECUERDO_MAX, this.perfil().recuerdo + 2 + Math.round(d / 5) + (this.ayudoFaro() ? PREMIO_FARO : 0)); }
   /** Guarda el recuerdo de la temporada terminada: hasta un 20 % más de producción en la siguiente. */
-  cierraTemporada(): void { const p = this.p(), d = p.alianza().reduce((a, j) => a + p.dominio(j.id), 0), n = this.perfil(); this.ajusta({ recuerdo: Math.min(RECUERDO_MAX, n.recuerdo + 2 + Math.round(d / 5)), recuerdos: [...n.recuerdos, { nombre: p.universo.nombre, dominio: d }], ultimo: null }); this.sale(); }
+  cierraTemporada(): void { const p = this.p(), d = p.alianza().reduce((a, j) => a + p.dominio(j.id), 0), n = this.perfil(); this.ajusta({ recuerdo: this.recuerdoDe(), ...(this.ayudoFaro() ? { faros: (n.faros ?? 0) + 1 } : {}), recuerdos: [...n.recuerdos, { nombre: p.universo.nombre, dominio: d }], ultimo: null }); this.sale(); }
   vaciaAvisos(): Noticia[] { return this.partida()?.avisos.splice(0) ?? []; }
 
   // ---- Cuenta
@@ -116,7 +120,7 @@ export class Juego {
     { const ya = new Set(p.adornos.map((a) => a.id)); p.adornos = [...p.adornos, ...(this.perfil().adornos ?? []).filter((a) => !ya.has(a.id))]; p.hallazgos = [...new Set([...p.hallazgos, ...(this.perfil().hallazgos ?? [])])]; }
     if (u.ritmo === 1) { const d = new Date(u.creado); p.amanece = d.getHours() + d.getMinutes() / 60; }
     if (f) { const antes = { ...p.res }, fuera = this.ahora(u) - p.t, desde = p.t; p.avanza(this.ahora(u), HORAS_AUSENTE * 60 * u.ritmo); const min = (Date.now() - f.real) / 60000; if (min > 3 && fuera > 0) this.regreso.set({ minutos: min, ganado: Object.fromEntries(RECURSOS.map((r) => [r, Math.max(0, p.res[r] - antes[r])])), desde }); }
-    else p.avanza(this.ahora(u), 0);
+    else { p.nace = this.ahora(u); p.avanza(p.nace, 0); }
     this.partida.set(p); this.publicado = ''; this.ajusta({ ultimo: u.codigo }); this.guarda(true);
     this.baja = this.red.escucha(u.codigo, (e) => { p.recibe(e.jugadores, e.tratos, e.dialogos); this.refresca(); }); this.latido = window.setInterval(() => this.late(), 500);
   }
