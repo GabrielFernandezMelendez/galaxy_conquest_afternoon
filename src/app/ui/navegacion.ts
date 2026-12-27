@@ -29,6 +29,7 @@ export class Navegacion {
   readonly expedicion = signal<HojaExpedicion | null>(null);
   expediciones(): void { this.flota.set('exp'); this.ve('flota'); }
   readonly reliquia = signal<HojaReliquia | null>(null);
+  /** El Faro: cómo va, lo de hoy o la última noche. */ readonly faro = signal<'faro' | 'llevar' | 'final' | null>(null);
   /** El registro de la galaxia, abierto entero. */ readonly registro = signal(false);
   /** Combate que se ha visto acabar, mientras se enseña su resultado. */ readonly visto = signal<Batalla | null>(null);
   /** Cámara de cine en el combate que se está viendo. */ readonly cine = signal(false);
@@ -40,7 +41,7 @@ export class Navegacion {
   reinicia(): void { this.cierra(); this.tarjeta.set(false); this.charla.set(null); this.batalla.set(null); this.cine.set(false); this.guia.set(true); this.antes = 'inicio'; this.va('inicio'); this.vista.set('planeta'); }
   vuelve(): void { this.pagina.set(this.antes); }
   ve(v: Vista): void { this.cierra(); this.tarjeta.set(false); this.charla.set(null); this.visto.set(null); this.vista.set(v); const e = this.escena(); if (e) { e.vista.sigue = null; if (v === 'planeta' || v === 'galaxia') e.vista.m = v; } this.juego.sonido.suena('toque'); }
-  cierra(): void { this.expedicion.set(null); this.registro.set(false); this.reliquia.set(null); this.sitio.set(null); this.planeta.set(null); this.encargos.set(null); const e = this.escena(); e?.elige(null); e?.alcance(0); }
+  cierra(): void { this.expedicion.set(null); this.registro.set(false); this.reliquia.set(null); this.faro.set(null); this.sitio.set(null); this.planeta.set(null); this.encargos.set(null); const e = this.escena(); e?.elige(null); e?.alcance(0); }
   abreSitio(i: number): void { this.planeta.set(null); this.encargos.set(null); this.sitio.set(i); this.juego.sonido.suena('toque'); }
   abrePlaneta(p: Planeta | null): void { if (!p) return this.cierra(); this.sitio.set(null); this.planeta.set(p); this.escena()?.elige(p); this.escena()?.ve(p); this.juego.sonido.suena('toque'); }
   /** Aterriza en uno de mis planetas para verlo y construir. */
@@ -52,6 +53,8 @@ export class Navegacion {
   habla(plaza: number): void { this.cierra(); this.charla.set(plaza); this.juego.sonido.suena('toque'); }
   /** Las naves de combate pesan: se descargan la primera vez que hay que enseñarlas. */
   cargaCazas(): void { const e = this.escena(); if (e && !this.fotosCaza()['centella']) retratosCaza(e).then((f) => this.fotosCaza.set(f), () => undefined); }
+  /** Si la temporada ha acabado, enseña la última noche. */
+  abreFaro(): void { const p = this.juego.p(); p.sabeFaro = true; this.faro.set(p.terminada ? 'final' : 'faro'); this.juego.sonido.suena('toque'); }
   mapa(p: Planeta): void { this.ve('galaxia'); const e = this.escena(); if (e) e.vista.D = Math.min(e.vista.D, 11); this.abrePlaneta(p); }
   avisa(txt: string): void { const id = this.seq++; this.mensajes.update((l) => [...l.slice(-1), { id, txt }]); setTimeout(() => this.mensajes.update((l) => l.filter((m) => m.id !== id)), 4500); }
   /** Planeta libre más cercano que se pueda colonizar con lo que hay en el hangar. */

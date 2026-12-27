@@ -11,7 +11,7 @@ const CLASES: ReadonlySet<string> = new Set<ClaseGesta>(['reliquia', 'llega', 'f
 /** `p` planeta, `o` plaza del otro, `v` la era, la doctrina o el hallazgo. `de` solo se escribe si la gesta es de otro: la de un robot que me ataca la publico yo. */
 export interface Gesta { t: number; k: ClaseGesta; de?: number; p?: number; o?: number; v?: number | IdDoctrina | IdHallazgo | IdReliquia }
 /** Una línea del registro. `pelea` es un combate que se está librando ahora. */
-export interface Hecho { t: number; k: ClaseGesta | 'pelea'; de: number; p?: number; o?: number; v?: string }
+export interface Hecho { t: number; k: ClaseGesta | 'pelea' | 'piso' | 'faro'; de: number; p?: number; o?: number; v?: string }
 
 /** Cuánto se guarda, en horas reales: en el ritmo rápido también son dos días de verdad. */
 export const HORAS_REGISTRO = 48;

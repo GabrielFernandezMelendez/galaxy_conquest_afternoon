@@ -27,7 +27,7 @@ export class Lienzo implements OnDestroy {
   private creaVitrina(): Partida { const p = new Partida({ codigo: '', nombre: '', tamano: 'pequeno', bots: true, abierto: false, ritmo: 30, semilla: 21, creado: 0, creador: '' }, { uid: '', nick: '', plaza: 0 }); p.sitios = (['puerto', 'hogar', 'huerto', 'lab', 'mina', 'hogar', 'huerto', 'embajada', 'mina', null, 'hogar', null] as const).map((e, i) => ({ e, nv: e ? [3, 3, 3, 3, 3, 2, 2, 2, 2, 0, 2, 0][i] : 0 })); p.t = 60; return p; }
   private monta(p: Partida, g: 'ligeros' | 'normales' | 'altos'): void {
     this.cargando.set(true); const mira = this.e && this.de === p ? { ...this.e.vista } : null;
-    setTimeout(() => { this.e?.cierra(); let e: Escena; try { e = creaEscena(this.c().nativeElement, p, g); } catch (x) { console.error(x); this.e = null; this.de = p; this.nav.escena.set(null); this.cargando.set(false); this.nav.avisa(this.idioma.t('av.sin3d')); return; } this.e = e; this.de = p; this.obras = this.huella(p); this.fluidez = new Fluidez(); e.alTocar = (x) => { if (this.nav.pagina() === 'juego') this.nav.abrePlaneta(x); }; if (mira) Object.assign(e.vista, mira); this.nav.escena.set(e); this.encuadra(this.nav.pagina(), false); if (!mira) Object.assign(e.vista, { ax: e.vista.ox, ay: e.vista.oy }); this.antes = performance.now(); this.cargando.set(false); }, 40);
+    setTimeout(() => { this.e?.cierra(); let e: Escena; try { e = creaEscena(this.c().nativeElement, p, g); } catch (x) { console.error(x); this.e = null; this.de = p; this.nav.escena.set(null); this.cargando.set(false); this.nav.avisa(this.idioma.t('av.sin3d')); return; } this.e = e; this.de = p; this.obras = this.huella(p); this.fluidez = new Fluidez(); e.alFaro = () => this.nav.abreFaro(); e.alTocar = (x) => { if (this.nav.pagina() === 'juego') this.nav.abrePlaneta(x); }; if (mira) Object.assign(e.vista, mira); this.nav.escena.set(e); this.encuadra(this.nav.pagina(), false); if (!mira) Object.assign(e.vista, { ax: e.vista.ox, ay: e.vista.oy }); this.antes = performance.now(); this.cargando.set(false); }, 40);
   }
   /** Cambia cuando hay que redibujar parcelas o se pisa otro planeta. */
   private huella(p: Partida | null): string { return p ? p.mundo.id + JSON.stringify(p.parcelas) + JSON.stringify(p.adornosDe(p.mundo)) : ''; }
@@ -42,7 +42,7 @@ export class Lienzo implements OnDestroy {
     if (this.de === this.vitrina) this.vitrina.avanza(this.vitrina.t + dt / 2);
     const s = this.de?.cambio ?? 0; if (s !== this.cambio) { this.cambio = s; const o = this.huella(this.de); if (o !== this.obras) { this.obras = o; e.construye(); } }
     // Una expedición tapa toda la escena: mientras se mira, no se dibuja y no se gasta batería
-    if (this.nav.expedicion() || (this.nav.reliquia()?.v ?? 'lista') !== 'lista') return;
+    if (this.nav.expedicion() || (this.nav.faro() ?? 'llevar') !== 'llevar' || (this.nav.reliquia()?.v ?? 'lista') !== 'lista') return;
     this.vidrios.lee(); e.vidrios(this.vidrios.datos, this.vidrios.n); e.frame(dt);
     const o = this.fluidez.mide(dt); if (o === 'aligera') { if (e.aligera()) this.nav.avisa(this.idioma.t('av.ligeros')); } else if (o && !e.resolucion(o.resolucion)) this.fluidez.tope();
   }

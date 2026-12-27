@@ -1,4 +1,5 @@
 import { suelda } from './mallas.js';
+import { creaFaro } from './faro.js';
 import { creaReliquias } from './reliquias.js';
 
 // Adornos que se ganan con los encargos. Se diseñan en «metros», como los edificios, y cada uno acaba en una malla (más las partes que se mueven).
@@ -87,5 +88,5 @@ export function creaAdornos(T) {
   };
   // Las reliquias comparten piezas y material con los adornos: `reliquia-puerta`, por ejemplo
   const antigua = creaReliquias(T, { obra, junta, cil, bola, torno, aro, caja, tubo });
-  return { uL, haz: (id) => (id.startsWith('reliquia-') ? antigua(id.slice(9)) : (HAZ[id]?.() ?? new T.Group())) };
+  return { uL, faro: creaFaro(T, { obra, junta, cil, bola, torno, aro, caja, tubo }), haz: (id) => (id.startsWith('reliquia-') ? antigua(id.slice(9)) : (HAZ[id]?.() ?? new T.Group())) };
 }
