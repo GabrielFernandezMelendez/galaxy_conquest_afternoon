@@ -1,14 +1,15 @@
 import type { IdDoctrina } from './doctrinas';
 import type { IdHallazgo } from './expediciones';
+import type { IdReliquia } from './reliquias';
 
 /**
  * Registro de la galaxia: lo importante que ha hecho cada jugador, a la vista de todos.
  * Cada persona publica sus últimas gestas. Las batallas y las colonias se deducen además de lo que ya se comparte, así que nadie desaparece del registro por no estar conectado.
  */
-export type ClaseGesta = 'llega' | 'funda' | 'convence' | 'conquista' | 'saquea' | 'pierde' | 'pacto' | 'alianza' | 'era' | 'doctrina' | 'hallazgo';
-const CLASES: ReadonlySet<string> = new Set<ClaseGesta>(['llega', 'funda', 'convence', 'conquista', 'saquea', 'pierde', 'pacto', 'alianza', 'era', 'doctrina', 'hallazgo']);
+export type ClaseGesta = 'reliquia' | 'llega' | 'funda' | 'convence' | 'conquista' | 'saquea' | 'pierde' | 'pacto' | 'alianza' | 'era' | 'doctrina' | 'hallazgo';
+const CLASES: ReadonlySet<string> = new Set<ClaseGesta>(['reliquia', 'llega', 'funda', 'convence', 'conquista', 'saquea', 'pierde', 'pacto', 'alianza', 'era', 'doctrina', 'hallazgo']);
 /** `p` planeta, `o` plaza del otro, `v` la era, la doctrina o el hallazgo. `de` solo se escribe si la gesta es de otro: la de un robot que me ataca la publico yo. */
-export interface Gesta { t: number; k: ClaseGesta; de?: number; p?: number; o?: number; v?: number | IdDoctrina | IdHallazgo }
+export interface Gesta { t: number; k: ClaseGesta; de?: number; p?: number; o?: number; v?: number | IdDoctrina | IdHallazgo | IdReliquia }
 /** Una línea del registro. `pelea` es un combate que se está librando ahora. */
 export interface Hecho { t: number; k: ClaseGesta | 'pelea'; de: number; p?: number; o?: number; v?: string }
 
@@ -16,7 +17,7 @@ export interface Hecho { t: number; k: ClaseGesta | 'pelea'; de: number; p?: num
 export const HORAS_REGISTRO = 48;
 /** Gestas propias que se guardan y las que se publican. */
 export const GESTAS = { guarda: 60, publica: 16 } as const;
-const SOBRE_PLANETA: ReadonlySet<string> = new Set(['funda', 'convence', 'conquista', 'saquea', 'pierde']);
+const SOBRE_PLANETA: ReadonlySet<string> = new Set(['reliquia', 'funda', 'convence', 'conquista', 'saquea', 'pierde']);
 
 /** Lo mismo contado por dos caminos tiene la misma clave. */
 function clave(h: Hecho): string {

@@ -151,6 +151,17 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - Desde ahí se puede acoger a una visita, hablar con quien ataca, ver las defensas o ver la repetición de una batalla. Lo que ya no se puede contestar sale sin botones.
 - Las noticias guardan el identificador de su batalla o su visita, y se guardan las cuarenta últimas en vez de doce.
 
+## Reliquias
+- Desde el día 8 se ven cinco planetas antiguos por cada doce jugadores. Salen de la semilla, están repartidos y nunca son los que un robot va a colonizar ni los dos libres más cercanos a cada planeta natal (`dominio/reliquias.ts`). No se pueden colonizar en toda la temporada.
+- Se descifran en seis fases de doce horas. Cada fase cuesta doce horas de la producción propia de saber y de influencia, con un mínimo de 400 y 40: a todos les cuesta el mismo tiempo. Gasta lo que sobraba en la segunda mitad de la temporada.
+- El planeta es de quien acaba antes las seis. Cada persona publica cuándo acaban sus fases (`cripta`), así que todos los dispositivos llegan al mismo ganador, aunque no esté conectado. Los demás recuperan la mitad.
+- Los aliados suman fases y se la queda quien más haya puesto. Un robot aliado pone una por reliquia.
+- La reliquia es de quien tenga su planeta: se convence o se conquista como cualquier colonia. Solo una da su poder a la vez.
+- Poderes (`PODER`): una obra más a la vez; viajes a la mitad de tiempo, sin contar expediciones; cuatro horas más de descanso; colonias que nacen con tres edificios; un saber de las eras II o III de otra doctrina. Un remate de la era IV sería demasiado. En la simulación, ninguna mueve el mapa final más de 0,4 puntos. La Campana no se ha simulado.
+- A cada reliquia va un robot, el más cercano. Tarda entre 1,5 y 2,7 veces lo que una persona, así que quien empieza pronto llega antes.
+- Jardín funda a mitad de precio (antes, un 20 % más caro). Se quedaba 3 puntos por detrás de las demás.
+- Consola: `gc.reliquias()` y `gc.reliquia('puerta')`.
+
 ## Registro de la galaxia
 - En la galaxia se ven las tres últimas líneas; al tocarlas se abre entero, con dos días reales y cuatro filtros. Cada línea lleva a su planeta o, si es un combate en marcha, a verlo en directo (`dominio/registro.ts` y `ui/organismos/registro.ts`).
 - Salen llegadas, colonias, planetas convencidos o ganados, combates, pactos, alianzas, eras, doctrinas y hallazgos. No salen las obras, los estudios ni los viajes: serían demasiadas líneas y contarían de más a quien quiera atacar.

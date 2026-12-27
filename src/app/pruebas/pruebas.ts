@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { Juego } from '../aplicacion/juego';
 import { RECURSOS, SABERES, TipoPlaneta, TIPOS } from '../dominio/catalogo';
 import type { Gesta } from '../dominio/registro';
+import { DIA_RELIQUIAS, FASES, IdReliquia, MINUTOS_FASE } from '../dominio/reliquias';
 import { Batalla, creaEscuadra } from '../dominio/combate';
 import type { Descanso } from '../dominio/descanso';
 import { DOCTRINAS, doctrinaDe, Era, IdDoctrina } from '../dominio/doctrinas';
@@ -18,12 +19,12 @@ export class Pruebas {
   protected readonly botones: [string, (p: Partida) => void][] = [
     ['+ Recursos', (p) => this.recursos(p)], ['+ 50 luceros', (p) => { p.luceros += 50; }], ['Terminar obras y estudio', (p) => this.termina(p)], ['Pasar de era', (p) => this.era(p, p.era + 1)], ['Hangar y escuadra', (p) => { this.hangar(p); this.nav.ve('flota'); }], ['Tres planetas', (p) => this.planetas(p)],
     ['Comerciar con los vecinos', (p) => this.comercio(p)], ['Adelantar la expedición', (p) => this.expedicion(p)], ['Un robot me ofrece un cambio', (p) => this.oferta(p)], ['Un robot me ataca', (p) => this.ataque(p)], ['Tres combates en el mapa', (p) => this.guerra(p)],
-    ['Un robot me visita', (p) => this.visita(p)], ['Volver tras ocho horas', (p) => this.diario(p)], ['Empezar mi descanso', (p) => this.descanso(p)], ['Descansan los robots', (p) => this.siesta(p)], ['Cumplir los encargos', (p) => this.encargos(p)], ['Los doce adornos', (p) => this.adornos(p)],
+    ['Ver las reliquias', (p) => this.reliquias(p)], ['Un robot me visita', (p) => this.visita(p)], ['Volver tras ocho horas', (p) => this.diario(p)], ['Empezar mi descanso', (p) => this.descanso(p)], ['Descansan los robots', (p) => this.siesta(p)], ['Cumplir los encargos', (p) => this.encargos(p)], ['Los doce adornos', (p) => this.adornos(p)],
     ['Batalla entre robots', (p) => this.batalla(p)], ['Pasar un día', () => this.g.adelanta(1440)], ['Salir de la prueba', () => location.assign('/')],
   ];
   constructor() {
     if (PRUEBA) void this.empieza(PRUEBA); const con = (f: (p: Partida) => void) => () => this.haz(f);
-    conecta({ expedicion: con((p) => this.expedicion(p)), rutas: con((p) => this.comercio(p)), registro: con((p) => this.registro(p)), cambio: con((p) => this.oferta(p)), luceros: con((p) => { p.luceros += 50; }), recursos: con((p) => this.recursos(p)), planetas: con((p) => this.planetas(p)), obras: con((p) => this.termina(p)), escuadra: con((p) => { this.hangar(p); this.nav.ve('flota'); }), dia: con(() => this.g.adelanta(1440)), era: (n) => this.haz((p) => this.era(p, n)), doctrina: (d) => this.haz((p) => this.doctrina(p, d)), guerra: con((p) => this.guerra(p)), visita: con((p) => this.visita(p)), encargos: con((p) => this.encargos(p)), diario: con((p) => this.diario(p)), descanso: con((p) => this.descanso(p)), siesta: con((p) => this.siesta(p)), adornos: con((p) => this.adornos(p)), ataque: (f) => { this.ataca.set(medida(f, this.ataca())); this.haz((p) => this.ataque(p)); }, batalla: (a, d) => { this.ataca.set(medida(a, this.ataca())); this.defiende.set(medida(d, this.defiende())); this.haz((p) => this.batalla(p)); } });
+    conecta({ expedicion: con((p) => this.expedicion(p)), rutas: con((p) => this.comercio(p)), registro: con((p) => this.registro(p)), reliquias: con((p) => this.reliquias(p)), reliquia: (id) => this.haz((p) => this.reliquia(p, id)), cambio: con((p) => this.oferta(p)), luceros: con((p) => { p.luceros += 50; }), recursos: con((p) => this.recursos(p)), planetas: con((p) => this.planetas(p)), obras: con((p) => this.termina(p)), escuadra: con((p) => { this.hangar(p); this.nav.ve('flota'); }), dia: con(() => this.g.adelanta(1440)), era: (n) => this.haz((p) => this.era(p, n)), doctrina: (d) => this.haz((p) => this.doctrina(p, d)), guerra: con((p) => this.guerra(p)), visita: con((p) => this.visita(p)), encargos: con((p) => this.encargos(p)), diario: con((p) => this.diario(p)), descanso: con((p) => this.descanso(p)), siesta: con((p) => this.siesta(p)), adornos: con((p) => this.adornos(p)), ataque: (f) => { this.ataca.set(medida(f, this.ataca())); this.haz((p) => this.ataque(p)); }, batalla: (a, d) => { this.ataca.set(medida(a, this.ataca())); this.defiende.set(medida(d, this.defiende())); this.haz((p) => this.batalla(p)); } });
   }
   protected haz(f: (p: Partida) => void): void { const p = this.g.partida(); if (p) f(p); this.g.refresca(); }
   // El modo se queda en la dirección: si se recarga la página, la prueba empieza de nuevo
@@ -40,6 +41,9 @@ export class Pruebas {
   private comercio(p: Partida): void { p.sitios[0] = { e: 'puerto', nv: Math.max(3, p.sitios[0].nv) }; for (const j of p.jug.filter((x) => x.bot).sort((a, b) => p.lejos(a.natal) - p.lejos(b.natal)).slice(0, 4)) if (j.rel < 2) { p.ofertas.unshift({ plaza: j.plaza, tipo: 2, t: p.t }); p.responde(0, true); } p.naves.lanzadera = Math.max(2, p.naves.lanzadera); p.naves.carguero = Math.max(2, p.naves.carguero); this.nav.rutas(); }
   /** Sin expedición, abre los destinos. Con una en marcha, la lleva a mitad de camino y, si ya está decidida, a la vuelta. */
   private expedicion(p: Partida): void { const e = p.expedicion; if (!e) { this.nav.expediciones(); return; } const m = (e.sale + e.llega) / 2; this.g.adelanta(Math.max(0.1, (p.t < m ? m : e.llega) - p.t + 0.1)); this.nav.expedicion.set({ v: p.expedicion ? 'camino' : 'vuelta' }); }
+  private reliquias(p: Partida): void { const d = (DIA_RELIQUIAS - 1) * 1440 - p.t; if (d > 0) this.g.adelanta(d + 1); this.recursos(p); this.nav.ve('galaxia'); }
+  /** Descifra una reliquia pagando sus seis fases, como en una partida de verdad. */
+  private reliquia(p: Partida, id: IdReliquia): void { this.reliquias(p); const r = p.reliquias.find((x) => x.id === id && p.planetas[x.planeta].de < 0); if (!r) return; for (let i = 0; i < FASES && !p.descifra(r.planeta); i++) this.g.adelanta(MINUTOS_FASE + 0.1); }
   /** Un poco de todo en los dos últimos días, sin tocar el mapa. */
   private registro(p: Partida): void {
     const j = p.jug.filter((x) => x.bot).sort((a, b) => p.lejos(a.natal) - p.lejos(b.natal)), q = p.planetas.filter((x) => x.de >= 0).sort((a, b) => p.lejos(a) - p.lejos(b)), h = 60 * p.universo.ritmo, l = (p as unknown as { gestas: Gesta[] }).gestas;
