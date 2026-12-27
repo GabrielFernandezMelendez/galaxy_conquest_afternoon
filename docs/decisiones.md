@@ -163,7 +163,9 @@ La meta es ir a 60 imágenes por segundo sin tocar el aspecto. Antes de añadir 
 - Se mide en jornadas: doce horas de la producción propia de un recurso. Vale lo mismo la de un imperio que la de quien acaba de llegar. Un envío al día, de una a cuatro jornadas.
 - Cada piso pide siete jornadas por jugador. La cuenta es de los jugadores que había al empezar ese piso, así que quien llega tarde no encarece lo hecho.
 - Al acabar un piso, quien más ha puesto suma un 1 % del mapa y le da su color. Los aliados suman juntos y el punto es de quien más puso de los dos. Como las alianzas son las de ahora, si se rompen un piso puede cambiar de dueño.
-- Los robots mandan entre una y tres jornadas al día, según la semilla. Solo con ellos se enciende entre los días 37 y 42, o se queda en el último piso.
+- Los robots mandan de una a cuatro jornadas al día, por rachas de cuatro días, según la semilla. Solo con ellos se enciende en nueve de cada diez partidas, hacia el día 40.
+- En la simulación, quien manda cuatro jornadas todos los días gana 2 o 3 de los cinco pisos; con tres al día, uno de cada dos partidas. Antes los robots iban todos al mismo paso y quien lo daba todo se llevaba siempre los cinco.
+- Con un empate, el piso es de quien llegó antes a esas jornadas.
 - Si se enciende, quien haya mandado algo se lleva una miniatura para la vitrina y 3 puntos más de recuerdo, con el tope de siempre (20 %).
 - Al acabar la temporada se abre «La última noche» con el Faro de esa partida, el podio por equipos y lo que uno se lleva. Desde ahí se empieza otra.
 - El Faro de las pantallas es el de verdad: se dibuja una vez con sus pisos y colores sobre un paisaje fijo (`retrataFaro`).
